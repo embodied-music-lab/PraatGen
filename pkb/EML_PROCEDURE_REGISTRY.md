@@ -551,7 +551,7 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlDeclareProportionResult` | (see source header) | .tableName$, .col$, .successValue$, .n, .nExcluded, .warning$ | public |
 
 ## Graphs: Core
-**File:** `graphs/eml-graph-procedures.praat` (v3.32) — 90 procedures
+**File:** `graphs/eml-graph-procedures.praat` (v3.32) — 91 procedures
 
 | Procedure | Purpose | Parameters | Scope |
 |-----------|---------|------------|-------|
@@ -621,6 +621,7 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlApplyChannelChoice` | Mechanical core for stereo channel handling | .soundId, .channelHandling$ | public |
 | `@emlHandleStereo` | UI wrapper for single-file stereo handling | .soundId, .fileName$ | public |
 | `@emlCheckChannels` | Backward-compatible wrapper | .soundId | public |
+| `@emlCheckPlausibility` | Checks a measured value against expected bounds and emits a warning if outside range | .value, .lowerBound, .upperBound, .measureName$, .unit$ | public |
 | `@emlDropStaleChannelSounds` | Remove the channel Sounds a previous press of the stereo gate left behind | .sourceName$ | public |
 | `@emlGraphsChannelGate` | The EML Graphs entry to the stereo choice | .soundId, .purpose$ | public |
 | `@emlEllipsizeToWidth` | Shortens .text$ until it renders no wider than .maxWidth, appending "..." whenever anything was removed | .text$, .maxWidth | public |
@@ -803,7 +804,7 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlEggCycleGuard` | (see source header) | .eggId, .floor, .ceiling | public |
 
 ---
-**Total: 632 procedures** (551 public, 81 internal) across 22 files.
+**Total: 633 procedures** (552 public, 81 internal) across 22 files.
 
 **Withdrawn at 1.1:** `@emlEggSpectralThreshold`. Untested on real material — every figure behind it came from synthetic additive white Gaussian noise. Not distributed; do not reconstruct it. See `BEST_PRACTICES_EGG_CONTACT_QUOTIENT.md` §4.
 

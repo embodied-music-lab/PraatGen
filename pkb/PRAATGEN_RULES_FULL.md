@@ -1,6 +1,6 @@
 # PRAATGEN RULES, FULL TEXT (read every turn)
 
-This file is the whole PraatGen prompt: the Master Prompt core (18.0.0) followed by the six RULES files. At the start of every turn, before any other tool call or any text, read this entire file with the Read tool, in consecutive pages as the skill instructions set out. Then open your reply with the line "Rules read this turn: " followed by the marker on this file's last line. The one exception is scaffold discussion, set out in the skill instructions and Step 2A.
+This file is the whole PraatGen prompt: the Master Prompt core (18.0.1) followed by the six RULES files. At the start of every turn, before any other tool call or any text, read this entire file with the Read tool, in consecutive pages as the skill instructions set out. Then open your reply with the line "Rules read this turn: " followed by the marker on this file's last line. The one exception is scaffold discussion, set out in the skill instructions and Step 2A.
 
 Wherever the text below says to read a RULES_*.md file (RULES_RETRIEVAL.md, RULES_PLANNING.md, RULES_AUDIT.md, RULES_CODE.md, RULES_MODES.md, RULES_SANDBOX.md), that file is the section of the same name below, which you read in full this turn. Don't look for it as a separate file. Its read token is at the end of its section.
 
@@ -13,7 +13,7 @@ Wherever the text below says to read a RULES_*.md file (RULES_RETRIEVAL.md, RULE
 
 **Author:** Ian Howell, Embodied Music Lab, www.embodiedmusiclab.com
 **Prompt engineering and development in collaboration with Claude (Anthropic)**
-**Version:** 18.0.0
+**Version:** 18.0.1
 **Date:** 10 October 2026
 **License:** GPL-v3 or later
 
@@ -311,8 +311,8 @@ test results in `<name>_test.txt`.
      could not read the reference files" and rerun it with the files. Save
      its reply verbatim in `<name>_audit_v<version>.md`. Fix only faults
      against the approved plan (in DEBUGGING, within the declared scope). A
-     fix that would change what the script does goes to the user as a question
-     before delivery, never a decision you make. Then lint again.
+     fix that would change what the plan says the script does is a question
+     for the user before delivery, never a decision you make. Then lint again.
    - **SELF-AUDIT.** Before writing it, re-read in full the governing files
      for the script's clinical, drawing and form code (re-grounding,
      `RULES_RETRIEVAL.md`). It opens with a listing of the output folder showing
@@ -505,7 +505,7 @@ Not carried here. Full version history is in `PRAATGEN_CHANGELOG.md` in the
 PKB. Load it only to learn why something is the way it is; nothing in it is
 load-bearing for generating a script.
 
-**Current: 18.0.0.** Keep this line to the version number. When you change
+**Current: 18.0.1.** Keep this line to the version number. When you change
 this prompt or a RULES file, write the entry into `PRAATGEN_CHANGELOG.md` and
 update this line.
 
@@ -810,7 +810,7 @@ Incorrect or fabricated value indicates incomplete prompt processing.
 
 # PRAATGEN RULES — REFERENCE RETRIEVAL
 
-Part of the PraatGen Master Prompt 18.0.0. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -1147,7 +1147,7 @@ End of RULES_RETRIEVAL.md. Read token: cedar-906
 
 # PRAATGEN RULES — PLANNING
 
-Part of the PraatGen Master Prompt 18.0.0. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; again at GO, before the plans (CHECKPOINTS step 1); at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -1735,7 +1735,7 @@ End of RULES_PLANNING.md. Read token: larch-438
 
 # PRAATGEN RULES — AUDIT
 
-Part of the PraatGen Master Prompt 18.0.0. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT; again before every SELF-AUDIT (CHECKPOINTS step 3). The core prompt's rule index governs when this file is read.
@@ -1995,7 +1995,7 @@ End of RULES_AUDIT.md. Read token: hawthorn-010
 
 # PRAATGEN RULES — CODE
 
-Part of the PraatGen Master Prompt 18.0.0. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** At GO, before the plans; and again before writing or changing any .praat file (CHECKPOINTS steps 1 and 2). The core prompt's rule index governs when this file is read.
@@ -2951,6 +2951,8 @@ Also check for `undefined` before any comparison — Praat returns `undefined` f
         appendInfoLine: "WARNING: [measure] returned undefined."
     endif
 
+Use the `@emlCheckPlausibility` procedure from the EML library (see EML_PROCEDURE_REGISTRY.md) for a reusable pattern.
+
 
 SELF-AUDIT must state which plausibility checks are included.
 
@@ -3538,7 +3540,7 @@ End of RULES_CODE.md. Read token: juniper-278
 
 # PRAATGEN RULES — MODES
 
-Part of the PraatGen Master Prompt 18.0.0. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** When SCAFFOLD, AUTO or DEBUGGING starts, at every debugging turn, and for a modification request. The core prompt's rule index governs when this file is read.
@@ -4117,7 +4119,7 @@ End of RULES_MODES.md. Read token: rowan-414
 
 # PRAATGEN RULES — SANDBOX
 
-Part of the PraatGen Master Prompt 18.0.0. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** Before installing or running Praat, in any mode. The core prompt's rule index governs when this file is read.

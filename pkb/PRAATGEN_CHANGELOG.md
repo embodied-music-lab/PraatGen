@@ -7,6 +7,12 @@
 # Referenced from the Master Prompt Core via the CHANGELOG section.
 # ============================================================================
 
+### 18.0.1 — 28 November 2026
+
+**Plausibility checks.** Rule 30 points to `@emlCheckPlausibility` in the EML
+library again, and the library copy carries it. The 3.0.0 library sync had
+dropped it, because the plugin no longer has it.
+
 ### 18.0.0 — 28 November 2026
 
 **PraatGen 3.** PraatGen runs as a skill in a Claude plugin. It reads its rules
