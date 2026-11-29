@@ -4838,6 +4838,33 @@ procedure emlCheckChannels: .soundId
 endproc
 
 # ----------------------------------------------------------------------------
+# @emlCheckPlausibility
+# Checks a measured value against expected bounds and emits a warning
+# if outside range. Does nothing if value is undefined.
+# Arguments: value, lowerBound, upperBound, measureName$, unit$
+# Outputs: .inRange (1 if plausible or undefined, 0 if warning emitted)
+# Provenance: PraatGen-only edit, 28 November 2026; not yet in the plugin source.
+#   Restored verbatim from the PraatGen 2.2.7 copy. It entered the library from
+#   PraatGen's knowledge base in the v2.3 reconciliation; the plugin later
+#   removed it. PraatGen Rule 30 points to it.
+# ----------------------------------------------------------------------------
+procedure emlCheckPlausibility: .value, .lowerBound, .upperBound, .measureName$, .unit$
+    .inRange = 1
+    if .value <> undefined
+        if .value < .lowerBound or .value > .upperBound
+            appendInfoLine: "WARNING: ", .measureName$, " = ",
+            ... fixed$ (.value, 2), " ", .unit$,
+            ... " — outside expected range (",
+            ... fixed$ (.lowerBound, 0), " to ",
+            ... fixed$ (.upperBound, 0), " ", .unit$, ")."
+            .inRange = 0
+        endif
+    else
+        appendInfoLine: "WARNING: ", .measureName$, " returned undefined."
+    endif
+endproc
+
+# ----------------------------------------------------------------------------
 # @emlDropStaleChannelSounds: .sourceName$
 # Remove the channel Sounds a previous press of the stereo gate left behind.
 #
