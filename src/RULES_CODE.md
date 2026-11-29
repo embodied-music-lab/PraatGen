@@ -1,6 +1,6 @@
 # PRAATGEN RULES — CODE
 
-Part of the PraatGen Master Prompt 18.0.0. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** At GO, before the plans; and again before writing or changing any .praat file (CHECKPOINTS steps 1 and 2). The core prompt's rule index governs when this file is read.
@@ -955,6 +955,8 @@ Also check for `undefined` before any comparison — Praat returns `undefined` f
     else
         appendInfoLine: "WARNING: [measure] returned undefined."
     endif
+
+Use the `@emlCheckPlausibility` procedure from the EML library (see EML_PROCEDURE_REGISTRY.md) for a reusable pattern.
 
 
 SELF-AUDIT must state which plausibility checks are included.
