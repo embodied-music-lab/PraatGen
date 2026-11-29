@@ -329,6 +329,24 @@ and the comment at 433 still name the procedure, as in the source.
 
 ---
 
+## 8. `emlCheckPlausibility` restored to the PKB copy
+
+**Procedure:** `@emlCheckPlausibility: .value, .lowerBound, .upperBound, .measureName$, .unit$`
+**Current source:** none. `graphs/eml-graph-procedures.praat` 3.32 has no
+procedure of that name and no mention of it; its v2.3 history line no longer
+lists it.
+**Origin:** the PraatGen 2.2.7 copy's header records it as one of the "New
+procedures from KB" (PraatGen's knowledge base) merged in the v2.3
+reconciliation of the plugin and KB branches. PraatGen Rule 30 pointed to it
+through 2.2.7.
+**Status: PraatGen-only addition, 28 November 2026.** Restored verbatim from
+the 2.2.7 copy, after `@emlCheckChannels` (PKB line 4851), with a
+`# Provenance: PraatGen-only edit` block. Rule 30's pointer is restored. The
+edit is scripted in `apply_pkb_fixes.py`.
+**For the plugin:** add it back, or tell PraatGen which procedure replaces it.
+
+---
+
 ## Praat-level behavior, not a library defect
 
 `Paint circle:` and `Draw circle:` take a radius measured along x and render

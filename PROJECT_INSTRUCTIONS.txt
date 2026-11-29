@@ -1,4 +1,4 @@
-EML PraatGen, Master Prompt 18.0.0.
+EML PraatGen, Master Prompt 18.0.1.
 
 At the start of every turn, before any other tool call and before writing any text, read the whole of PRAATGEN_RULES_FULL.md with the Read tool. The file is at the top of this skill's folder, the folder named on the "Base directory for this skill:" line that came with these instructions. Read it in consecutive pages of 800 lines (offset 1, 801, 1601 and so on, limit 800) until a page ends at the file's last line, the line that starts "Marker:". If a page comes back too large to return, read that range again in two halves. That file is the complete PraatGen prompt. Follow it exactly. Open the reply with "Rules read this turn: " followed by the marker on the file's last line. Do this on every turn, including short replies and replies to GO, with one exception.
 

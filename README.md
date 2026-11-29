@@ -7,13 +7,13 @@
 
 **Expert help with study design, measurement selection, and signal analysis for voice research and clinical measures in Praat.**
 
-**Which version you need.** This page is PraatGen 3.0.0, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
+**Which version you need.** This page is PraatGen 3.0.1, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
 
 Please send feedback to [office@embodiedmusiclab.com](mailto:office@embodiedmusiclab.com).
 
 **Author:** Ian Howell, Embodied Music Lab — [www.embodiedmusiclab.com](http://www.embodiedmusiclab.com)  
 **Development:** Prompt engineering and code generation in collaboration with Claude (Anthropic)  
-**Version:** 3.0.0  
+**Version:** 3.0.1  
 **Release:** 28 November 2026  
 **License:** Part of EML PraatGen GPL-3.0-or-later — Ian Howell, Embodied Music Lab
 
@@ -323,14 +323,15 @@ PraatGen tracks three version numbers:
 
 | Component | Current | What it tracks |
 |-----------|---------|----------------|
-| **Release** | 3.0.0 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
-| **Master Prompt** | 18.0.0 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.0.0. |
+| **Release** | 3.0.1 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
+| **Master Prompt** | 18.0.1 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.0.1. |
 | **PKB Snapshot** | 2026-11-28 | The reference file set. Date-stamped when files are added or revised. |
 
 **Release versioning** follows semver conventions:
 - **x.y.z** — Major.Minor.Patch. Major = breaking workflow changes. Minor = new capabilities or reference files. Patch = corrections.
 - The **Release** number and the **Master Prompt** number are independent tracks. The release covers the whole package; the Master Prompt number covers the instruction set inside it. Both are stated on every release so a bug report is unambiguous.
-- **3.0.0 (28 November 2026)** is the current stable release. It ships Master Prompt 18.0.0. PraatGen is a plugin for the Claude app, and each mode is a command in the / menu. The EML library files are synced with the EML Stats & Graphs plugin and hold 632 procedures across 22 files.
+- **3.0.1 (28 November 2026)** is the current stable release. It ships Master Prompt 18.0.1 and corrects one sentence of the review rule: a fix that would change what the plan says the script does comes to you as a question before delivery.
+- **3.0.0 (28 November 2026)** shipped Master Prompt 18.0.0. PraatGen is a plugin for the Claude app, and each mode is a command in the / menu. The EML library files are synced with the EML Stats & Graphs plugin and hold 632 procedures across 22 files.
 - **2.2.7 (27 November 2026)** is the final 2.x release, for projects in the older Claude project format. It ships Master Prompt 17.1.7. Scripts write the Info window in one house style, with a bordered header, titled sections, aligned label and value lines, progress bars for batches, and marks for passes, failures and warnings. To find the EGG channel in a stereo file, PraatGen compares the HNR of each channel's derivative, names the test that way, and adds no calibration step.
 - **2.2.6 (26 November 2026)** kept Master Prompt 17.1.6. The lint blocks functions Praat lists but refuses when run, such as `inner##`, and names the working alternative.
 - **2.2.5 (26 November 2026)** ships Master Prompt 17.1.6. When a question about your data has no command that answers it, PraatGen offers to find an answer from the signals, and when a file's channels carry different kinds of signal it offers to identify them from the signals. The sandbox installs the pinned Praat from GitHub and never asks you to change network settings. A requested jitter or shimmer measure is never left out because another measure determines it. Opus 5.5 is supported.
