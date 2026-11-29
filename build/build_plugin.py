@@ -33,7 +33,7 @@ USAGE_LOG_SUFFIX = 'usagelog'                    # names the test build's folder
 
 NAME = 'praatgen'
 PLUGIN_FOLDER = 'plugin'                        # the built plugin, the folder the marketplace points at
-VERSION = '3.0.0'
+VERSION = '3.0.1'
 MODES_DIR = 'skills'                             # one skill folder per mode command, beside the praatgen skill
 LEGACY_COMMANDS_DIR = 'commands'                 # the older format, removed if an earlier build left it
 # Only the user runs a mode command; Claude never loads one on its own.
