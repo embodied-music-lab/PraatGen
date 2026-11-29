@@ -110,6 +110,12 @@ catalogue, and check that it is current before a release:
 After a change to the linter, run its tests:
 
     python3 tools/test_lint_csv_text.py
+    python3 tools/test_lint_library_source.py
+
+The linter checks copied EML procedures against the library files in the
+`pkb/` folder beside it (in the plugin's skill folder) or one level up (in the
+repository). Only where no library files are there does it use the snapshot
+built into it. Its report names which one it checked.
 
 The check compares the text inside the zip with a fresh build. It ignores the
 zip's own bytes, because GitHub's web upload compresses the file differently
