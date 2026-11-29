@@ -1850,12 +1850,34 @@ def tally(checks):
     return 'Tally: ' + '; '.join(parts)
 
 
+LIBRARY_SOURCE = 'no EML library'
+
+
+def library_folder():
+    """The folder of EML library files beside this file: pkb/ next to it (the plugin's
+    skill folder) or one level up (the repository's tools/). None if neither holds any."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for folder in (os.path.join(here, 'pkb'), os.path.join(here, os.pardir, 'pkb')):
+        folder = os.path.normpath(folder)
+        if os.path.isdir(folder) and any(f.startswith('eml-') and f.endswith('.txt')
+                                         for f in os.listdir(folder)):
+            return folder
+    return None
+
+
 def library_index(key, load):
-    """A library index: embedded in the PKB copy, else loaded from the pkb folder beside."""
+    """A library index, read from the library files beside this file when they are there,
+    else from the snapshot embedded when this copy was built. Sets LIBRARY_SOURCE."""
+    global LIBRARY_SOURCE
+    folder = library_folder()
+    if folder is not None:
+        LIBRARY_SOURCE = f'the EML library files in {folder}'
+        return load(folder)
     if EMBEDDED_INDEX is not None:
+        LIBRARY_SOURCE = 'the EML library snapshot built into this linter'
         return {k: list(v) for k, v in EMBEDDED_INDEX[key].items()}
-    beside = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, 'pkb')
-    return load(os.path.normpath(beside)) if os.path.isdir(beside) else {}
+    LIBRARY_SOURCE = 'no EML library'
+    return {}
 
 
 def library_procedures():
@@ -1867,6 +1889,7 @@ def main_procedure(names):
     if not names:
         usage()
     text, unknown = extract(names, procs, library_index('settings', load_settings))
+    print(f'# Library source: {LIBRARY_SOURCE}', file=sys.stderr)
     for n in unknown:
         print(f'# NOT IN THE EML LIBRARY: {n}')
     sys.stdout.flush()
@@ -1900,6 +1923,8 @@ def main():
         ghosts = load_ghosts(pkb)
         token_hashes = load_token_hashes(pkb)
         procs = load_procedures(pkb)
+        global LIBRARY_SOURCE
+        LIBRARY_SOURCE = f'the EML library files in {os.path.abspath(pkb)}'
     elif EMBEDDED_INDEX is not None:
         curated = {k: [tuple(e) for e in v]
                    for k, v in EMBEDDED_INDEX['curated'].items()}
@@ -1975,7 +2000,7 @@ def main():
     if task_summary:
         print('Task coverage in the plan: ' + task_summary)
     if lib_verified:
-        print('Library copies verified against the EML library: '
+        print(f'Library copies verified against {LIBRARY_SOURCE}: '
               + ', '.join(sorted(lib_verified)))
     print(tally(checks))
     sys.exit(1 if blocking else 0)
