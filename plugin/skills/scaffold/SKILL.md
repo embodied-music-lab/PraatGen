@@ -1,6 +1,6 @@
 ---
 name: scaffold
-description: "A design discussion before any code, for larger projects. While it's on, I don't reread my rules each turn. Tell me when you want to leave scaffold, and I'll read my rules and check the design against them."
+description: "A conversation with no code: thinking through a research question, choosing measurements, or planning a project. You can also use it to talk over the questions I raise after writing a script. While it's on, I don't reread my rules each turn. Tell me when you want to leave scaffold, and I'll read my rules and check what we decided against them."
 disable-model-invocation: true
 ---
 
