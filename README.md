@@ -7,6 +7,8 @@
 
 **Expert help with study design, measurement selection, and signal analysis for voice research and clinical measures in Praat.**
 
+## [Download the latest release](https://github.com/embodied-music-lab/PraatGen/releases/latest)
+
 **Which version you need.** This page is PraatGen 3.1.12, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
 
 Please send feedback to [office@embodiedmusiclab.com](mailto:office@embodiedmusiclab.com).
