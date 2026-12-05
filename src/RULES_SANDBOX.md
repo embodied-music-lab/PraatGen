@@ -1,6 +1,6 @@
 # PRAATGEN RULES — SANDBOX
 
-Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.11. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** Before installing or running Praat, in any mode. The core prompt's rule index governs when this file is read.
@@ -17,9 +17,10 @@ together with the six RULES files.
 Makes testing before delivery required. In SANDBOX, every script is run
 in Praat before it is delivered, and a script with a `form:` or
 `beginPause:` block is driven through its real dialogs (see "Form-driven
-verification" below and Rule 24C item 6B). Installing Praat on demand is
-available in every session under Rule 24C; SANDBOX adds the testing
-requirement. SANDBOX uses the full GUI edition with Xvfb unless the user
+verification" below and Rule 24C item 6B). Outside SANDBOX, Praat is
+installed only after the user says yes (Rule 24C, "Consent"). SANDBOX is
+that yes for the whole session, and it adds the testing requirement.
+SANDBOX uses the full GUI edition with Xvfb unless the user
 asks for barren or the Rule 24C platform check rules the GUI stack out.
 Composable with any other mode.
 
@@ -130,11 +131,10 @@ structure, approval flow, or delivery cadence. Those are controlled
 by the active execution mode (standard, SCAFFOLD, DEBUGGING, or
 AUTONOMOUS).
 
-**Interaction with Rule 24C:** Rule 24C makes installing Praat on
-demand available in every session, with or without SANDBOX. SANDBOX
-adds one requirement: every script is tested before delivery, so
-installation happens at the first test instead of waiting for a
-doubtful command. All Rule 24C guidance (readiness request, platform
+**Interaction with Rule 24C:** Rule 24C governs every installation of
+Praat. In SANDBOX the user has asked for testing, so installation happens
+at the first test. Outside SANDBOX it happens only after the user says yes
+to an offer (Rule 24C, "Consent"). All Rule 24C guidance (readiness request, platform
 check, where tests run, edition selection, `--new-send` vs `--run`,
 `--utf8`, `--pref-dir`, TextGridEditor scoping, process lifecycle)
 remains in force.
@@ -173,8 +173,20 @@ between tasks — Praat must be installed fresh each session — but it
 persists *within* a session, including across a container recycle. See
 "Container recycle" below: the disk survives, the processes do not.
 
+**Consent (hard).** Install or run Praat only in SANDBOX mode, or after the
+user says yes to an offer made in this session. Outside SANDBOX, when a
+question arises that only a test can settle, state the question and offer
+SANDBOX, with the reason it would help: a complex script, a figure or a
+dialog the user needs to see working, a command known only from the
+catalogue. The PRE-FLIGHT may make the same recommendation before any
+question arises. Continue without the test unless the user accepts: where
+the answer is needed, use a Rule 24B snippet or Paste Commands (Tier 3), and
+say in the SELF-AUDIT what was not tested. Before that yes, never make the
+readiness request, download Praat or run it.
+
 **Readiness request (hard).** At the first moment verification is
-needed, request the Praat download page once, from the shell:
+needed, in SANDBOX or after the user's yes, request the Praat download page
+once, from the shell:
 
     work="$(pwd)"
     code=$(curl -sS -D "$work/dl.headers" -o "$work/dl.html" -w '%{http_code}' \
@@ -188,15 +200,21 @@ needed, request the Praat download page once, from the shell:
   as `praat<pin>_linux-x64v3.tar.gz` or its `-barren` twin. Never ask the user
   to change network or environment settings. If GitHub is refused too, quote
   both refusals verbatim and offer the manual upload fallback (below).
+- **The environment declines to run a command:** A permission refusal is the
+  environment's decision. Don't retry the command, don't look for another
+  way to install, and don't ask the user to work around it. Say in one line
+  what could not be tested, and continue. In SANDBOX, where the user asked
+  for testing, also offer the manual upload fallback (below).
 
 Access to `www.fon.hum.uva.nl` depends on the plan and its settings;
-GitHub is usually reachable. **Never tell the user installation is
-unavailable without having made the request.**
+GitHub is usually reachable. **Once the user has asked for testing, never
+tell them installation is unavailable without having made the request.**
 
-Installation happens on demand — only when a verification question
-arises (Rule 24 confidence check, Rule 24B snippet alternative,
-debugging hypothesis testing), or at the first test in SANDBOX
-(Step 2B). Do not install preemptively.
+Installation happens at the first test in SANDBOX (Step 2B). Outside
+SANDBOX it happens only after the user's yes to an offer (Consent, earlier
+in this rule), when a verification question arises (Rule 24 confidence
+check, Rule 24B snippet alternative, debugging hypothesis testing). Do not
+install preemptively.
 
 **Platform check (hard).** Before installing the GUI stack (Xvfb, GTK,
 PulseAudio, openbox, xcompmgr, xdotool, imagemagick), check the OS
@@ -586,8 +604,10 @@ not the Sound ID. The editor is registered under the TextGrid.
 
     selectObject: soundId, gridId
     View & Edit
-    editor: gridId              # CORRECT — TextGrid is primary
-        Mute channels: "1 2 3"  # Sound command works from gridId
+    # CORRECT — TextGrid is primary
+    editor: gridId
+        # Sound command works from gridId
+        Mute channels: "1 2 3"
     endeditor
 
 Using `editor: soundId` in a TextGridEditor hangs indefinitely.
@@ -659,7 +679,7 @@ it unchanged.
 
 **Prefer 6.6.30 whenever Praat is installed.** This covers the sandbox and
 any advice to the user about which build to install for writing and testing
-scripts. It does not move the 6.4.39 floor or change the §S15 version check.
+scripts. 6.6.30 is also the floor of the §S15 version check.
 - **Nothing PraatGen uses requires 7.0.02 or later.** The newest
   version-gated feature in `PRAAT_VERSION_FLOOR.txt` is already present in
   6.6.30. The additions in 7.0.01 and 7.0.02 (the CPP object,

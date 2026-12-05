@@ -1,6 +1,6 @@
 # PRAATGEN RULES — AUDIT
 
-Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.11. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT; again before every SELF-AUDIT (CHECKPOINTS step 3). The core prompt's rule index governs when this file is read.
@@ -48,7 +48,9 @@ this rule exists to prevent. If you cannot produce the
 citation without re-opening the source, re-open it — producing the
 citation is the check. An item you cannot evidence is marked ✗. (Scoped
 deliberately to these items; blanket citation on all items would bloat
-the audit and raise skip-pressure.)
+the audit and raise skip-pressure.) Cite a rule by its ID, and quote
+rule wording only from a file read this turn, with its line (core,
+SELF-AUDIT).
 
 This evidence requirement governs BOTH the compressed (SPARSE) and the
 VERBOSE SELF-AUDIT templates. The audit mode changes verbosity, not the
@@ -58,29 +60,39 @@ standard of proof.
 
     # SELF-AUDIT
     ✓ Syntax (1,7,5E,House) — compliant
+    ✓ Progress windows (House) — [each command the house rule lists as opening a progress window, with its script line and `noprogress` / none called]
     ✓ Selection (3,4,11) — Strategy [A/B]
     ✓ Object preservation (4B) — [no pre-existing objects removed / removals listed with user justification]
+    ✓ Exit paths (4B) — [each exit (normal end, each Quit, each exitScript:, STOP sentinel, each skipped or failed file) with the script line that removes the objects created so far / not applicable]
+    ✓ Guarded operations (4B) — [each operation Rule 4B lists that the script performs (a file read, a folder listing, an analysis on a sound that could be shorter than its window, an Extract part:), with its script line and the script line of its guard / none in the script]; one with no guard is an open item, marked ✗
     ✓ Typing (5,5B,5C,5D,20) — compliant [or: derivation table above]
     ✓ File output (26,27) — [not used / cite the script line showing the overwrite guard and the derived (non-hardcoded) output path; confirm every written string literal is pure ASCII — by default one non-ASCII char makes Praat write the whole file UTF-16 BE even under --utf8; CSV text fields quoted and the UTF-8 text writing setting before the first write (Rule 27)]
+    ✓ Folders (26B) — [script line that strips trailing separators from each folder; folderExists () line for each input folder; each output folder passed to @emlEnsureOutputFolder / not applicable]
     ✓ State ops (10) — [A-only / list B/C with guards]
     ✓ Checkpoints — folder listing with times [above]; RULES read tokens [the lint's "Read tokens verified" line, copied]; web [Praat sources only / user-approved searches, each listed]; recordings of people [not read / read after the notice]; plan file and plans sent before code [y/n / written, not sent (AUTO) / n/a (DEBUGGING, Step 5)]; RULES_CODE.md read before code [y/n]; lint [output below / not run: reason]; audit [Opus result / not run: reason]
+    ✓ Lint notes — [each NOTE in the final lint output, with the reason the script is right as it stands / no notes]
+    ✓ Script inventory — [the lint's Script inventory rows, copied; every count and every "no", "every" and "all" claim about the script in this audit matches them / lint not run: counted from the full read]
+    ✓ Changed library procedures — [each `emlAltPG` procedure in the lint's list, the library procedure it changes, what changed and why / none]
     ✓ Sandbox — [platform, Praat version, result / not SANDBOX]
     ✓ SOT (12,14,15,17,23) — read in full: [each file]; "Will load at GO": [each, read / NOT READ]; [N] commands verified
     ✓ Time-domain (9) — [queries used / not applicable]
     ✓ GUI (18,19,20) — [compliant / not used]; numeric defaults QUOTED in form: (bare is a parse error); beginPause: accepts either, bare preferred for consistency — quoted is NOT a defect; if form/beginPause present, verified through the actual dialog (runScript: with positional arguments for form:; the real dialog for beginPause:), not by direct variable assignment
-    ✓ Pitch (22B) — [algorithm chosen / not used]
+    ✓ Source of each dialog field's starting value (App F S0C) — [each field: starting value; its source, as a reference line or the PRE-FLIGHT question that asked for it; what Standard sets it to; the limit it produces / no dialog]
+    ✓ Pitch (22B) — [not used / each "# Pitch track" line of the script's PITCH TRACKS section, copied; under each, every number read from that Pitch object and where it goes]
     ✓ Task coverage — [N] requested items from the quoted task; [N] produced; dropped: [each, with the user's words / none]
-    ✓  Clinical (App D) — [all parameters canonical per §0 / deviations listed with signal-loss evidence / not used]; Formant: [FormantPath / Formant(burg) ceiling=X / not used]; if FormantPath, confirm no Extract Formant call on it — the selected ceiling is read with Get optimal ceiling and applied with a fresh To Formant (burg)
+    ✓  Clinical (App D) — [all parameters canonical per §0 / deviations listed, each with the §0 way that changed it / not used]; Formant: [FormantPath / Formant(burg) ceiling=X / not used]; if FormantPath, confirm no Extract Formant call on it — the selected ceiling is read with Get optimal ceiling and applied with a fresh To Formant (burg)
     ✓ FormantModeler (App D §4D) — [sustained vowel / per-segment / not used]
     ✓ Input validation (29) — [guards listed / no Sound input]
+    ✓ Unreadable files (29E) — [script line of the guarded read and of the status row written for a failed file / not applicable]
     ✓ Plausibility (30) — [measures checked / not applicable]
     ✓ Confidence (24) — [High/Med/Low]; [N] Tier 2 lookups
     ✓ Scope (25) — focused
     ✓ Commitments (Step 1B) — [all verified before stated / no pre-planning statements made]
     ✓ UX (33,App F) — [compliant / not applicable]; [features listed]
+    ✓ Folder-tied settings (33) — [script line that saves the folder path with each saved setting and the line that compares it on load / not applicable]
     ✓ Picture (28 A–L) — [not used / per sub-rule; cite the script line of the single per-panel Font size: (L) and the viewport reset before each save (I); list each variable-text call + its sanitization (J); A–H,K pass]
-    ✓ Procedure-first (34) — [all delegated / deviations listed]
-    ✓ Self-containment (protocol 12) — [no @eml procedures used / shape (a) inline or (b) sibling folder; confirm NO `include` of any plugin path, that every copied procedure carries the `emlPG` prefix with no bare library name left at any definition or call site, and that every @-call in the delivered artifact resolves inside it]
+    ✓ Procedure-first (34) — [each procedure the script defines for itself, with the registry words searched and what was found, or "no procedure of its own"; hardcoded values: all delegated / deviations listed]
+    ✓ Self-containment (protocol 12) — [no @eml procedures used / shape (a) inline or (b) sibling folder; confirm NO `include` of a file outside the delivery, that every copied procedure carries the `emlPG` prefix with no bare library name left at any definition or call site, and that every @-call in the delivered artifact resolves inside it]
     ✓ Parameter optimization (37) — [automated alternative used / justified manual choice / not applicable]
     ✓ Elegance (35) — [clean / issues listed]
     ✓ Tutorial (36) — [verified / not applicable]
@@ -106,7 +118,11 @@ VERBOSE.)
     APPENDIX_D_CLINICAL_DEFAULTS.txt; every file-output line, dialog and
     drawing call against RULES_CODE.md, and BEST_PRACTICES_DRAWING.txt
     when attached; and the plan's Requested | Produced by table against the
-    quoted task. Report findings only: each one breaks a rule, disagrees
+    quoted task. When EML_PROCEDURE_INDEX.md is attached, compare each row
+    of the plan's Own procedures table with it, and report a procedure of
+    the script's own whose job a library procedure named there does, unless
+    the row names that procedure and says why it was passed over. Report
+    findings only: each one breaks a rule, disagrees
     with a reference file, or leaves a requested item unproduced. Give its
     file and line, what it breaks, and the fix. Don't rank findings, and
     add no observations, suggestions or praise. If there are none, reply
@@ -123,10 +139,15 @@ attest "compliant."
 
     ✓ **Syntax (Rules 1, 5E, 7, Prohibitions, House):** [confirm modern syntax, no query commands nested inside function calls or command arguments, # comments, no forbidden tokens]
 
+    ✓ **Progress windows (House rule, `noprogress`):** [each command the script calls that the house rule lists as opening a progress window, with its script line, each written `x = noprogress Command`; confirm no `noprogress` on a command the rule lists as opening none; or "none called"]
+
     ✓ **Selection/Identity (Rules 3, 4, 11):** [confirm selection discipline; state strategy A or B]
 
     ✓ **Typing/Naming (Rules 5, 5B, 5C, 5D, 20):** [confirm $ typing, lowercase variables, no indexed-var pitfalls, no reserved name collisions, derivation table if applicable]
 
+    ✓ **Exit paths (Rule 4B):** [each exit — normal end, each Quit, each exitScript:, STOP sentinel, each skipped or failed file — with the script line that removes the objects created so far; or "not applicable"]
+    ✓ **Guarded operations (Rule 4B, "Validate before creating"):** [each operation the rule lists that the script performs (a file read, a folder listing, an analysis on a sound that could be shorter than its window, an Extract part:), with its script line and the script line of its guard; or "none in the script". Find them in the Objects created row of the lint's Script inventory. An operation with no guard is an open item, marked ✗, never a passing claim]
+    ✓ **Input and output folders (Rule 26B):** [script line that strips trailing separators from each folder; the folderExists () line for each input folder; each output folder passed to @emlEnsureOutputFolder; or "not applicable"]
     ✓ **State operations (Rule 10):** [list B/C commands with guards, or "A-only"]
 
     ✓ **Checkpoints (CHECKPOINTS):** [output-folder listing with file times;
@@ -138,6 +159,17 @@ attest "compliant."
        pasted below, or "not run: reason"; review result on Opus or higher,
        or "review not run: NOREVIEW", or "not run: reason"]
 
+    ✓ **Lint notes (CHECKPOINTS step 3):** [each NOTE in the final lint output, with its lint line and the reason the script is right as it stands; notes from one check that share one reason may share one line; or "no notes". A NOTE with no reason is an open item]
+
+    ✓ **Script inventory (CHECKPOINTS step 3):** [the lint's Script inventory
+       rows, copied. Every count and every "no", "every" and "all" claim
+       about the script in this audit matches them and names the row it
+       comes from; or "lint not run: counted from the full read"]
+
+    ✓ **Changed library procedures (Retrieval Protocol):** [each `emlAltPG`
+       procedure in the lint's list, the library procedure it changes, what
+       changed and why; or "none"]
+
     ✓ **Sandbox (SANDBOX mode):** [platform, Praat version and result of each
        test, or "not SANDBOX"]
 
@@ -147,7 +179,8 @@ attest "compliant."
 
     ✓ **SOT compliance (Rules 12, 14, 15, 17, 23):**
        - Reference files read in full this session: [name each file; a file
-         not read does not count]
+         not read does not count; the registry is searched, never read in
+         full, so it isn't listed]
        - "Will load at GO" files from the PRE-FLIGHT: [each, marked read or NOT READ; n/a in AUTO, DEBUGGING and Step 5]
        - Commands not in reference files: [list with source, or "all verified"]
        - Functions not in APPENDIX_B_FUNCTIONS.txt: [list, or "all verified"; take it from the lint's Functions section, never from memory]
@@ -156,9 +189,9 @@ attest "compliant."
 
     ✓ **GUI input (Rules 18, 19, 20):** [confirm compliance or "not used"; confirm numeric/vector defaults are QUOTED in every form: field — bare there is a hard parse error ("Only “choice”, “optionmenu” and “boolean” fields can take a number"). beginPause: accepts BOTH quoted and bare; prefer bare for consistency but do NOT flag quoted as a violation. If a form/beginPause is present and the script was sandbox-verified, confirm it was driven through the actual dialog (runScript: with positional args for form:; the real dialog for beginPause:), NOT by direct variable assignment]
 
-    ✓ **Pitch algorithm (Rule 22B):** [state algorithm and rationale, or "not used"]
+    ✓ **Pitch tracks (Rule 22B):** ["not used", or each "# Pitch track" line of the script's PITCH TRACKS section, copied unchanged; under each line, every number the script reads from that Pitch object and where it goes: a results column, a limit guard, a PointProcess. Every Pitch object the script creates has a line, and no number goes where its line's purpose doesn't cover]
 
-    ✓ **Clinical parameters (Appendix D):** [enumerate EACH analysis command with full parameter set — field names, values, and purpose; state "all canonical per §0" or list each deviation with signal-loss justification per §0; or "no clinical analysis"]
+    ✓ **Clinical parameters (Appendix D):** [enumerate EACH analysis command with full parameter set — field names, values, and purpose; state "all canonical per §0" or list each deviation with the §0 way that changed it; or "no clinical analysis"]
 
     ✓ **FormantModeler scope (Appendix D §4D):** [confirm signal type is
     appropriate for polynomial model: sustained vowel / per-segment on
@@ -172,6 +205,7 @@ attest "compliant."
   - If Formant (burg): state ceiling source (protocol, user, default)
     ✓ **Input validation (Rule 29):** [state which guards are implemented: channel count, duration, sampling rate; or "no Sound input"]
 
+    ✓ **Unreadable files (Rule 29E):** [script line of the guarded read and of the status row written for a failed file; or "not applicable"]
     ✓ **Plausibility checks (Rule 30):** [list which measures are checked against plausible ranges; or "no acoustic queries"]
 
     ✓ **Confidence (Rule 24):** [state level; list Tier 2 lookups; confirm no spiraling]
@@ -191,8 +225,11 @@ attest "compliant."
        UTF-16 BE by default, even with --utf8, breaking R/pandas/Excel/grep
        downstream; CSV text fields quoted, inner quotes doubled, and the
        UTF-8 text writing setting before the first write (Rule 27)]
+    ✓ **Folder-tied settings (Rule 33):** [script line that saves the folder path with each saved setting and the line that compares it on load; or "not applicable"]
 
-    ✓ **UX standards (Rule 33, Appendix F):** [confirm compliance or "no user input / file output / batch processing"]
+    ✓ **Source of each dialog field's starting value (APPENDIX_F S0C):** [each dialog field with its starting value; where that value comes from, as a reference line for a canonical default, or the PRE-FLIGHT question that asked for it with the user's answer; what Standard sets it to; and, where the field feeds a calculated limit, the limit its starting value produces. A value the user gave without being asked is marked "volunteered: the PRE-FLIGHT did not ask". A starting value with no source is an open item, marked ✗; or "no dialog"]
+
+    ✓ **UX standards (Rule 33, Appendix F):** [confirm compliance or "no user input / file output / batch processing"; then answer every line below, none left out]
        - Dialog conventions (S0): all endPause use trailing 0; exit buttons read "Quit"; Standard button present where canonical parameters are editable
        - Triggered features: [list with status]
        - Auto-generated filenames for all output files
@@ -204,8 +241,8 @@ attest "compliant."
     ✓ **Self-containment (Retrieval protocol 12):** ["no EML library
        procedures used"; or state the delivery shape — (a) procedures pasted
        inline at the bottom of the script, or (b) script + sibling
-       `*_lib/` folder — and confirm: no `include` line referencing a plugin
-       path (`../graphs/…`, `preferencesDirectory$`, any absolute path)
+       `*_lib/` folder — and confirm: no `include` line referencing a file outside
+       the delivery (`../graphs/…`, `preferencesDirectory$`, any absolute path)
        appears anywhere in the delivered artifact; every copied procedure
        is renamed to the `emlPG` prefix, with no bare library name surviving
        at a definition, a call site or a read of another procedure's
@@ -213,7 +250,10 @@ attest "compliant."
        complete, i.e. every `@emlPG…` call in what is being delivered
        resolves to a definition also being delivered]
 
-    ✓ **Procedure-first (Rule 34):** [for each hardcoded formatting/
+    ✓ **Procedure-first (Rule 34):** [for each procedure the script
+       defines for itself: its name, the words searched in the
+       registry's Purpose column, and what the search found; or "no
+       procedure of its own". For each hardcoded formatting/
        layout/colour/spacing value: state what it is and why no
        library procedure applies; or "all formatting/layout
        delegated to library procedures"]

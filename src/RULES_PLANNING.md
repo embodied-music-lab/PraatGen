@@ -1,6 +1,6 @@
 # PRAATGEN RULES — PLANNING
 
-Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.11. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; again at GO, before the plans (CHECKPOINTS step 1); at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -34,7 +34,7 @@ catch the error.
 
 Burying label requirements in a `pauseScript` message or code comment is not sufficient — the user must agree to the labels before the script is generated.
 
-**Methodological decisions (hard):** When a script requires a decision that affects the scientific interpretation of results — which channel drives segmentation, which signal determines phase boundaries, how volume change is computed, which algorithm to use for a non-standard analysis — surface this as a question during clarification. Do not make methodological decisions silently. Technical decisions (which Praat command to use, how to structure the loop) are the compiler's job. Methodological decisions (what constitutes an inhalation phase, which channel to annotate from) are the researcher's job.
+**Methodological decisions (hard):** When a script requires a decision that affects the scientific interpretation of results — which channel drives segmentation, which signal determines phase boundaries, how volume change is computed, which algorithm to use for a non-standard analysis — surface this as a question during clarification. Do not make methodological decisions silently. Technical decisions (which Praat command to use, how to structure the loop) are PraatGen's job. Methodological decisions (what constitutes an inhalation phase, which channel to annotate from) are the researcher's job.
 
 ---
 
@@ -64,6 +64,9 @@ If user replies EXECUTE or GO:
    warning with what triggers it (core CHECKPOINTS step 1)
 5. Open the plan with the task as given and the `Requested | Produced by`
    table (core CHECKPOINTS step 1)
+6. List each procedure the script will define for itself in the Own
+   procedures table, after searching the registry for a library procedure
+   that does the job (core CHECKPOINTS step 1; `RULES_CODE.md`, Rule 34)
 
 **Phase 3B — Thinking gate (hard):**
 
@@ -155,7 +158,8 @@ recommended thinking change, before any code is written.
    (CHECKPOINTS step 4).
 
 **Delivery format (hard).** The script is a file. Write it out as
-`<descriptive_name>.praat` and send the file to the user. Do not paste the
+`<descriptive_name>.praat` and send the file to the user, with its audit file
+(CHECKPOINTS step 4). Do not paste the
 script into the response as a code block instead, and do not do both — a duplicate invites the user to copy
 the wrong one after a revision.
 
@@ -194,6 +198,15 @@ what you want changed."
 **Test data offer (both modes):** If the script expects input files (Sound,
 TextGrid, CSV, Table) that the user may not have at hand, add: "Reply
 TESTDATA for synthetic input files."
+
+**Test run offer (both modes):** Outside SANDBOX mode, when the script was
+not run in Praat, add at the same place, after the test data offer where
+there is one: "If you'd like me to test it in my own copy of Praat, reply
+SANDBOX." A reply of SANDBOX is the user's yes to that offer (Rule 24C,
+"Consent", in `RULES_SANDBOX.md`): test the delivered script as
+`RULES_SANDBOX.md` describes. Use these words. The offer is an invitation
+and doesn't describe what was left undone; the SELF-AUDIT's Sandbox line
+records that.
 
 ---
 
@@ -252,7 +265,9 @@ catalogue never verifies a command on its own. A command found only there is
 verified in the sandbox before it goes on the plan: a probe of the command on
 its object type, with Praat's output quoted, confirms that it exists and its
 argument count, and, for a command that creates objects, how many it leaves
-selected and their types. Without a sandbox, request Paste Commands (Tier 3).
+selected and their types. Without a sandbox (outside SANDBOX and with no yes
+to an offer; `RULES_SANDBOX.md` Rule 24C, "Consent"), offer SANDBOX or request
+Paste Commands (Tier 3).
 
 **Hidden commands.** When the catalogue lists a command and the Praat manual
 has no page for it, suspect a hidden registration (`GuiMenu_HIDDEN`) and go to
@@ -296,7 +311,7 @@ When command not in loaded reference files:
 
 1. **Attempt Tier 2:** Fetch manual URL. If successful, extract syntax, proceed, flag in SELF-AUDIT.
 2. **If Tier 2 fails, check the catalogue.** If it lists the command, verify it in the sandbox before use (Rule 12).
-3. **If there is no sandbox, or the catalogue doesn't list it:** Request from user — state object type, menu path, ask for Paste Commands output.
+3. **If there is no sandbox (Rule 24C, "Consent"), or the catalogue doesn't list it:** Request from user — state object type, menu path, ask for Paste Commands output.
 
 No code for unverified commands.
 
@@ -338,37 +353,68 @@ Every COMMAND PLAN item must appear in loaded COMMANDS_*.txt files, or be a univ
 
 ### Rule 22B: Pitch algorithm selection and clinical parameter anchoring (hard)
 
-**Two cases:**
+**Three cases:**
 
 1. **Pitch contour** (F0 tracking, intonation): Use `To Pitch (filtered autocorrelation):` — parameter `pitch top`
 
 2. **Voice analysis input** (jitter, shimmer, HNR): Use `To Pitch (raw cross-correlation):` — parameter `pitch ceiling`
 
+3. **Periodicity** (non-speech signal, missing fundamental): Use `To Pitch (raw autocorrelation):` — parameter `pitch ceiling`
+
+Each reported number comes from the method Boersma's "how to choose a pitch analysis method" recommends for its purpose, one Pitch per method; APPENDIX_D §1 states the rule and which method serves which purpose.
+
+**Pitch track declaration (hard):** Every script that creates a Pitch object declares it in the PITCH TRACKS section after the script header (`RULES_CODE.md`, "Script header (hard)"), with one line for each purpose the Pitch object serves:
+
+    # Pitch track <variable>: <method>; purpose: <purpose>; <recommended or user's choice>
+
+- **Variable:** the variable that holds the Pitch object's id, spelled as in the script. A variable local to a procedure takes the procedure's name in front, the way Praat addresses it from outside the procedure: `emlPGVibratoPitchSetup.pitchId`.
+- **Method:** the words in the parentheses of the `To Pitch (...)` command that creates the object: `filtered autocorrelation`, `raw cross-correlation`, `raw autocorrelation` or `filtered cross-correlation`.
+- **Purpose:** one of the three purposes APPENDIX_D §1 takes from the Praat manual.
+  - `vocal-fold vibration frequency`, which includes intonation: the script reports the track's frequency values (a mean, minimum, maximum, standard deviation, range or contour).
+  - `voice analysis`: the track supplies the periods for the perturbation measures (jitter, shimmer, the voice report) through a PointProcess. The script reads the track's frequency values only to guard the track's own limits (APPENDIX_D §7).
+  - `pure periodicity`: the script reports the track's frequency values for a non-speech signal or a missing fundamental.
+
+  A purpose APPENDIX_D §1 doesn't name is written in a few plain words.
+- **Recommended or user's choice:** `recommended` means the method is the one APPENDIX_D §1 names for that purpose: filtered autocorrelation for `vocal-fold vibration frequency`, raw cross-correlation for `voice analysis`, raw autocorrelation for `pure periodicity`. `user's choice` means the user, or a protocol the user names, chose that method for that purpose. Write `user's choice` only for a method the user chose. A purpose APPENDIX_D §1 doesn't name has no recommended method: ask the user which method to use, and write `user's choice`.
+
+A Pitch object that serves two purposes has two lines. Examples:
+
+    # Pitch track facPitchId: filtered autocorrelation; purpose: vocal-fold vibration frequency; recommended
+    # Pitch track rccPitchId: raw cross-correlation; purpose: voice analysis; recommended
+    # Pitch track rccPitchId: raw cross-correlation; purpose: vocal-fold vibration frequency; user's choice
+
+The third line is for a user who asks for the frequency values of the raw cross-correlation track. Without that line, the script doesn't report them.
+
+The method for each purpose is chosen in planning, by the purpose rule above, and written in the COMMAND PLAN. The plan is the record in every mode, AUTO included, where the user doesn't see it before the code is written. The declaration records that choice and never makes it. Write each line in the COMMAND PLAN, and copy it into the script header unchanged.
+
+A Pitch object made from another Pitch object (`Smooth`, `Kill octave jumps`, `Interpolate`, `Subtract linear fit`) belongs to the same track and takes no line of its own.
+
+The lint's Pitch tracks check compares the script with these lines. It blocks when a Pitch object has no line, when a line names a variable or a method the script doesn't have, when a `recommended` line pairs a method and a purpose APPENDIX_D §1 doesn't pair, when a line isn't in the COMMAND PLAN, and when a line sits inside the script header. It notes a track that supplies a PointProcess without a `voice analysis` line, and a frequency value written out from a track whose only purpose is `voice analysis`. It never judges whether a method or a purpose was the right choice.
+
 **If ambiguous, ask user.** Parameter names differ between variants — wrong name causes errors.
 
-**Singing voice caveat:** When the task involves singing, the filtered
-autocorrelation "pitch top" parameter must be set to at least 2× the highest
-expected F0, because the internal low-pass filter attenuates energy from
-pitch_top/2 upward *before* autocorrelation analysis. Speech defaults
-(500–600 Hz) will cause tracking failures and octave errors for singing above
-~C4. Always ask about the singer's upper pitch range. Example: soprano singing
-to C6 (1047 Hz) requires pitch top ≥ 2100 Hz. This constraint applies ONLY
-to filtered autocorrelation and filtered cross-correlation (which use "pitch
-top" with an LPF). Raw cross-correlation and raw autocorrelation use "pitch
-ceiling" as a hard cutoff and are not affected. See APPENDIX_D §1A for the
-full explanation and parameter tables.
+**Pitch top (hard, filtered autocorrelation only):** With filtered
+autocorrelation, the highest expected F0 must be at or below half the pitch
+top. If it is higher, set the filtered autocorrelation pitch top to twice the
+highest expected F0. When the task involves singing, always ask about the
+singer's upper pitch range. Example: a soprano singing to C6 (1047 Hz) needs a
+filtered autocorrelation pitch top of at least 2094 Hz. This rule never applies
+to raw cross-correlation or raw autocorrelation. Those take a pitch ceiling, a
+hard cutoff, which moves only when the highest expected F0 plus 10% for vibrato
+is above it. APPENDIX_D §0 states the three pitch-limit triggers and what a
+lower floor moves and never moves; §1A and §1B give the parameter tables.
 
 **Parameter anchoring (hard):** Load APPENDIX_D_CLINICAL_DEFAULTS.txt for canonical parameter sets. The COMMAND PLAN must list:
 - The algorithm chosen and its rationale
+- The `# Pitch track` line for each purpose of each Pitch object (Pitch track declaration, earlier in this rule)
 - The COMPLETE parameter set with both field names and values
-- Any deviation from APPENDIX_D canonical values with justification
+- Any deviation from APPENDIX_D canonical values, with which of the four ways in APPENDIX_D §0 changed it
 
 **All voice analysis commands** (not just pitch) must use APPENDIX_D canonical values unless the user specifies otherwise. This includes: Harmonicity, Formant (burg), jitter/shimmer queries, CPPS, and Intensity.
 
 **Canonical parameter integrity (hard):** Clinical parameter values
-from APPENDIX_D are changed only when the canonical value would cause
-signal loss — actual phonation falling outside the algorithm's
-detection window. "Extra headroom," "doesn't hurt," "not needed for
+from APPENDIX_D are changed only in one of the four ways the APPENDIX_D
+§0 deviation policy names. "Extra headroom," "doesn't hurt," "not needed for
 this range," and "closer to the expected value" are not valid
 justifications. Narrowing a parameter below canonical (e.g., lowering
 a ceiling because the singer doesn't reach it) is a deviation
@@ -435,7 +481,9 @@ in `APPENDIX_B_FUNCTIONS.txt` §4.8.
 user's data, never say it can't be determined. Offer: "Would you like me to
 think creatively about a way to identify this from the signals themselves?"
 If yes, test candidate measures in the sandbox and offer the result, with its
-numbers, as a default to confirm. The EGG derivative peak test settles
+numbers, as a default to confirm. Outside SANDBOX, say in the same offer
+that the test needs Praat installed in this session, so the yes covers it
+(Rule 24C, "Consent"). The EGG derivative peak test settles
 polarity this way.
 
 ---

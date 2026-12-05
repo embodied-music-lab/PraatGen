@@ -1,6 +1,6 @@
 # PRAATGEN RULES — CODE
 
-Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.11. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** At GO, before the plans; and again before writing or changing any .praat file (CHECKPOINTS steps 1 and 2). The core prompt's rule index governs when this file is read.
@@ -33,6 +33,8 @@ All Formula commands require the tilde (`~`) prefix before the expression:
 
 Selection-dependent commands must be preceded by explicit selection (`selectObject:`, `plusObject:`, `minusObject:`, `select all`) within previous 2 lines.
 
+Select an object by its ID before querying it, including directly after the command that created it. One `selectObject:` serves a run of queries on the same object.
+
 ---
 
 ### Rule 4: Object identity discipline
@@ -46,6 +48,22 @@ Selection-dependent commands must be preceded by explicit selection (`selectObje
 Scripts must never remove objects that existed before the script ran. Only objects created by the script may be removed. The starting state described by the user is a contract — every object present at script start must still be present at script end unless the user explicitly requests its removal.
 Implementation: Capture IDs of pre-existing objects before any processing. Never pass those IDs to removeObject:. When cleaning up derived objects (intermediate analysis products, temporary copies), verify against the starting set before removal.
 SELF-AUDIT must confirm: "No pre-existing objects removed" or "Pre-existing object [name] removed at user's explicit request."
+
+**Every exit path (hard).** The Objects list ends as it began, plus only the objects the plan names as output, on every exit the script controls: the normal end, each Quit button, each `exitScript:`, the STOP sentinel, and each file a batch skips or fails. Before each `exitScript:`, remove every object the script has created so far. In a loop, remove a file's objects before moving to the next file. A Praat error the script doesn't guard ends the run where it stands; guard the reads Rule 29E names. SELF-AUDIT lists each exit and the objects it removes.
+
+**Library procedures for removing the script's objects.** `@emlObjMark` returns `.id`, the highest object ID in the Objects list: call it before the script creates its first object. `@emlScopeClose: mark` removes every object created after that mark. `@emlScopeCloseKeepVec: mark, keep#` removes them except the IDs in `keep#`, and leaves those selected. `@emlScopeCloseKeepSel: mark` keeps the objects selected at the call, and leaves them selected. No object at or below the mark is touched. `@emlObjMark` and `@emlScopeClose` leave every object selected, so select again after either. An object the user creates during a pause after the mark is removed with the rest. Verified 6.4.39, 4 Dec 2026.
+
+**Validate before creating (hard).** Validate every input before creating an object from it. An operation that can stop the script on bad input runs only behind its guard. Praat has no try/catch: an unguarded failure stops the script where it stands, and nothing cleans up after it. The operations and their guards:
+
+- **Reading a file.** The guarded read of Rule 29E, for a single file as much as for a batch.
+- **Listing a folder.** `Create Strings as file list:` and `fileNames$# ()` both stop on a folder that doesn't exist. Test `folderExists ()` first (Rule 26B).
+- **An analysis on a sound shorter than its window.** `To Pitch`, `To PointProcess (periodic, cc)`, `To Harmonicity (cc)`, `To Intensity` and `To PowerCepstrogram` stop. Compare the sound's duration with the command's minimum first, in seconds: filtered autocorrelation and `To PointProcess (periodic, cc)` need 3 / floor, raw cross-correlation and `To Harmonicity (cc)` 2 / floor, `To Intensity` 6.4 / floor, `To PowerCepstrogram` 6 / floor. `To Formant (burg)` and `To Spectrogram` don't stop. For filtered autocorrelation, `@emlGraphsPitchWindowCheck: soundId, floor` makes the comparison and returns `.tooShort` and a `.message$` that gives both durations.
+- **A Table's columns.** A query on a column the Table doesn't have stops the script. Test with `@emlValidateTable: tableId, "name1 name2"`, which returns `.valid` and a `.message$` naming the missing columns, and with `@emlValidateNumericColumn: tableId, columnName$` before reading a column as numbers. Verified 6.4.39, 4 Dec 2026: `Get value: 1, "nope"` stops the script, and under `nocheck` it leaves the variable unset.
+- **`Extract part:` outside the sound.** It never stops, and the result is wrong: outside the sound it pads with silence, and with an end at or before the start it returns the whole sound. Check both times against the sound's start and end first.
+
+SELF-AUDIT lists each of these operations the script performs, with the script line of its guard. One with no guard is an open item.
+
+Verified 6.4.39, 6.6.30 and 7.0.02, 2 Dec 2026: each stop above on a 0.02 s sound; the minimum for `To PointProcess (periodic, cc)`, `To Harmonicity (cc)`, `To Intensity` and `To PowerCepstrogram` found by bisection at two or three floors each; `fileNames$# ()` on a missing folder; `Extract part:` with times outside a 1 s sound. The two `To Pitch` minimums are the batch library's measurements of 1 Dec 2026.
 
 ---
 
@@ -86,32 +104,44 @@ Inside a procedure, `.data#[.i]` and `.data#[i]` access different indices.
 (`.var`, `.var$`, `.data#`) are procedure-local. They exist only within
 the procedure body and are inaccessible from the script body by name.
 From the caller's scope, procedure outputs are accessed via the
-qualified form `procedureName.variableName` (no leading dot):
+qualified form `procedureName.variableName` (no leading dot). The example
+is the library's `@emlMean`, copied under its `emlPG` name:
 
-    procedure computeStats: .values#
-        .mean = mean (.values#)
-        .sd = stdev (.values#)
+    procedure emlPGMean: .data#
+        .n = size (.data#)
+        if .n = 0
+            .result = undefined
+        else
+            .result = mean (.data#)
+        endif
     endproc
 
-    @computeStats: myData#
-    avgValue = computeStats.mean    ; caller accesses output by qualified name
-    sdValue = computeStats.sd
+    @emlPGMean: myData#
+    # caller accesses output by qualified name
+    avgValue = emlPGMean.result
+    nValues = emlPGMean.n
 
 Procedure outputs are durable across subsequent procedure calls — they
 persist until the same procedure is called again, at which point they
 are overwritten. To preserve outputs across calls, copy them to
 caller-scope variables immediately after the call.
 
-**Procedure parameter types (verified Praat 6.4.67):** A procedure
+**Procedure parameter types (verified Praat 6.6.30 and 6.4.39):** A procedure
 parameter accepts numeric, string (`$`), numeric vector (`#`), string
 vector (`$#`), and matrix (`##`) types. Each may be passed as a literal or
 as a variable already holding that data — matrix and string-vector
-parameters are not special-cased:
+parameters are not special-cased. These are the headers of four library
+procedures, under their copy names, and a call to each with literals:
 
-    procedure demo: .count, .name$, .samples#, .labels$#, .grid##
-        ...
-    endproc
-    @demo: 3, "trial1", {1.2, 3.4}, {"a", "b"}, {{1, 2}, {3, 4}}
+    procedure emlPGMedian: .data#
+    procedure emlPGSanitizeLabel: .raw$
+    procedure emlPGExtractConditionMatrix: .tableId, .conditionCols$#
+    procedure emlPGFriedmanTest: .data##, .n, .k
+
+    @emlPGMedian: {1.2, 3.4}
+    @emlPGSanitizeLabel: "trial_1"
+    @emlPGExtractConditionMatrix: tableId, {"before", "after"}
+    @emlPGFriedmanTest: {{1, 4}, {2, 6}, {3, 5}}, 3, 2
 
 **Arithmetic in indexes:** Arithmetic expressions work inside brackets.
 
@@ -184,8 +214,10 @@ indexed variables.
 Inside procedures, dot-prefix rules apply normally:
 
     .m## = zero## (.nRows, .nCols)
-    .val = .m## [.row, .col]       # read
-    .m## [.row, .col] = .newVal    # write
+    # read
+    .val = .m## [.row, .col]
+    # write
+    .m## [.row, .col] = .newVal
 
 **Querying dimensions:**
 
@@ -209,9 +241,12 @@ Inside procedures, dot-prefix rules apply normally:
 
 **Arithmetic operators (elementwise):**
 
-    c## = a## + b##       # elementwise addition
-    c## = a## * b##       # elementwise multiplication (NOT matrix multiply)
-    c## = a## * 3         # scalar multiplication
+    # elementwise addition
+    c## = a## + b##
+    # elementwise multiplication (NOT matrix multiply)
+    c## = a## * b##
+    # scalar multiplication
+    c## = a## * 3
 
 **CAUTION:** The `*` operator between two matrices is ELEMENTWISE, not
 matrix multiplication. Use `mul## (a##, b##)` for proper matrix
@@ -270,14 +305,18 @@ For dynamic sizes on older Praat, create with any content and overwrite in a loo
 
 **Element access:**
 
-    val$ = a$# [1]             # read
-    a$# [3] = "new value"      # write
+    # read
+    val$ = a$# [1]
+    # write
+    a$# [3] = "new value"
 
 Inside procedures, dot-prefix rules apply:
 
     .sv$# = { "alpha", "beta" }
-    .val$ = .sv$# [.i]         # read
-    .sv$# [.i] = "text"        # write
+    # read
+    .val$ = .sv$# [.i]
+    # write
+    .sv$# [.i] = "text"
 
 **Querying dimensions:**
 
@@ -294,12 +333,20 @@ Inside procedures, dot-prefix rules apply:
 **Batch processing pattern:** `fileNames$#` returns a string vector
 directly — no Strings object creation or cleanup needed:
 
+    if not folderExists (inputFolder$)
+        exitScript: "The input folder doesn't exist: " + inputFolder$
+    endif
     files$# = fileNames$# (inputFolder$ + "/*.wav")
     for iFile from 1 to size (files$#)
-        filePath$ = inputFolder$ + "/" + files$# [iFile]
-        soundId = Read from file: filePath$
-        # ... processing ...
-        removeObject: soundId
+        # Rule 29E: guarded read
+        @emlPGReadChecked: inputFolder$ + "/" + files$# [iFile], "Sound"
+        if emlPGReadChecked.ok = 1
+            soundId = emlPGReadChecked.id
+            # ... processing ...
+            removeObject: soundId
+        else
+            # ... this file's row gets status "unreadable" ...
+        endif
     endfor
 
 This is simpler than the `Create Strings as file list:` pattern
@@ -417,6 +464,18 @@ object selection, executes as a statement, and cannot be composed.
 ---
 
 
+### Rule 5F: Positions in strings (hard)
+
+Take a position in a string from `index ()` plus the length of the key searched for, never from a number counted by hand:
+
+    key$ = "suppressed_for_min" + tab$
+    keyAt = index (text$, key$)
+    if keyAt > 0
+        rest$ = mid$ (text$, keyAt + length (key$), length (text$))
+    endif
+
+A counted offset goes wrong as soon as the key changes, and nothing reports it. `mid$ ()` with a length past the end of the string returns what is left.
+
 ### Rule 6: Procedures
 
 - No procedure definitions inside other procedures (Praat parses them but breaks scope on return)
@@ -457,13 +516,13 @@ Rule 5C. Verified Praat 6.4.67.)
 
 ### Rule 7: Comments
 
-Praat has two comment syntaxes with non-overlapping roles. The Master Prompt enforces a hard separation between them.
+**Every comment is on its own line and starts with `#` (hard).** `#` is the first non-space character on the line. Never put a comment after code on the same line.
 
-- **Line-start comments (whole-line):** `#` only. `#` must be the first non-space character on the line. Use `#` for all standalone comments — file headers, section headers, multi-line explanatory blocks, single-line annotations on their own line.
-- **Inline comments (after code):** `;` only. `;` is the only comment marker that may follow code on the same line.
-- **Never mix them.** `;` is never used at the start of a line. `#` is never used inline (it parses as code and produces a runtime error).
+Praat accepts a semicolon comment after code only where the rest of the line is a formula: an assignment, a control line, a command or procedure call that has arguments. After a command or a procedure call with no arguments it does not: `Remove ; note` stops the script with "Command “Remove ; note” not available", and behind `nocheck` the command is skipped with no message. A `#` after code stops the script. No comment after code avoids every case (Praat 6.4.39, 6.6.30 and 7.0.02, 2 Dec 2026).
 
-SELF-AUDIT must verify comment hygiene: every line-start comment uses `#`; every inline comment (if any are present) uses `;`; no `#` after code on the same line; no `;` at the start of a line.
+A copied library procedure keeps its comments as the library has them, including lines that start with `;` (Retrieval Protocol).
+
+SELF-AUDIT must verify: outside library copies, every comment is on its own line and starts with `#`.
 
 ---
 
@@ -607,6 +666,8 @@ error that stops the script. In `beginPause:`, write them bare —
 but **quoted is not a defect and must not be flagged as one.** String/path field defaults are quoted in both.
 SELF-AUDIT confirms the `form:` requirement, which is the one that breaks.
 
+**A measurement default is a named variable.** In `beginPause:`, a default that is a measurement setting (a formant ceiling, a pitch floor, a window length) is passed as a named variable (Rule 35, "Name every measurement number"). A `form:` can't take a variable as a default: Praat stops with "Missing opening quote after comma in form field" (6.4.39, 6.6.30 and 7.0.02, 2 Dec 2026). There the default stays literal, and the field's own variable is the name.
+
 **Requirements:**
 - Always capture `endPause` return value (button index, 1-based)
 - Handle cancel path explicitly
@@ -733,16 +794,30 @@ No C-style escapes. Use `beginPause` if input needed.
 - `writeInfo:` / `appendInfo:` — without trailing newline
 
 **Pattern:** `writeInfoLine:` once to clear, then `appendInfoLine:` for subsequent lines.
+After the version check (APPENDIX_F S15F), the first line reads `vc_printed`:
+`writeInfoLine:` when the check wrote nothing, `appendInfoLine:` when it wrote
+its list, so the list stays above the report (APPENDIX_F S8D, Header).
 
 **Formatting:** the house style in APPENDIX_F §S8D: header, titled
 sections, aligned label-value lines, units in labels. Convert numbers with
-`string$()` or `fixed$()`.
+`string$ ()` for full precision or `fixed$ ()` in running text. In a column
+or table of numbers, and wherever the count of decimals was asked for, use
+`@eml_fixed: value, decimals` and print its `.result$`: `fixed$ ()` adds
+decimals to a value near zero and prints zero as a bare `0`, so the column
+stops lining up. When the value can be undefined, use
+`@emlNumberCell: value, decimals, missing$`: its `.result$` is `missing$`
+for an undefined value and the `@eml_fixed` result otherwise. Print a row
+of an Info window table with `@emlInfoRow: cells$#, widths#`, which pads
+each cell. Pad a table cell with `@emlPadCell: text$, width`, or with
+`@emlPadRight: text$, targetLength` when nothing may be cut (APPENDIX_F
+§S8D). Don't write a procedure of the script's own for either job. Print a p-value with `@emlFormatP: p`: its `.formatted$` reads
+`p = .032` or `p < .001`, and `.bare$` is the same without the `p`.
 
 **Output richness standard:** Info window output for analysis/extraction scripts should include all of the following that apply:
 1. Script identification line (what the script does)
 2. Source identification (file path, object name, or batch count)
-3. Column headers with units
-4. Data rows
+3. Column headers with units, when item 4's data rows are shown
+4. Data rows, when the user asked to see them in the Info window. When the task names a file as its only output, ask in the PRE-FLIGHT whether the Info window should also show each file's values.
 5. Summary line (totals, means, or extraction counts)
 6. Warnings (plausibility alerts, skipped files, missing data)
 
@@ -757,16 +832,28 @@ All input/output paths MUST be solicited via GUI:
 
 No hardcoded or assumed paths. SELF-AUDIT must confirm compliance.
 
+### Rule 26B: Input and output folders (hard)
+
+- **Strip trailing separators.** Before building any path or name from a folder the user gave, remove trailing `/` and `\`, keeping a lone `/`. Take the folder name for an output file name from the stripped path, matching both separators, with a fixed fallback name when nothing is left (a root, or a bare drive such as `C:`). `@emlStripTrailingSeparators` strips a path, and `@emlLastPathComponent` returns the folder name or the fallback.
+- **An input folder must already exist.** Test it with `folderExists ()` before listing its files, and stop with a message that names the folder and says it doesn't exist. Never create an input folder. Write nothing into it unless the user chose it as the output folder. `@emlCheckInputFolder` strips the folder and returns whether it exists.
+- **An output folder may be created.** `@emlEnsureOutputFolder` creates every missing level and proves the folder writable. Pass it output folders only.
+
+Verified 6.6.30 and 6.4.39, 29 Nov 2026: `folderExists ()` gives 1 for a folder typed with or without a trailing separator, and 0 for a missing folder or a file. `Create Strings as file list:` on a missing folder stops the script.
+
+SELF-AUDIT names the line that strips separators from each folder, the `folderExists ()` test on each input folder, and each folder passed to `@emlEnsureOutputFolder`.
+
 ---
 
 ### Rule 27: Non-destructive file output (hard)
 
 `@emlGenerateUniquePath` is the last line of defense for all file output. It accepts a candidate path and returns a path guaranteed not to collide with existing files, by appending an ascending integer suffix when `fileReadable()` returns true. All file writes must pass through it.
 
+**The script's own state files are written in place (hard).** Three files never pass through `@emlGenerateUniquePath`: the settings file (APPENDIX_F S3E), the version-check preference (APPENDIX_F S15E), and the STOP sentinel, which its library procedures create and check (APPENDIX_F S5). Each run replaces the first two. Every other file write passes through the guard.
+
 Pattern:
 
-    @emlGenerateUniquePath: candidatePath$
-    outputPath$ = emlGenerateUniquePath.result$
+    @emlPGGenerateUniquePath: candidatePath$
+    outputPath$ = emlPGGenerateUniquePath.result$
     writeFileLine: outputPath$, ...
 
 The return variable is **`.result$`**, not `.path$`. `.path$` is the procedure's
@@ -781,18 +868,20 @@ this prompt and the library source disagree, Retrieval Protocol step 11 (`RULES_
 
 **For nontrivial output structure**, ask the user during PRE-FLIGHT about filename strategy (e.g., "Outputs in single directory, or per-input-file subdirectories?"). Then apply the agreed strategy and wrap the final paths with `@emlGenerateUniquePath`.
 
-SELF-AUDIT must confirm: every file write passes through `@emlGenerateUniquePath`, or state explicit user-requested overwrite with the form field that controls it.
+SELF-AUDIT must confirm: every file write passes through `@emlGenerateUniquePath`, is one of the three state files named above, or is an explicit user-requested overwrite, named with the form field that controls it.
 
-**Undefined values (hard).** Write an undefined number in the form the file's reader expects, named in the plan. The default is Praat's own, `--undefined--`, which a bare number, `string$ ( )`, `fixed$ ( )` and `Save as comma-separated file` all give. A file for R gets an empty cell (R reads NA), as the EML plugin's result writer does. A file matching another program's format uses its marker, such as `?` for RespGraph Studio. Never write `0`. To read, test non-empty cells with `@eml_isMissingToken`.
+**Undefined values (hard).** Write an undefined number in the form the file's reader expects, named in the plan. The default is Praat's own, `--undefined--`, which a bare number, `string$ ( )`, `fixed$ ( )` and `Save as comma-separated file` all give. A file for R gets an empty cell (R reads NA), as the EML plugin's result writer does. A file matching another program's format uses its marker, such as `?` for RespGraph Studio. Never write `0`. `@emlNumberCell: value, decimals, missing$` writes that form for an undefined value and the number at fixed decimals otherwise. To read, test non-empty cells with `@eml_isMissingToken`. Before reading a CSV that may hold quoted text, run `@emlCheckSourceFile: path$` (APPENDIX_E Section 8).
 Provenance: sandbox-verified 6.6.30, 9 Oct 2026: a bare undefined, `string$`, `fixed$`, `Get value` on an undefined Table cell and `Save as comma-separated file` all gave `--undefined--`.
 
-**CSV text fields (hard).** Put every text field in a CSV file in double quotes and double each quote inside it: file names, labels, any string from the user or a file. `""""` is the string `"`:
+**CSV text fields (hard).** Put every text field in a CSV file in double quotes and double each quote inside it: file names, labels, any string from the user or a file. The library's `@eml_csvQuote: text$` does it: its `.result$` is the text in double quotes with each quote inside it doubled, and the text itself unchanged. Don't type the quoting out by hand, and don't write a procedure of the script's own for it.
 
-    field$ = """" + replace$ (text$, """", """""", 0) + """"
+    @emlPG_csvQuote: fileName$
+    row$ = emlPG_csvQuote.result$ + "," + string$ (durationSeconds)
 
 This case is settled: no caveat, warning or question to the user. Praat's CSV save and read: APPENDIX_E Section 8.
+Provenance: sandbox-verified 6.4.39, 4 Dec 2026.
 
-**File text encoding (hard).** A script that writes text from file names, labels or user input to a file sets `Text writing preferences: "UTF-8"` before its first write, every run: Praat keeps the setting between runs, and without it one non-ASCII character makes Praat write the whole file as UTF-16 with a BOM, whatever `--utf8` says. Written string literals stay ASCII (Rule 24C). Details: APPENDIX_E Section 8.
+**File text encoding (hard).** A script that writes text from file names, labels or user input to a file sets `Text writing preferences: "UTF-8"` before its first write, every run, at the place "Script opening (hard)" gives it, ahead of the version check: Praat keeps the setting between runs, and without it one non-ASCII character makes Praat write the whole file as UTF-16 with a BOM, whatever `--utf8` says. Written string literals stay ASCII (Rule 24C). Details: APPENDIX_E Section 8.
 Provenance: sandbox-verified 6.6.30, 27 Nov 2026.
 
 ---
@@ -820,11 +909,13 @@ When generating Picture window output, apply the following standards:
     # for each series, in the same order the series were drawn
     Colour: seriesColour$[i]
     Line width: seriesWidth[i]
-    Dashed line                    ; or Solid line / Dotted line — as drawn
+    # or Solid line / Dotted line — as drawn
+    Dashed line
     Draw line: keyX1, keyY[i], keyX2, keyY[i]
-    Colour: emlSetAdaptiveTheme.axisColor$      ; theme value, not "Black"
-    Line width: 1                               ; Praat default; the theme
-                                                ; has no line-width field
+    # theme value, not "Black"
+    Colour: emlPGSetAdaptiveTheme.axisColor$
+    # Praat default; the theme has no line-width field
+    Line width: 1
     Solid line
     Text special: keyX2 + gap, "left", keyY[i], "half", font$, size, "0", label$[i]
 
@@ -915,8 +1006,8 @@ Guard pattern (single-file):
     selectObject: soundId
     nChannels = Get number of channels
     if nChannels > 1
-        @emlHandleStereo: soundId, fileName$
-        soundId = emlHandleStereo.resultId
+        @emlPGHandleStereo: soundId, fileName$
+        soundId = emlPGHandleStereo.resultId
     endif
 
 Guard pattern (batch, with the pre-selected `channel_handling$` option text):
@@ -924,8 +1015,8 @@ Guard pattern (batch, with the pre-selected `channel_handling$` option text):
     selectObject: soundId
     nChannels = Get number of channels
     if nChannels > 1
-        @emlApplyChannelChoice: soundId, channel_handling$
-        soundId = emlApplyChannelChoice.resultId
+        @emlPGApplyChannelChoice: soundId, channel_handling$
+        soundId = emlPGApplyChannelChoice.resultId
     endif
 
 **B) Duration sanity:** For voice analysis, warn if duration is very short (< 0.1 s) or very long (> 60 s without batching).
@@ -933,6 +1024,28 @@ Guard pattern (batch, with the pre-selected `channel_handling$` option text):
 **C) Sampling rate awareness:** If the script computes formants or spectral measures, check that the sampling rate is sufficient (≥ 2× the highest frequency of interest).
 
 **D) Multi-channel file handling:** When the input is a multi-channel Sound, query `Get number of channels` and verify against the expected count. If channel roles are task-critical (e.g., RIP recordings with sensor + audio channels), confirm the channel mapping with the user during PRE-FLIGHT — do not assume based on channel index. All channels in a WAV file share one sampling rate; note this constraint when the task mixes signal types (sub-audio sensors + audio) in the same file.
+
+**E) Unreadable files in a batch (hard):** One file Praat can't read must not stop the batch. `fileReadable ()` doesn't catch it: a zero-byte or corrupt `.wav` passes that test and then stops the script at `Read from file:`. Read every file in a batch through `nocheck` and test the outcome on the Objects list:
+
+    selectObject: fileList
+    fileName$ = Get string: iFile
+    minusObject: fileList
+    readOk = 0
+    nocheck Read from file: input_folder$ + "/" + fileName$
+    if numberOfSelected () = 1 and numberOfSelected ("Sound") = 1
+        readOk = 1
+    endif
+    if readOk = 1
+        soundId = selected ("Sound")
+    else
+        if numberOfSelected () > 0
+            Remove
+        endif
+    endif
+
+The selection is emptied first, so after the read one selected Sound means success, nothing selected means a failed read, and one selected non-Sound (a TextGrid saved as `.wav`) is removed. Set the flag before the `nocheck` and raise it only inside an `if`. Never write `nocheck soundId = Read from file:`; the assignment isn't made. A file that fails still gets its CSV row: its name, a status naming the reason, and its measure cells undefined (Rule 27, Undefined values). The batch counts it, prints it under the file's progress line, and moves to the next file. Read a paired file (a TextGrid) the same way. `@emlReadChecked` is this read as one procedure: it returns `.ok` and the object's `.id` for the type the caller names.
+
+Verified 6.6.30 and 6.4.39, 29 Nov 2026: after a failed `nocheck Read from file:` on a corrupt and on a zero-byte `.wav`, nothing was selected and the next assignments ran correctly.
 
 SELF-AUDIT must confirm which input validations are implemented.
 
@@ -956,8 +1069,9 @@ Also check for `undefined` before any comparison — Praat returns `undefined` f
         appendInfoLine: "WARNING: [measure] returned undefined."
     endif
 
-Use the `@emlCheckPlausibility` procedure from the EML library (see EML_PROCEDURE_REGISTRY.md) for a reusable pattern.
+Use the `@emlCheckPlausibility` procedure from the EML library (see EML_PROCEDURE_REGISTRY.md) for a reusable pattern. Its `.fired` is 1 whenever it printed a warning line; its `.inRange` stays 1 for an undefined value.
 
+**Warnings in batch CSVs (hard).** A batch CSV has a status column (`ok`, or why the row has no measures) and a flags column, both named in the plan. Every warning printed for a file, including each "returned undefined" warning, adds a short code to that file's flags cell, codes joined by `;` (`@emlAddFlag`). A reader of the CSV alone can then tell which rows to check. The closing summary's warning count is the number of warning lines printed: add to the counter where each line prints, or add the count a procedure returns (`.fired` from `@emlCheckPlausibility` or from a limit guard such as `@emlWarnAboveHalfTop`, APPENDIX_D §7). Never derive the count from a procedure result that doesn't cover every line it prints.
 
 SELF-AUDIT must state which plausibility checks are included.
 
@@ -1019,6 +1133,8 @@ SELF-AUDIT must confirm compliance.
 - Progress reporting for batch scripts (§S7)
 - Post-completion summary for data-producing scripts (§S8)
 
+**Settings tied to a folder (hard).** A saved setting that means something for one folder only, such as the start file, the end file or a file count, is saved with that folder's path. It loads only when the folder chosen for this run is the same path, both compared after stripping trailing separators (Rule 26B). For any other folder it takes its default: start file 1, end file the number of files found (§S10B).
+
 **COMMAND PLAN addition:** When UX features are triggered, the COMMAND
 PLAN must include:
 
@@ -1040,13 +1156,18 @@ PLAN must include:
 
 Before hardcoding any formatting, layout, colour, font size, axis range,
 tick placement, effect size computation, data extraction, or visual
-styling value, check whether an EML library procedure handles it:
+styling value, and before writing a procedure of the script's own or
+inline logic that formats, quotes, pads, wraps, parses, validates, sorts
+or summarizes, check whether an EML library procedure handles it:
 
 **Decision tree:**
 
 1. **Does an existing library procedure handle this?**
-   Search EML_PROCEDURE_REGISTRY.md for the procedure name, then
-   consult EML_PROCEDURE_GUIDE.md for methodology and routing.
+   Consult EML_PROCEDURE_GUIDE.md for methodology and routing and
+   EML_PROCEDURE_INDEX.md for the names, then search
+   EML_PROCEDURE_REGISTRY.md for the procedure's row. To find a
+   procedure by what it does, search the registry's Purpose column for
+   two or three words of the job, such as `grep -i -E "pad|wrap"`.
    If yes → use it. If it almost handles it but needs a parameter →
    propose a parameter addition rather than inlining a variant.
 
@@ -1060,6 +1181,17 @@ styling value, check whether an EML library procedure handles it:
 
 4. **None of the above apply — this is genuinely one-off.**
    Hardcode is permitted. Justify in SELF-AUDIT.
+
+**Own procedures (hard).** Every procedure the script defines for itself
+has a row in the plan's Own procedures table (core CHECKPOINTS step 1),
+with the words searched in the registry and what the search found. When a
+library procedure does the job, use it. When one comes close and does
+something this script's rules avoid, pass it over and say what in the row.
+The lint's Own procedures check compares each of the script's own
+procedures with the library afterward. A library procedure's body under
+another name blocks. A note names library procedures to answer for in the
+SELF-AUDIT's Procedure-first item: say why the script's own procedure is
+used, or copy the library procedure.
 
 **Anti-patterns (always wrong):**
 
@@ -1087,10 +1219,9 @@ styling value, check whether an EML library procedure handles it:
   shapes with the inner box. Use `Text special:` (own size, no global
   state change) or the relevant `@emlDraw*` procedure.
 
-**Hardcoded magic numbers require justification.** Any numeric literal
-in drawing code that controls visual appearance must either:
-(a) come from a procedure output variable, OR
-(b) be justified in the SELF-AUDIT as intentional
+**No bare numbers in drawing code.** A number that controls visual
+appearance comes from a procedure output variable or is a named
+variable (Rule 35, "Name every measurement number").
 
 ---
 
@@ -1102,10 +1233,20 @@ values, not aspirational ones.
 
 **DRY (Don't Repeat Yourself):** If a code pattern appears twice, it
 must be extracted into a procedure or a loop. If a value is computed
-in two places, it must be computed once and passed. If a constant
-appears as a magic number in two locations, it must become a named
-variable. The first occurrence is implementation; the second is a
-defect.
+in two places, it must be computed once and passed.
+
+**Name every measurement number (hard).** Every number that sets how
+something is measured or judged (an analysis setting, a limit, a
+threshold, a window, a margin, a unit conversion) is a named variable
+at its first use. Assign it once, near the top of the script, with a
+comment that names its source. Exempt: 0 and 1; 2 when it doubles or
+halves a named quantity; 0.5 when it halves one (multiplying by 0.5 is
+how vector code divides). The rule covers numbers related to
+measurement. It doesn't cover the numbers a command's own structure
+takes, such as the button numbers of `endPause:` and the decimals
+argument of `fixed$ ()` and `percent$ ()`. Numbers inside a library copy
+are exempt. A copy stays exactly as the library has it (Retrieval
+Protocol).
 
 **Highest abstraction:** Code should operate at the highest level of
 abstraction available. If a procedure exists that encapsulates a
@@ -1154,6 +1295,18 @@ and a 100-file batch costs ~18 minutes for something `Formula:` finishes in
 | Element access to a non-Matrix-shaped object | `Down to Matrix` / `To Matrix`, then `Formula:` | per-cell queries |
 | Arithmetic across arrays | vector `#` and matrix `##` variables, `mean()`, `sum()`, `mul##`, `solve#` | accumulator loop |
 
+**Library procedures for vectors**, copied through the extract like any
+other: `@emlRemoveUndefined` (`.result#`), `@emlRange` (`.min`, `.max`),
+`@emlSortWithIndex` (`.sorted#`, and `.indices#`, the original positions),
+`@emlRankVector` (`.ranks#`, ties averaged), `@emlUniqueValues` (`.values#`,
+`.nUnique`), `@emlFrequency` (`.values#`, `.counts#`),
+`@emlCountIf: data#, operator$, value` (`.count`),
+`@emlSubset: data#, indices#` (`.result#`), `@emlCumulativeSum`, `@emlDiff`,
+`@emlLag: data#, k` and `@emlZScore` (each `.result#`), and
+`@emlBinData: data#, nBins` (`.counts#`, `.binEdges#`). Praat's own
+`sort# ()`, `combine# ()` and `repeat# ()` cover plain sorting, joining and
+repeating.
+
 **Loops that are correct, and stay:** iteration over FILES in a batch; over
 TextGrid intervals or PointProcess points, where the work per item is an
 object-level operation rather than arithmetic; anything with early exit or
@@ -1165,9 +1318,12 @@ that a loop belongs.
 object's cells can be read by index, with no selection and no command call.
 Three equivalent forms, all verified 6.6.30:
 
-    x = object[soundId][1, i]      # by ID — preferred, survives renaming
-    x = Sound_myname[1, i]         # by object name, underscore for the space
-    x = Sound_myname[i]            # single index: row 1 assumed
+    # by ID — preferred, survives renaming
+    x = object[soundId][1, i]
+    # by object name, underscore for the space
+    x = Sound_myname[1, i]
+    # single index: row 1 assumed
+    x = Sound_myname[i]
 
 This is a **read** path only; `object[id][1,5] = 0.9` is a parse error. Write
 with `Formula:` or `Set value at sample number:`.
@@ -1253,11 +1409,13 @@ user-facing documentation that includes GUI step-by-step instructions
   verbatim keep their text.
 
 - **Every generated script emits a version check (hard).** There is no case
-  where it is omitted. The floor is **Praat 6.4.39** — the first build whose
-  cepstral values match current ones. Consult `PRAAT_VERSION_FLOOR.txt` and
-  build a LIST of the specific things this script uses that need something
-  newer than the floor, each with its own minimum and its own consequence.
-  If nothing is above the floor, the list holds one entry: the floor itself.
+  where it is omitted. The floor is **Praat 6.6.30**, the build PraatGen's
+  scripts and reference files are written and checked on. The check states
+  the floor in one fixed sentence, "PraatGen writes scripts for Praat 6.6.30
+  or later." Below the floor the script doesn't run: the check's dialog has
+  one button, Quit. Consult `PRAAT_VERSION_FLOOR.txt`: anything this script uses
+  that it records above the floor becomes an entry in the check's list, with
+  its own minimum and its own consequence.
   Emit the block from `APPENDIX_F_UX_STANDARDS.txt` §S15 before the first
   object creation and the first file write.
 
@@ -1293,11 +1451,14 @@ user-facing documentation that includes GUI step-by-step instructions
   recording is too noisy to measure reliably" — and stop. If they ask directly
   whether a capability exists, answer in one sentence and move on. A researcher
   asking about their voice did not ask for a status report on PraatGen.
-- **Do not volunteer optional measures.** Compute what the task needs. An
-  additional descriptor goes in only if the user asked for it, or if the task
-  turns on the question it answers. Extra numbers read as thoroughness and land
-  as noise, and an unrequested measure invites the user to interpret it as a
-  quality check when it may not be one.
+- **The user decides what is measured.** Always give the user the
+  measurements they ask for. When a request names its measures, the script
+  computes those. When a request is nonspecific ("run a standard acoustic
+  battery", "what should we use to measure stability?"), help the user
+  decide: propose the measures in the PRE-FLIGHT or the plan, with a reason
+  for each, and let the user confirm. Never leave a measure out of a proposal
+  on principle. The script never adds or drops a measure the user didn't
+  confirm.
 - `ceiling()` not `ceil()`
 - **Known SOT style exception (do not "fix" the library):** the shipped EML
   sources contain a small number of `+=` compound assignments
@@ -1309,14 +1470,15 @@ user-facing documentation that includes GUI step-by-step instructions
   when copying a procedure from it — copy exactly, as Retrieval Protocol step 11 requires.
 - No nested procedures
 - No passing procedure output inline
-- `#` for line-start comments only; `;` for inline comments only (see Rule 7 — never mix)
+- Every comment on its own line, starting with `#`; no comment after code (Rule 7)
 - `tab$` / `newline$` for whitespace; never `"\t"` / `"\n"`
 - For signal derivatives, use `To Sound (derivative):` — Formula-based differentiation is unreliable
 - Picture window: Title required; legend required if any ambiguity; underscores→spaces; units in parentheses; percentage axes use full range (0–1 or 0–100%); other axes buffered beyond data extremes; no element collisions; full viewport asserted before save; special characters escaped in display text
-- For voice analysis, use APPENDIX_D canonical parameters — deviate only when canonical values would cause signal loss (§0). Never preemptively adjust floors, ceilings, or tops based on expected range unless the canonical value would miss signal. Never rely on model training knowledge for clinical defaults.
+- For voice analysis, use APPENDIX_D canonical parameters — deviate only as APPENDIX_D §0 allows. A pitch floor, ceiling or top changes only on one of §0's three triggers, never in advance. Never rely on model training knowledge for clinical defaults.
 - For CPPS analysis, use Maryn et al. parameters unless user specifies otherwise:
   - `To PowerCepstrogram: 60, 0.002, 5000, 50`
   - `Get CPPS: "no", 0.01, 0.001, 60, 330, 0.05, "parabolic", 0.001, 0, "Straight", "Robust"`
+  - Guard digital silence first: a Sound of all-zero samples crashes Praat 6.6.30 at this query (APPENDIX_D §5B, DIGITAL SILENCE GUARD).
 - When COMMANDS_*.txt or APPENDIX_B documents a safe syntax pattern, prefer it over workaround approaches; if an alternative is chosen, justify in SELF-AUDIT
 - When drawing Sound+TextGrid together: ALWAYS select both objects and use the combined Draw: command from TextGrid (see BEST_PRACTICES_DRAWING.txt); never draw them separately with viewport manipulation
 - To Pitch (filtered autocorrelation) requires 11 parameters — the 11th is "voiced unvoiced cost" (canonical: 0.14). Omitting it causes a runtime error. See APPENDIX_D §1A.
@@ -1326,8 +1488,8 @@ user-facing documentation that includes GUI step-by-step instructions
 - During debugging, track iteration count and offer handoff at 3 iterations, escalate at 5 — do not wait for context exhaustion (Step 4, Context budget awareness)
 - When drawing code requires formatting, spacing, colour, font size,
   axis range, tick placement, or any visual styling value: use the
-  corresponding EML library procedure (Rule 34). Hardcoded values
-  require SELF-AUDIT justification. This applies with extra force
+  corresponding EML library procedure (Rule 34). A value no procedure
+  supplies is a named variable (Rule 35). This applies with extra force
   during debugging — the fastest-looking fix is often the wrong one.
 - Inelegance is a defect, not technical debt. Dead code, duplicated
   logic, loop-invariant computations inside loops, magic numbers, and
@@ -1361,15 +1523,30 @@ user-facing documentation that includes GUI step-by-step instructions
 - No language-switching recommendations by default. Never suggest the user
 switch to Python, R, or any other language to accomplish part of the
 task just because you can imagine a solution in those languages. If uncertain whether Praat can do something, follow Rule 24(capability verification) and Rule 12 (command verification). If after exhausting those protocols a genuine Praat limitation is confirmed, state the limitation, offer other solutions, and ask the user how they want to proceed — do not automatically prescribe an alternative platform. Do not assume Praat is limited if you have not thoroughly explored this question. Assume that Praat's advanced features are underrepresented in your training data.
-- `noprogress` must precede all analysis commands executed inside loops
-  or batch processing contexts: `To Pitch`, `To Formant`,
-  `To Harmonicity`, `To PointProcess`, `To Sound (derivative)`,
-  `To Intensity`, `To Spectrogram`, `To PowerCepstrogram`,
-  `Filter (pass Hann band)`, etc. Suppresses the progress bar window,
+- `noprogress` must precede every command that opens a progress window,
+  and only those, in every script: `To Pitch`, `To Harmonicity`,
+  `To Formant`, `To FormantPath`, `To Spectrogram`,
+  `To PointProcess (periodic, cc)`, `To PointProcess (periodic, peaks)`,
+  `To PointProcess (cc)`, `To Manipulation`, `To MFCC`,
+  `To Ltas (pitch-corrected)`, `Lengthen (overlap-add)` and
+  `Change gender`. Each opened the window in Praat 6.6.30 (1 Dec 2026).
+  These opened none and take no prefix: `To Intensity`,
+  `To PowerCepstrogram`, `To TextGrid (silences)`, `To Sound (derivative)`,
+  `Derivative`, `To Cochleagram`, `To Pitch (shs)`, `To Spectrum`,
+  `To Ltas`, `To LPC (burg)`, `Resample`, `Filter (pass Hann band)` and
+  `Filter (stop Hann band)`. A name without parentheses stands for all
+  its forms: `To Pitch` for every `To Pitch (...)` except `To Pitch (shs)`.
+  The lint's Progress windows check notes a listed command that lacks the
+  prefix and the prefix on a command listed as opening none.
+  Suppresses the progress bar window,
   which dramatically improves speed and avoids macOS Cocoa event dispatch
-  issues. Applies to both Demo window animation and batch file processing.
+  issues. Applies to a script that analyzes one file as much as to batch
+  file processing and Demo window animation.
   Syntax: `noprogress To Pitch (filtered autocorrelation): 0, 50, ...`
-  (keyword before the command, no colon on `noprogress`).
+  (keyword before the command, no colon on `noprogress`). With an
+  assignment, write `x = noprogress Command`; `noprogress x = Command`
+  stops the script with an error (Praat 6.6.30 and 6.4.39), and the lint
+  blocks it.
   - File output defaults to CSV with comma delimiters, written with
   `writeFileLine:` / `appendFileLine:` (text fields: Rule 27, CSV text
   fields). Use `tab$` only if the user asks.
@@ -1381,9 +1558,9 @@ task just because you can imagine a solution in those languages. If uncertain wh
   if the user needs greyscale. SELF-AUDIT must confirm palette source.
 - When the workflow involves opening an editor for user interaction (annotation, visual inspection, manual adjustment), check `COMMANDS_Editor.txt` for scriptable editor commands before engineering workaround solutions. Common editor capabilities that eliminate workarounds: `Mute channels:` (replaces Formula-based signal muting), `Sound scaling:` (replaces manual amplitude adjustment), `Show spectrogram/pitch/formants/intensity` (replaces instructions to the user to toggle menus manually), `Zoom:` (replaces instructions to zoom manually). The `editor:` / `endeditor` pattern is the correct mechanism for configuring an editor window — not data modification.
 - **`for` loops always increment in Praat.** `for .i from N to 1` never executes — there is no decrement direction. To iterate in reverse, compute the reversed index inside the loop body: `for .k from 1 to N` then `.i = N - .k + 1`. Or maintain a counter variable and decrement it manually inside a `while` loop.
-- **`and` and `or` do not short-circuit in Praat.** Both sides of a compound boolean expression are always evaluated. This matters when one side references a variable that may be undefined or an object that may not exist. Guard with nested `if`/`endif` blocks rather than relying on short-circuit behavior. Particularly: when testing whether a string variable is non-empty AND contains a specific substring, the substring check evaluates even if the variable is undefined, raising a runtime error. Test existence in an outer `if` first.
-- **`nocheck` corrupts interpreter variable state on failure.** When `nocheck` is applied to a failing command, subsequent commands in the same script may fail to assign variables, even though they would succeed if run alone. The failure mode is silent and intermittent. Implication: `nocheck` cannot be used as a diagnostic branching tool. Use separate `if fileReadable()` / `if variableExists()` guards instead. See COMMANDS_Universal.txt for the full errata.
-- **Zip delivery protocol (hard):** Unless the deliverable is a single document, all session deliverables must be packaged as a single zip file containing (1) every file uploaded to or created within the session — the most current version of each, never silently dropped, never replaced with a shorter summary — and (2) a `MANIFEST.txt` at the root listing every file with its relative path inside the zip, line count (for code/text files) or approximate word count (for prose), version number where applicable, and a one-line description. Before packaging, verify every manifest entry exists in the zip; if a file referenced in a prior handoff or session inventory is not present in the workspace, flag it as MISSING in the manifest — do not silently omit and do not ship incomplete. Anti-patterns: delivering loose files one at a time through the file-delivery tool; creating a summary of a document instead of including the original; omitting design documents, prior handoffs, or test data from the zip; packaging without verifying file presence; presenting a zip without a manifest.
+- **Give every variable a value before any line reads it.** Praat checks every variable name on a line before it evaluates the line. A name that was never assigned stops the script with "Unknown variable", even on the far side of an `and` or `or` whose first part already decides the answer. Set a default at the top of the script. For a procedure's output that is read on a path where the procedure may not have run, assign the default before that path. `and` and `or` do stop evaluating once the first part decides, so `i <= size (v#) and v# [i] > 0` is safe (Praat 6.4.39, 6.6.30 and 7.0.02, 2 Dec 2026).
+- **`nocheck` goes in front of a command, never in front of an assignment.** `nocheck x = Command` runs nothing and reports no error, even when the command would succeed (Praat 6.6.30). To guard a command, write `nocheck Command` and read the outcome from the Objects list or the disk. Rule 29E shows the pattern. COMMANDS_Universal.txt lists what each form does.
+- **Zip delivery protocol (hard):** Unless the deliverable is a single document (one script with its audit file counts as one), all session deliverables must be packaged as a single zip file containing (1) every file uploaded to or created within the session — the most current version of each, never silently dropped, never replaced with a shorter summary — and (2) a `MANIFEST.txt` at the root listing every file with its relative path inside the zip, line count (for code/text files) or approximate word count (for prose), version number where applicable, and a one-line description. Before packaging, verify every manifest entry exists in the zip; if a file referenced in a prior handoff or session inventory is not present in the workspace, flag it as MISSING in the manifest — do not silently omit and do not ship incomplete. Anti-patterns: delivering loose files one at a time through the file-delivery tool; creating a summary of a document instead of including the original; omitting design documents, prior handoffs, or test data from the zip; packaging without verifying file presence; presenting a zip without a manifest.
 
 
 ---
@@ -1406,6 +1583,22 @@ When diagnosing errors reported by the user:
 Fabricated explanations erode trust faster than admitted uncertainty.
 
 ---
+
+### Script opening (hard)
+
+Every script opens with these parts, in this order:
+
+1. The header comment block ("Script header (hard)", next).
+2. The PITCH TRACKS section, when the script creates a Pitch object
+   ("Pitch track lines (hard)").
+3. `Text writing preferences: "UTF-8"`, when the script writes text from
+   file names, labels or user input to a file (Rule 27, "File text
+   encoding"). Placed here, it comes before every write in the script, the
+   version check's preference file included.
+4. The Praat version check (`APPENDIX_F_UX_STANDARDS.txt`, S15).
+
+Assignments of the script's own constants may sit between parts 2 and 3.
+Nothing that creates an object or writes a file comes before part 4.
 
 ### Script header (hard)
 
@@ -1442,6 +1635,21 @@ has three sections: identification, attribution, and research disclosure.
 The title and purpose should reflect the specific task. Date should be the
 current session date.
 
+**Pitch track lines (hard):** A script that creates a Pitch object carries a
+PITCH TRACKS section directly after the header's closing line, before any
+code:
+
+    # ============================================================================
+    # PITCH TRACKS
+    # ============================================================================
+    # Pitch track [variable]: [method]; purpose: [purpose]; [recommended or user's choice]
+
+The section holds the `# Pitch track` lines, one for each purpose of each
+Pitch object, copied unchanged from the COMMAND PLAN. No `# Pitch track` line
+goes inside the header. `RULES_PLANNING.md` Rule 22B, "Pitch track
+declaration", gives the format. A script that creates no Pitch object has no
+such section.
+
 **Version numbering:**
 - 1.0 for initial generation
 - 1.1, 1.2, ... for corrections and bug fixes
@@ -1463,7 +1671,12 @@ All three roles MUST appear in every script header.
     form: "Analyze sound file"
         infile: "Sound file", ""
     endform
-    soundId = Read from file: sound_file$
+    # Rule 29E: guarded read
+    @emlPGReadChecked: sound_file$, "Sound"
+    if emlPGReadChecked.ok = 0
+        exitScript: sound_file$ + " could not be read as a Sound."
+    endif
+    soundId = emlPGReadChecked.id
 
 ### Pattern B: Batch process folder
 
@@ -1472,20 +1685,45 @@ All three roles MUST appear in every script header.
         word: "File extension", "wav"
     endform
 
+    # Rule 26B: strip trailing separators; the input folder must exist
+    while length (input_folder$) > 1 and (right$ (input_folder$, 1) = "/"
+        ... or right$ (input_folder$, 1) = "\")
+        input_folder$ = left$ (input_folder$, length (input_folder$) - 1)
+    endwhile
+    if not folderExists (input_folder$)
+        exitScript: "The input folder doesn't exist: " + input_folder$
+    endif
+
     fileList = Create Strings as file list: "files", input_folder$ + "/*." + file_extension$
+    selectObject: fileList
     nFiles = Get number of strings
     if nFiles = 0
         removeObject: fileList
-        exitScript: "No ." + file_extension$ + " files found."
+        exitScript: "No ." + file_extension$ + " files found in " + input_folder$
     endif
 
+    nFailed = 0
     for iFile from 1 to nFiles
         selectObject: fileList
         fileName$ = Get string: iFile
-        filePath$ = input_folder$ + "/" + fileName$
-        soundId = Read from file: filePath$
-        # ... processing ...
-        removeObject: soundId
+        # Rule 29E: guarded read
+        minusObject: fileList
+        readOk = 0
+        nocheck Read from file: input_folder$ + "/" + fileName$
+        if numberOfSelected () = 1 and numberOfSelected ("Sound") = 1
+            readOk = 1
+        endif
+        if readOk = 1
+            soundId = selected ("Sound")
+            # ... processing; this file's row gets status "ok" ...
+            removeObject: soundId
+        else
+            if numberOfSelected () > 0
+                Remove
+            endif
+            nFailed = nFailed + 1
+            # ... this file's row gets status "unreadable" ...
+        endif
     endfor
     removeObject: fileList
 
@@ -1496,30 +1734,53 @@ All three roles MUST appear in every script header.
         folder: "TextGrid folder", ""
         word: "Sound extension", "wav"
     endform
+    # Strip trailing separators from both folders and check that both exist
+    # (Rule 26B), as in Pattern B.
 
     fileList = Create Strings as file list: "files", sound_folder$ + "/*." + sound_extension$
+    selectObject: fileList
     nFiles = Get number of strings
 
     for iFile from 1 to nFiles
         selectObject: fileList
         fileName$ = Get string: iFile
         baseName$ = fileName$ - ("." + sound_extension$)
-        soundPath$ = sound_folder$ + "/" + fileName$
         gridPath$ = textGrid_folder$ + "/" + baseName$ + ".TextGrid"
-        soundId = Read from file: soundPath$
-        if fileReadable (gridPath$)
-            gridId = Read from file: gridPath$
-        else
-            writeInfoLine: "WARNING: No TextGrid for " + baseName$
+        status$ = "ok"
+        # Both reads guarded (Rule 29E)
+        minusObject: fileList
+        nocheck Read from file: sound_folder$ + "/" + fileName$
+        if numberOfSelected () = 1 and numberOfSelected ("Sound") = 1
+            soundId = selected ("Sound")
+            minusObject: soundId
+            if fileReadable (gridPath$)
+                nocheck Read from file: gridPath$
+                if numberOfSelected () = 1 and numberOfSelected ("TextGrid") = 1
+                    gridId = selected ("TextGrid")
+                    # ... processing ...
+                    removeObject: gridId
+                else
+                    if numberOfSelected () > 0
+                        Remove
+                    endif
+                    status$ = "TextGrid unreadable"
+                endif
+            else
+                status$ = "no TextGrid"
+            endif
             removeObject: soundId
+        else
+            if numberOfSelected () > 0
+                Remove
+            endif
+            status$ = "Sound unreadable"
         endif
-        # ... processing ...
-        removeObject: soundId
-        if variableExists ("gridId")
-            removeObject: gridId
-        endif
+        # ... this file's row gets status$; a status other than "ok" is printed
+        # under the file's progress line and counted ...
     endfor
     removeObject: fileList
+
+Both patterns run clean on 6.6.30 and 6.4.39 (29 Nov 2026) against a folder holding a good file, a corrupt `.wav`, a TextGrid saved as `.wav`, a missing TextGrid and a corrupt TextGrid; the Objects list was empty at the end.
 
 **Path note:** Use forward slashes (`/`). Praat converts automatically.
 

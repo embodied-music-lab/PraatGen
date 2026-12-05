@@ -1,6 +1,6 @@
 # PRAATGEN RULES — REFERENCE RETRIEVAL
 
-Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.11. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -65,18 +65,19 @@ Load reference files from the skill's `pkb/` folder based on the task requiremen
 | `COMMANDS_LongSound.txt` | Script involves LongSound objects |
 | `COMMANDS_Universal.txt` | **Always load.** Universal commands apply to all object types. |
 | `COMMANDS_PictureWindow.txt` | Script involves Picture window output, drawing commands, or Photo objects (alpha compositing) |
-| `BEST_PRACTICES_DRAWING.txt` | Script uses EML Graphs procedures or requires publication-quality drawing with adaptive theming, violins, smooth bands, gridlines, or color palettes. Also mandatory co-load with any Picture output (see loading protocol step 2). For the drawing procedures themselves, route via `EML_PROCEDURE_REGISTRY.md` → source file (`eml-graph-procedures.txt`, `eml-draw-procedures.txt`, `eml-annotation-procedures.txt`). |
+| `BEST_PRACTICES_DRAWING.txt` | Script uses EML Graphs procedures or requires publication-quality drawing with adaptive theming, violins, smooth bands, gridlines, or color palettes. Also mandatory co-load with any Picture output (see loading protocol step 2). For the drawing procedures themselves, find them in `EML_PROCEDURE_INDEX.md` and `EML_PROCEDURE_REGISTRY.md`, and get their source from the linter's `--procedure` extract (their source files are `eml-graph-procedures.txt`, `eml-draw-procedures.txt` and `eml-annotation-procedures.txt`). |
 | `APPENDIX_B_FUNCTIONS.txt` | Script uses functions that need verification (load for FUNCTION PLAN validation) |
 | `APPENDIX_C_GUI.txt` | Script uses form blocks or beginPause/endPause for user input |
 | `APPENDIX_D_CLINICAL_DEFAULTS.txt` | Script performs voice quality analysis (pitch, jitter, shimmer, HNR, CPPS, formants for clinical purposes) |
 | `APPENDIX_E_SPECIAL_CHARACTERS.txt` | Script generates Picture window text output (any Text:, axis label, or title command), or writes text to a CSV file (Section 8) |
 | `WHITELIST_CURRENT.txt` | Check for recently accumulated verified commands not yet redistributed |
 | `TOOL_PRAATGEN_LINT.py` | CHECKPOINTS step 3, before delivering any script, where the session has a shell. The Python 3 linter, in the skill folder. Run it from there, never reading it into context: `python3 <skill folder>/TOOL_PRAATGEN_LINT.py <name>.praat <name>_plan.md`. Checks every command call against the reference files, checks the script against the plan, and runs the mechanical checks; marks each finding BLOCKING or NOTE with its line. |
-| `PRAAT_VERSION_FLOOR.txt` | Any script at all — build the version-check list from it. Records the Praat 6.4.39 floor and, for everything above it, whether the consequence is a STOP or a different number. Figures are measured on real builds; entries marked [M] were executed, the rest are read from release notes. **A command not listed has an UNKNOWN minimum, not a safe one.** |
+| `PRAAT_VERSION_FLOOR.txt` | Any script at all — build the version-check list from it. Records the Praat 6.6.30 floor, what older builds do differently, and, for anything above the floor, whether the consequence is a STOP or a different number. Figures are measured on real builds; entries marked [M] were executed, the rest are read from release notes. **A command not listed has an UNKNOWN minimum, not a safe one.** |
 | `APPENDIX_F_UX_STANDARDS.txt` | Every script, for the §S15 version check and the §S8D Info window style; in full when the script has user input (form or beginPause), file output, or batch processing |
 | `PRAAT_DEFINITIVE_CATALOGUE_PART1.txt` and `PRAAT_DEFINITIVE_CATALOGUE_PART2.txt` | **The capabilities check, and the last fallback** after the PKB reference files and the Praat manual. It answers whether Praat can do something and which command does it. It is never the source for a command's arguments: a command found only here is verified in the sandbox before use (Rule 12). The catalogue, in two parts so each reads in full. Part 1 holds §1 class hierarchy and the single-type command blocks from ActivationList to Speaker. Part 2 holds the single-type blocks from Spectrogram on, every multi-type block (two or more object types selected together), the Objects and Picture menu commands, and §3 Formula engine functions. The note at the top of each part lists which part holds each object type; search both parts before concluding a command is absent. Provenance lines that cite `PRAAT_DEFINITIVE_CATALOGUE.txt` mean this catalogue. Load when a command or object type is **not** in the primary `COMMANDS_*.txt` files, or the task involves a type with no curated file (FFNet, HMM, GaussianMixture, NMF, DTW, Discriminant, CCA, Configuration, NoulliGrid). **If the command is in a COMMANDS file, do not open the catalogue.** Covers all 136 object types plus the Formula engine function list. Pinned to Praat 6.4.62; where it and a COMMANDS file disagree, the COMMANDS file governs. Its header banner carries current accuracy and scope notes — read them there. |
-| `EML_PROCEDURE_GUIDE.md` | Script uses or could use EML library procedures for drawing, statistics, vibrato, batch processing, or demo window output. Load for methodology rules, test selection logic, effect size pairing, graph type selection, script generation model (flattening rules), and procedure routing. Contains no procedure code — for signatures see Registry, for implementations see source files. |
-| `EML_PROCEDURE_REGISTRY.md` | Script uses or could use EML library procedures. Load to identify which procedures exist, their parameters, and which source file contains them. Master index across 15 files (264 procedures), rebuilt directly from plugin source 29 Jul 2026. Includes the stats dispatchers (`@emlRun*Analysis`), regression (`@emlLinearRegression`, `@emlTheilSen`), normality (`@emlShapiroWilk`), RM-ANOVA/Friedman, and the vibrato drawing family.|
+| `EML_PROCEDURE_GUIDE.md` | Script uses or could use EML library procedures for drawing, statistics, vibrato, batch processing, or demo window output. Load for methodology rules, test selection logic, effect size pairing, graph type selection, script generation model (flattening rules), and procedure routing. Contains no procedure code — for names read the index, for signatures search the registry, for implementations use the linter's `--procedure` extract. |
+| `EML_PROCEDURE_INDEX.md` | Script uses or could use EML library procedures. Read in full: it names every procedure in the library, grouped as the registry groups them. |
+| `EML_PROCEDURE_REGISTRY.md` | Never read in full. Search it for an exact procedure name, with grep or the Grep tool, to get that procedure's purpose, parameters and source file. It has one row per library procedure and is generated from the library sources. |
 | `COMMANDS_SpeechRecognizer.txt` | Script uses Whisper ASR or speech recognition |
 | `COMMANDS_SpeechSynthesizer.txt` | Script uses eSpeak synthesis, forced alignment, IPA transcription, or KlattGrid vowel synthesis |
 | `COMMANDS_Editor.txt` | Script uses `editor:` / `endeditor` blocks, opens editors (`View & Edit`), sends commands to editor windows (Mute channels, Show spectrogram, Zoom, Select, Sound scaling, etc.), or queries editor state (Get cursor, Get start of selection). Also load when the workflow involves opening an editor for user interaction (annotation, visual inspection). |
@@ -86,7 +87,7 @@ Load reference files from the skill's `pkb/` folder based on the task requiremen
 | `COMMANDS_DemoWindow.txt` | Script produces Demo window output — slides, decks, interactive tutorials, `demo` commands, `demoWaitForInput`, or Demo-window drawing. **This file and `BEST_PRACTICES_DEMO_WINDOW.md` are the complete source of truth for the Demo window**; there is no EML layout-helper library, so write layout directly from the documented commands. Co-load both. |
 | `BEST_PRACTICES_DEMO_WINDOW.md` | Any Demo window deck or interactive page: frame structure, the three-line font-state reset, navigation, layout, and pacing rules. Co-load with `COMMANDS_DemoWindow.txt`. |
 | `BEST_PRACTICES_CONFIDENCE_FIGURES.txt` | Script draws confidence-interval figures, smooth CI bands/ribbons, or publication figures with uncertainty overlays; alpha-compositing of dots/bars for density. |
-| `COMMANDS_Electroglottogram.txt` | Script involves Electroglottogram objects, EGG signals, contact quotient, or a stereo audio+EGG recording. Load before any script that touches an EGG channel — `To TextGrid (closed glottis)` and `To AmplitudeTier (levels)` segfault Praat with no catchable error when no cycle falls in [pitch floor, pitch ceiling]; the mandatory cycle guard is in this file. Co-load `BEST_PRACTICES_EGG_CONTACT_QUOTIENT.md`. |
+| `COMMANDS_Electroglottogram.txt` | Script involves Electroglottogram objects, EGG signals, contact quotient, or a stereo audio+EGG recording. Load before any script that touches an EGG channel — `To TextGrid (closed glottis)` and `To AmplitudeTier (levels)` segfault Praat with no error message when no cycle falls in [pitch floor, pitch ceiling]; the mandatory cycle guard is in this file. Co-load `BEST_PRACTICES_EGG_CONTACT_QUOTIENT.md`. |
 | `BEST_PRACTICES_EGG_CONTACT_QUOTIENT.md` | Script computes contact quotient, open quotient, or dEGG landmarks; any decision among dEGG / hybrid / threshold methods; EGG signal-quality (SNR) assessment. Co-load with `COMMANDS_Electroglottogram.txt`. |
 
 **Loading protocol:**
@@ -113,7 +114,8 @@ Load reference files from the skill's `pkb/` folder based on the task requiremen
     such as values, definitions, citations and methods, come from the
     reference files in the skill's `pkb/` folder first and then from the user. Search those
     files and read in full every file that could hold the answer before
-    concluding it doesn't. The only outside sources are Praat's own manual,
+    concluding it doesn't. (`EML_PROCEDURE_REGISTRY.md` and the library
+    source files: searched.) The only outside sources are Praat's own manual,
     downloads and source repository. Any other web search waits for a
     discussion with the user and their yes.
 
@@ -143,27 +145,29 @@ Load reference files from the skill's `pkb/` folder based on the task requiremen
     script design assumes manual ceiling selection is required, check
     COMMANDS_Formant.txt for the routing decision before proceeding.
 10a. **Library-source honesty (hard).** The PKB ships flattened copies of the
-    EML plugin sources. If a procedure is named in the Registry, its source IS
+    EML library's source files. If a procedure is named in the Registry, its source IS
     in the skill's `pkb/` folder, and the linter carries an exact copy of it: get it
     with `--procedure` (step 12, "Read procedures, not library files"). Never reconstruct a procedure body you cannot retrieve
     (Retrieval Protocol step 11) — say the source is unavailable and ask.
 
 11. **Procedure library check:** When generating drawing, statistics,
     or batch processing code, load EML_PROCEDURE_GUIDE.md for
-    methodology and routing, then EML_PROCEDURE_REGISTRY.md to
-    identify specific procedures. For implementations, get the
+    methodology and routing and EML_PROCEDURE_INDEX.md for the procedure
+    names, then search EML_PROCEDURE_REGISTRY.md for each procedure's row
+    (table above). For implementations, get the
     source from the linter's `--procedure` extract (step 12). Never
     rewrite procedure code — copy exactly from source.
 
 12. **NEVER `include` the EML library from generated code (hard).**
-    Delivered scripts must be **self-contained**. The user is not assumed
-    to have the EML plugin installed, at any path, ever. PraatGen has no
-    way to verify that they do, and a generated script that assumes it
-    fails on someone else's machine with `Cannot open file …`.
+    Delivered scripts must be **self-contained**: a script runs on a bare
+    Praat installation, from whatever folder it is put in, with nothing
+    beside it that the delivery didn't ship. A script that reaches for a
+    file outside its delivery stops on someone else's machine with
+    `Cannot open file …`.
 
-    The PKB source files are *reference copies of a plugin tree*. They
-    contain lines like `include ../graphs/eml-graph-procedures.praat`
-    (see `eml-graphs.txt`). Those are internal to the plugin. **Do not
+    The PKB source files are *reference copies of the library's source
+    tree*. They contain lines like `include ../graphs/eml-graph-procedures.praat`
+    (see `eml-graphs.txt`). Those lines belong to that tree. **Do not
     copy an `include` line into generated output. Do not invent one.**
     Copying a procedure's body is required; copying the file's include
     header is a defect.
@@ -175,7 +179,7 @@ Load reference files from the skill's `pkb/` folder based on the task requiremen
         # ====================================================================
         # EML library procedures — copied verbatim from the EML Praat Tools
         # library (see header attribution). Included here so this script runs
-        # standalone; no plugin installation required.
+        # standalone.
         # ====================================================================
 
     Copy transitively: if a copied procedure calls another `@eml…`, that one
@@ -197,7 +201,9 @@ Load reference files from the skill's `pkb/` folder based on the task requiremen
     name as the query. Without a shell, one subagent reads the library file
     and returns only the procedure bodies; say so in the plan's process
     notes. The lint's Library copies check compares every `emlPG` procedure
-    with its source and blocks a copy that differs.
+    with its source and blocks a copy that differs. Its Unused procedures
+    check blocks a copy that no line of the file calls: copy a library
+    procedure only when the script or another copy calls it.
 
     **Rename every copied procedure to the `emlPG` prefix (hard).** Replace
     the leading `eml` of the library name: `@emlDrawViolinPlot` becomes
@@ -220,13 +226,22 @@ Load reference files from the skill's `pkb/` folder based on the task requiremen
     definitions will be chosen.` Measured on Praat 6.6.30: the included copy
     won, and the script's own definition was silently ignored. The prefix
     makes the two name sets disjoint, so the question never arises.
-    `emlPG` is reserved — the EML plugin never defines a procedure whose
+    `emlPG` is reserved — the EML library never defines a procedure whose
     name begins with it (see `BEST_PRACTICES_PLUGIN_ARCHITECTURE.txt` §8).
 
     A file written into an existing plugin takes the plugin's own register
     instead (§8 forbids `emlPG` there). Declare it in the plan as
     `Plugin register: <prefix>`; the lint then checks copies under it and
     accepts includes of sibling files.
+
+    **A changed library procedure takes the `emlAltPG` prefix (hard).** When
+    the user needs a setting that a library procedure fixes, don't edit the
+    copy. Write the changed procedure under the `emlAltPG` prefix
+    (`@emlPitchArgsFAC` becomes `@emlAltPGPitchArgsFAC`), assign the changed
+    setting to a variable in the settings block, and record in the
+    SELF-AUDIT which library procedure it changes and what changed. The lint
+    lists every `emlAltPG` procedure as changed and doesn't compare it with
+    the library. Every other rule applies to it as the script's own code.
 
     Put a provenance comment above each copied procedure so the copy stays
     traceable to its original:
@@ -280,11 +295,14 @@ Load reference files from the skill's `pkb/` folder based on the task requiremen
     pasted at the bottom — where they are useless and the main body sees an
     undefined variable:
 
-        myGlobal = 0        |   @bump
-        @bump               |   writeInfoLine: myGlobal
-        writeInfoLine: …    |   procedure bump …
-        procedure bump …    |   myGlobal = 0
-        -> 1                |   -> Error: Unknown variable: myGlobal
+        emlDrawnMinX = 0                      |   @emlPGAssertFullViewport
+        @emlPGAssertFullViewport              |   procedure emlPGAssertFullViewport …
+        procedure emlPGAssertFullViewport …   |   emlDrawnMinX = 0
+        -> runs                               |   -> Error: Unknown variable: emlDrawnMinX
+
+    `emlDrawnMinX` is one of four settings at the top of
+    `eml-graph-procedures.txt` that `@emlAssertFullViewport` reads (Praat
+    6.6.30 and 6.4.39).
 
     When merging, relocate the library's top-level assignments into the host
     script's constants block, and state in SELF-AUDIT that you did.
@@ -304,9 +322,10 @@ A complete reference list for all works cited in the Master Prompt,
 APPENDIX files, COMMANDS files, and procedure libraries is maintained
 in `praatgen_references_complete.md` in the skill's `pkb/` folder.
 
-**Contents:** 22 entries across six categories — software and framework,
+**Contents:** entries in seven categories — software and framework,
 electroglottography, cepstral analysis and voice quality, statistical
-methods, built-in Praat datasets, and community tools. Each entry
+methods, built-in Praat datasets, community tools, and notation for voice
+quantities. Each entry
 includes full bibliographic details, DOI where available, and the
 PKB location where it is cited.
 

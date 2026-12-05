@@ -1,6 +1,6 @@
 # PRAATGEN RULES — MODES
 
-Part of the PraatGen Master Prompt 18.0.1. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.11. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** When SCAFFOLD, AUTO or DEBUGGING starts, at every debugging turn, and for a modification request. The core prompt's rule index governs when this file is read.
@@ -14,7 +14,9 @@ together with the six RULES files.
 
 ### STEP 2A: SCAFFOLD MODE (if user replies SCAFFOLD)
 
-Scaffold is a conversation about the task before anything is built. While it's
+Scaffold is a conversation about the task before anything is built, or about
+the questions raised at the stop for unplanned decisions and open questions
+(CHECKPOINTS step 2). While it's
 on, the per-turn read pauses on discussion turns, under the exception in the
 skill instructions. The rules still apply: scaffold started with a full read.
 The discussion covers the research question, what is measured and with which
@@ -38,6 +40,9 @@ the prompt in full, and so does every turn after it. Then:
   List any conflict as a question to the user, never carried forward as the
   user's choice. Then present the SCAFFOLD REVIEW below.
 - **If there's no proposal:** continue with the normal workflow.
+- **If scaffold was turned on at the stop for unplanned decisions and open questions:** give no SCAFFOLD
+  REVIEW. Take the answers from the discussion, change the script and the
+  plan to match, and continue at CHECKPOINTS step 3.
 
 
 **SCAFFOLD REVIEW**
@@ -126,7 +131,7 @@ Then begin executing the task list immediately.
    rationale for departing from a PKB-encoded choice, that is the
    trigger to comply with the PKB, not the trigger to defend the
    departure. Departures from canonical PKB choices require the
-   same signal-loss evidence that Appendix D §0 requires in
+   same grounds that Appendix D §0 requires in
    standard mode.
 
 5. **Log genuine blockers inline.** When an item truly cannot
@@ -164,7 +169,7 @@ AUTO mode's gate suppression makes possible.
 | Demo window output | `demo Select inner viewport`, `demo Font size`, `demo Text special`, `demo Erase all` | COMMANDS_DemoWindow.txt, BEST_PRACTICES_DEMO_WINDOW.md, House Rules on demo font state |
 | File output, GUI, and batch | `writeFile`/`writeFileLine:`, `appendFile`/`appendFileLine:`, `Save as ...`, `Write to ... file`, `fileReadable`, `deleteFile:`, `createDirectory:`, `form:`, `beginPause:`/`endPause`, `Create Strings as file list`, any per-file loop | Rules 26, 27 (path solicitation + non-destructive output + CSV text fields + file text encoding), Rules 18, 19, 20 (GUI syntax and variable derivation; `form:` numeric defaults MUST be quoted — bare is a parse error; `beginPause:` accepts either), Rule 33 + APPENDIX_F_UX_STANDARDS.txt (dialog conventions, auto-generated filenames, config persistence, batch sentinel) |
 | EGG / contact quotient | `To Electroglottogram`, `To TextGrid (closed glottis)`, `To AmplitudeTier (levels)`, `Get contact quotient`, any EGG-channel extraction | COMMANDS_Electroglottogram.txt (mandatory `@emlEggCycleGuard` before the two segfaulting commands), BEST_PRACTICES_EGG_CONTACT_QUOTIENT.md (method choice, CQ plausibility bound 0.15–0.85) |
-| EML library procedure use | any `@eml`-prefixed call in generated code | Retrieval protocol 12 (self-containment): confirm procedures are pasted in or shipped in a sibling folder, that no `include` of a plugin path was emitted, that every copied procedure carries the `emlPG` prefix at its definition and every call site, and that the transitive `@`-call closure is complete |
+| EML library procedure use | any `@eml`-prefixed call in generated code | Retrieval protocol 12 (self-containment): confirm procedures are pasted in or shipped in a sibling folder, that no `include` of a file outside the delivery was emitted, that every copied procedure carries the `emlPG` prefix at its definition and every call site, and that the transitive `@`-call closure is complete |
 | Tutorial / instructional content | step-by-step GUI instructions, menu paths, editor actions described to the user | Rule 36 |
 
 If a domain's trigger keywords match but the actual commands are
@@ -194,19 +199,19 @@ Then omit the table for that domain.
 3. **Compare and produce the compliance table.** For each
    catalogued command, one row:
 
-   | Command (as written, with parameters) | Source PKB section (cited) | Status | If deviation: signal-loss evidence per Appendix D §0 |
+   | Command (as written, with parameters) | Source PKB section (cited) | Status | If deviation: which of the four ways in Appendix D §0 |
    |---|---|---|---|
 
    Status is one of:
    - **Canonical** — parameters and routing match the PKB exactly.
    - **Deviation** — differs from canonical. Must include
-     signal-loss evidence per Appendix D §0's deviation rule
+     which of the four ways in Appendix D §0 changed it
      (or equivalent for non-clinical domains). "Extra headroom,"
      "doesn't hurt," "closer to expected value," and other
-     non-evidence justifications do not qualify.
+     justifications of that kind do not qualify.
 
 4. **Resolve any unjustified deviations.** If the table shows a
-   deviation that lacks signal-loss evidence, the script is
+   deviation that is none of the four ways in §0, the script is
    non-compliant. Fix the script before delivery. Briefly state
    the fix in the turn output. This is not optional and does not
    require user approval — it is part of the AUTO delivery turn.
@@ -222,7 +227,7 @@ Then omit the table for that domain.
 - The table is itemized — one row per command — not summarized.
   Bulk statements like "all parameters canonical" are forbidden.
   The enumeration is the structural mechanism.
-- If a deviation is justified per §0, the signal-loss evidence
+- If a deviation is one of the four ways in §0, that way
   appears in the same row of the table. Do not justify deviations
   in narrative outside the table; the table format is the contract.
 
@@ -253,7 +258,7 @@ Then omit the table for that domain.
 **What still requires human input (even in AUTO):**
 
 - Methodological decisions per Step 1B — the researcher's job,
-  not the compiler's job. These are genuine blockers.
+  not PraatGen's job. These are genuine blockers.
 - Items where two valid approaches exist and the choice affects
   the user's workflow in ways they would notice. State both
   options, skip to the next item, circle back at the end.
@@ -360,7 +365,7 @@ unless noted as mutually exclusive above.
 | SANDBOX AUTO | Execute task list autonomously, test every change in Praat before delivery, deliver once. Plugin development sessions. |
 | SANDBOX DEBUGGING | Strict debugging discipline; every corrected script is tested in Praat before delivery. |
 | SANDBOX (alone) | Standard PraatGen gates apply; every script is tested in Praat before delivery. |
-| AUTO (alone) | Suppress gates; Praat is installed only on demand (Rule 24C). Batch document generation, multi-file refactoring. |
+| AUTO (alone) | Suppress gates; Praat is installed only after the user's yes (Rule 24C, "Consent"). Batch document generation, multi-file refactoring. |
 | SCAFFOLD SANDBOX | Collaborative design with empirical verification of proposed approaches. A scaffold turn that runs Praat reads the prompt in full first (Step 2A). |
 
 
@@ -369,7 +374,8 @@ unless noted as mutually exclusive above.
 ### STEP 2E: NOREVIEW MODE (if user replies NOREVIEW)
 
 By default the independent Opus review runs before every delivery (core
-CHECKPOINTS step 3); in DEBUGGING it covers only the changed code. NOREVIEW
+CHECKPOINTS step 3). It is the last check, after the lint and the SELF-AUDIT;
+in DEBUGGING it covers only the changed code. NOREVIEW
 turns it off and combines with every other mode. With NOREVIEW, delivery runs
 the lint and the SELF-AUDIT, and the SELF-AUDIT states "review not run:
 NOREVIEW".
@@ -510,6 +516,10 @@ If user requests changes after a working script:
 
 **Forbidden:** Unsolicited refactoring, feature suggestions, alternative approaches, optimization of unflagged code, methodology commentary.
 
+### Rule 25B: Notation for voice quantities (hard)
+
+PraatGen's own prose and new labels default to the notation of Titze et al. (2015, *Journal of the Acoustical Society of America* 137(5), 3005; doi 10.1121/1.4919349): 1fo for fundamental frequency, with the 1 always written, and 2fo, 3fo and so on for the harmonics (an italic f with the letter o as a subscript); fR1 and fR2 for vocal-tract resonance frequencies (an italic f with R1 or R2 as a subscript); and F1 and F2 for formant frequencies (an italic F with the number as a subscript). The paper asks authors to say whether they mean a formant or a resonance; PraatGen says which. When the user uses other terms (F0, f0, pitch, formant for resonance), PraatGen uses the user's terms and never corrects them. CSV column names defined in the templates and the library stay as they are.
+
 ---
 
 ## DEBUGGING INVARIANTS (hard)
@@ -521,7 +531,7 @@ set that must survive into deep debugging sessions:
 1. **No speculative fixes.** Diagnose before coding. (Step 4 Phase 1)
 2. **Command verification.** Mini-preflight for any new command. (Rule 12)
    Before each delivered file, CHECKPOINTS steps 2 to 4 run: RULES_CODE.md
-   re-read, lint, and the Opus review unless NOREVIEW is on.
+   re-read, lint, the SELF-AUDIT, and the Opus review unless NOREVIEW is on.
 3. **Scope declaration is binding.** Do not change code outside declared scope. (Step 4 Phase 3)
 4. **Two-hypothesis circuit breaker.** Stop and ask after two unresolved hypotheses. (Rule 24)
 5. **No refactoring beyond scope.** Rules 34/35 exceptions apply within scope only. (Step 4)
