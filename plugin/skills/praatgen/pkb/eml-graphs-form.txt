@@ -2022,13 +2022,69 @@ procedure emlGraphsPitchRangeRefusal: .floor, .ceiling
     .refused = 0
     .headline$ = ""
     .message$ = ""
-    if .ceiling < .floor
+    # Provenance: PraatGen-only edit, 2 December 2026; not yet in the plugin source.
+    #   A floor of 0 or less is refused first: `To Pitch (filtered
+    #   autocorrelation)` stops the script on it.
+    if .floor = undefined or .floor <= 0
+        .refused = 1
+        .headline$ = "Pitch floor (" + string$ (.floor) + ") must be above 0."
+        emlGraphsPitchRefusalRemedy$ = "Enter a pitch floor above 0."
+    elsif .ceiling < .floor
         .refused = 1
         .headline$ = "Pitch ceiling (" + string$ (.ceiling) + ") is below "
         ... + "Pitch floor (" + string$ (.floor) + ")."
+    endif
+    if .refused = 1
         .message$ = .headline$ + " " + emlGraphsPitchRefusalRemedy$
         emlGraphsPitchRefusalN = emlGraphsPitchRefusalN + 1
         emlGraphsPitchRefusalLine$ [emlGraphsPitchRefusalN] = .headline$
+    endif
+endproc
+
+
+# ============================================================================
+# @emlGraphsPitchWindowCheck: .sourceId, .floor
+# ============================================================================
+# `To Pitch (filtered autocorrelation)` stops the script on a sound shorter
+# than three periods of the pitch floor (3 / floor seconds; measured, see
+# eml-batch-process.txt, THE SHORTEST SEGMENT THE SELECTED MEASURES CAN
+# ACTUALLY BE ASKED FOR). This check runs before the conversion, and before
+# the old Pitch is removed to make room for it.
+#
+#   .sourceId   the Sound or Spectrum the Pitch is made from
+#   .tooShort   1 when the conversion would stop the script, 0 otherwise
+#   .message$   the refusal line, with both durations
+#
+# A Spectrum is converted with `To Sound` first; that Sound lasts
+# 1 / (bin width) seconds, so its duration is read from the Spectrum.
+# Provenance: PraatGen-only edit, 2 December 2026; not yet in the plugin source.
+# ============================================================================
+procedure emlGraphsPitchWindowCheck: .sourceId, .floor
+    # Three periods of the floor: the shortest sound the command accepts.
+    .periodsNeeded = 3
+    .decimals = 3
+    .tooShort = 0
+    .message$ = ""
+    .duration = undefined
+    selectObject: .sourceId
+    .type$ = selected$ ()
+    if startsWith (.type$, "Sound")
+        .duration = Get total duration
+    else
+        .binWidth = Get bin width
+        if .binWidth > 0
+            .duration = 1 / .binWidth
+        endif
+    endif
+    if .duration <> undefined and .floor <> undefined and .floor > 0
+        .minDuration = .periodsNeeded / .floor
+        if .duration < .minDuration
+            .tooShort = 1
+            .message$ = "Pitch floor (" + string$ (.floor)
+            ... + " Hz) needs a sound of at least "
+            ... + fixed$ (.minDuration, .decimals) + " s, and this one is "
+            ... + fixed$ (.duration, .decimals) + " s."
+        endif
     endif
 endproc
 
@@ -2075,6 +2131,17 @@ procedure emlGraphsCheckPitchRange
     if graph_type = 1 and loadedObjectId > 0
         @emlGraphsPitchRangeRefusal: pitch_floor, pitch_ceiling
         .refused = emlGraphsPitchRangeRefusal.refused
+        # Provenance: PraatGen-only edit, 2 December 2026; not yet in the plugin source.
+        #   A floor too low for the sound's length is refused here too.
+        if .refused = 0 and originalSourceId > 0
+            @emlGraphsPitchWindowCheck: originalSourceId, pitch_floor
+            if emlGraphsPitchWindowCheck.tooShort = 1
+                .refused = 1
+                emlGraphsPitchRefusalN = emlGraphsPitchRefusalN + 1
+                emlGraphsPitchRefusalLine$ [emlGraphsPitchRefusalN] = emlGraphsPitchWindowCheck.message$
+                emlGraphsPitchRefusalRemedy$ = "Enter a higher pitch floor."
+            endif
+        endif
     endif
 endproc
 # ============================================================================
@@ -4605,7 +4672,16 @@ repeat
                     # other pair on this form is judged — this call is only
                     # a guard against the crash arriving first.
                     @emlGraphsPitchRangeRefusal: newFloor, newCeiling
+                    # Provenance: PraatGen-only edit, 2 December 2026; not yet in the plugin source.
+                    #   A floor too low for the sound's length is not
+                    #   re-converted either; @emlGraphsCheckPitchRange
+                    #   shows the refusal.
+                    pitchWindowTooShort = 0
                     if emlGraphsPitchRangeRefusal.refused = 0
+                        @emlGraphsPitchWindowCheck: originalSourceId, newFloor
+                        pitchWindowTooShort = emlGraphsPitchWindowCheck.tooShort
+                    endif
+                    if emlGraphsPitchRangeRefusal.refused = 0 and pitchWindowTooShort = 0
                         # User changed pitch range — re-convert from source
                         selectObject: loadedObjectId
                         Remove
@@ -4617,12 +4693,14 @@ repeat
                         ; it back rather than spelling it out a second time.
                         @emlPitchArgsFAC: newFloor, pitchTop
                         if startsWith (sourceType$, "Sound")
-                            objectId = To Pitch (filtered autocorrelation): 'emlPitchArgsFAC.args$'
+                            # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+                            objectId = noprogress To Pitch (filtered autocorrelation): 'emlPitchArgsFAC.args$'
                         else
                             # Spectrum source — two-step conversion
                             tmpSnd = To Sound
                             selectObject: tmpSnd
-                            objectId = To Pitch (filtered autocorrelation): 'emlPitchArgsFAC.args$'
+                            # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+                            objectId = noprogress To Pitch (filtered autocorrelation): 'emlPitchArgsFAC.args$'
                             removeObject: tmpSnd
                         endif
                         loadedObjectId = objectId

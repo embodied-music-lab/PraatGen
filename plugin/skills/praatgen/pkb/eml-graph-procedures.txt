@@ -240,13 +240,6 @@ procedure emlBeginPanel: .originX, .originY, .erase
 endproc
 
 # ----------------------------------------------------------------------------
-# @emlSetPanelViewport
-# Sets both outer and inner viewport for the current panel using
-# theme-computed bounds. Replaces the repeated 2-line pattern at the
-# top of every draw orchestrator.
-# Requires: @emlSetAdaptiveTheme has been called for this panel.
-# No arguments — reads from emlSetAdaptiveTheme outputs.
-# ----------------------------------------------------------------------------
 # @emlPitchArgsFAC: .floor, .top
 # The canonical filtered-autocorrelation parameter tail, stated once.
 # Outputs: .args$ — the argument list as a recorded script would write it.
@@ -264,6 +257,13 @@ procedure emlPitchArgsFAC: .floor, .top
     ... + ", 15, ""no"", 0.03, 0.09, 0.50, 0.055, 0.35, 0.14"
 endproc
 
+# ----------------------------------------------------------------------------
+# @emlSetPanelViewport
+# Sets both outer and inner viewport for the current panel using
+# theme-computed bounds. Replaces the repeated 2-line pattern at the
+# top of every draw orchestrator.
+# Requires: @emlSetAdaptiveTheme has been called for this panel.
+# No arguments — reads from emlSetAdaptiveTheme outputs.
 # ----------------------------------------------------------------------------
 procedure emlSetPanelViewport
     ; THE SIZE IS ASSERTED BEFORE THE SELECT, NOT BEFORE THE BOX.
@@ -4839,17 +4839,21 @@ endproc
 
 # ----------------------------------------------------------------------------
 # @emlCheckPlausibility
-# Checks a measured value against expected bounds and emits a warning
-# if outside range. Does nothing if value is undefined.
+# Checks a measured value against expected bounds. Prints a warning when
+# the value is outside the bounds or undefined.
 # Arguments: value, lowerBound, upperBound, measureName$, unit$
-# Outputs: .inRange (1 if plausible or undefined, 0 if warning emitted)
+# Outputs: .inRange (0 only when a defined value is outside the bounds)
+#          .fired (1 whenever a warning line was printed)
 # Provenance: PraatGen-only edit, 28 November 2026; not yet in the plugin source.
 #   Restored verbatim from the PraatGen 2.2.7 copy. It entered the library from
 #   PraatGen's knowledge base in the v2.3 reconciliation; the plugin later
 #   removed it. PraatGen Rule 30 points to it.
+#   1 December 2026: .fired added, and the header corrected. It said the
+#   procedure does nothing on an undefined value; it prints a warning.
 # ----------------------------------------------------------------------------
 procedure emlCheckPlausibility: .value, .lowerBound, .upperBound, .measureName$, .unit$
     .inRange = 1
+    .fired = 0
     if .value <> undefined
         if .value < .lowerBound or .value > .upperBound
             appendInfoLine: "WARNING: ", .measureName$, " = ",
@@ -4858,9 +4862,11 @@ procedure emlCheckPlausibility: .value, .lowerBound, .upperBound, .measureName$,
             ... fixed$ (.lowerBound, 0), " to ",
             ... fixed$ (.upperBound, 0), " ", .unit$, ")."
             .inRange = 0
+            .fired = 1
         endif
     else
         appendInfoLine: "WARNING: ", .measureName$, " returned undefined."
+        .fired = 1
     endif
 endproc
 
@@ -8022,7 +8028,8 @@ procedure emlConvertForGraph: .sourceId, .targetType$, .pitchFloor, .pitchTop
         endif
         selectObject: .sourceId
         if .targetType$ = "Pitch"
-            .result = To Pitch (filtered autocorrelation): 0, .pitchFloor,
+            # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+            .result = noprogress To Pitch (filtered autocorrelation): 0, .pitchFloor,
             ... .pitchTop, 15, "no", 0.03, 0.09, 0.50, 0.055, 0.35, 0.14
             .code$ = "data = To Pitch (filtered autocorrelation): "
             ... + .pitchArgs$
@@ -8060,7 +8067,8 @@ procedure emlConvertForGraph: .sourceId, .targetType$, .pitchFloor, .pitchTop
             ; nor the emitted script leaves one behind.
             .tmp = To Sound
             selectObject: .tmp
-            .result = To Pitch (filtered autocorrelation): 0, .pitchFloor,
+            # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+            .result = noprogress To Pitch (filtered autocorrelation): 0, .pitchFloor,
             ... .pitchTop, 15, "no", 0.03, 0.09, 0.50, 0.055, 0.35, 0.14
             removeObject: .tmp
             .code$ = "tmp = To Sound" + newline$

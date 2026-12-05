@@ -41,7 +41,8 @@
 # Provenance: Confirmed working in procedural code 18 Feb 2026
 #
 # lowerCase$ (string$) / upperCase$ (string$) — ABSENT BELOW 6.4.46
-# Not available on Praat 6.4.39 and earlier («Unknown function»).
+# Not available on Praat 6.4.39 and earlier («Unknown function»); both are
+# below the 6.6.30 floor.
 # Once present, both work in every calling context: procedure body,
 # main script body, and object Formula:.
 # Refer to PRAAT_VERSION_FLOOR.txt §2 for version boundaries.
@@ -71,6 +72,13 @@
 # Common collision: loop counters (for e from 1 to n), procedure
 # parameters (.e), single-letter nested loop iterators.
 # Provenance: Empirical testing, 3 April 2026.
+#
+# ============================================================================
+# MATRIX AND NUMBER ARITHMETIC (verified Praat 6.6.30 and 7.0.02, 5 Dec 2026)
+# ============================================================================
+# m## + x adds the number x to every cell of m##: zero## (2, 3) + 5 is a
+# 2 by 3 matrix of fives. `undefined` stays undefined: zero## (2, 3) +
+# undefined makes every cell undefined. It does not act as zero.
 #
 # ============================================================================
 # CATALOGUE GHOSTS (verified non-functional in Praat 6.4.65)
@@ -741,8 +749,10 @@
 # CAUTION: the * operator between two matrices is ELEMENTWISE, not matrix
 # multiplication. Use mul## (A##, B##) for the standard matrix product.
 #
-#     C## = A## * B##             # elementwise (Hadamard product)
-#     C## = mul## (A##, B##)      # matrix multiplication (A·B)
+#     # elementwise (Hadamard product)
+#     C## = A## * B##
+#     # matrix multiplication (A·B)
+#     C## = mul## (A##, B##)
 #
 # mul_fast## (A##, B##) is ~20% faster than mul## on the same inputs;
 # numerical results are identical to working precision. mul_metal##
@@ -791,8 +801,10 @@
 #
 # Solve on a triangular factor:
 #     # L is lower-triangular Cholesky factor
-#     z# = solve# (L##, y#)              # forward solve
-#     x# = solve# (transpose## (L##), z#) # back solve
+#     # forward solve
+#     z# = solve# (L##, y#)
+#     # back solve
+#     x# = solve# (transpose## (L##), z#)
 # Empirical speedup vs interpreted substitution: 47× at n=30.
 #
 # Specialized solvers (all native, all C-speed):
@@ -819,17 +831,26 @@
 # at N=600, p=5 (used in influence diagnostics — Cook's D, hat values).
 #
 # Reductions are native C-speed:
-#     rs# = rowSums# (M##)        # n-vector of row sums
-#     cs# = columnSums# (M##)     # p-vector of column sums
-#     s   = sum (M##)             # scalar sum of all cells
-#     m   = mean (M##)            # scalar mean of all cells
+#     # n-vector of row sums
+#     rs# = rowSums# (M##)
+#     # p-vector of column sums
+#     cs# = columnSums# (M##)
+#     # scalar sum of all cells
+#     s   = sum (M##)
+#     # scalar mean of all cells
+#     m   = mean (M##)
 #
 # Vector reductions (size scalar):
-#     n   = size (v#)             # vector length
-#     s   = sum (v#)              # sum of elements
-#     m   = mean (v#)             # mean of elements
-#     sd  = stdev (v#)            # standard deviation
-#     mn  = min (v#) / max (v#)   # extrema (may include undefined)
+#     # vector length
+#     n   = size (v#)
+#     # sum of elements
+#     s   = sum (v#)
+#     # mean of elements
+#     m   = mean (v#)
+#     # standard deviation
+#     sd  = stdev (v#)
+#     # extrema (may include undefined)
+#     mn  = min (v#) / max (v#)
 #     mn  = min_e (v#) / max_e (v#)
 #         — error if vector is empty; use when emptiness is a bug
 #     mn  = min_removeUndefined (v#) / max_removeUndefined (v#)
@@ -842,31 +863,43 @@
 # ----------------------------------------------------------------------------
 #
 # Allocation:
-#     z#  = zero# (n)                     # n-vector of zeros
-#     z## = zero## (nrow, ncol)           # zero matrix
+#     # n-vector of zeros
+#     z#  = zero# (n)
+#     # zero matrix
+#     z## = zero## (nrow, ncol)
 #     v#  = randomGauss# (n, mu, sigma)
 #     m## = randomGauss## (nrow, ncol, mu, sigma)
 #     m## = randomUniform## (nrow, ncol, lo, hi)
 #
 # Sequences:
-#     v# = to# (n)                        # {1, 2, ..., n}
-#     v# = from_to# (m, n)                # {m, m+1, ..., n}
-#     v# = from_to_by# (m, n, step)       # arbitrary step
-#     v# = from_to_count# (start, end, n) # n equally spaced
-#     v# = between_by# (lo, hi, step)     # symmetric placement, step-sized
-#     v# = between_count# (lo, hi, n)     # symmetric placement, n bins
+#     # {1, 2, ..., n}
+#     v# = to# (n)
+#     # {m, m+1, ..., n}
+#     v# = from_to# (m, n)
+#     # arbitrary step
+#     v# = from_to_by# (m, n, step)
+#     # n equally spaced
+#     v# = from_to_count# (start, end, n)
+#     # symmetric placement, step-sized
+#     v# = between_by# (lo, hi, step)
+#     # symmetric placement, n bins
+#     v# = between_count# (lo, hi, n)
 #
 # Outer product of two vectors (builds rank-1 matrix):
-#     m## = outer## (a#, b#)              # m##[i,j] = a#[i] * b#[j]
+#     # m##[i,j] = a#[i] * b#[j]
+#     m## = outer## (a#, b#)
 #
 # Repeat / tile a vector:
-#     r# = repeat# (v#, n)                # vector concatenated n times
+#     # vector concatenated n times
+#     r# = repeat# (v#, n)
 #
 # Combine numbers, vectors, and matrices into a single vector:
-#     v# = combine# (a, b#, m##)          # flattens and concatenates
+#     # flattens and concatenates
+#     v# = combine# (a, b#, m##)
 #
 # Literal matrices use nested braces:
-#     m## = {{ 1, 2, 3 }, { 4, 5, 6 }}    # 2×3 matrix literal
+#     # 2×3 matrix literal
+#     m## = {{ 1, 2, 3 }, { 4, 5, 6 }}
 
 # ----------------------------------------------------------------------------
 # §4.6  CATALOGUE GHOSTS — SUMMARY WITH ALTERNATIVES
@@ -945,8 +978,10 @@
 # The object route covers both:
 #     obj = Create simple Matrix from values: "t", m##
 #     Formula: ~ self < 5
-#     n = Get sum                  # elementwise comparison, then count
-#     m = Get minimum              # min/max reduction
+#     # elementwise comparison, then count
+#     n = Get sum
+#     # min/max reduction
+#     m = Get minimum
 #     removeObject: obj
 # Cost: object creation and removal plus selection churn. For a one-shot
 # reduction that is cheap. Inside a hot loop, weigh it against a small

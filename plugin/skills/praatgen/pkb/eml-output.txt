@@ -1780,8 +1780,8 @@ procedure emlAsciiFold: .s$
     .result$ = replace$ (.result$, "–", "-", 0)
     .result$ = replace$ (.result$, "−", "-", 0)
     ; Quotes. This is the one group that can CREATE a CSV metacharacter, which
-    ; is why @eml_csvQuote folds a cell BEFORE deciding whether it needs
-    ; quoting rather than after.
+    ; is why @eml_csvAppend folds a cell BEFORE it is quoted rather than
+    ; after.
     .result$ = replace$ (.result$, "“", """", 0)
     .result$ = replace$ (.result$, "”", """", 0)
     .result$ = replace$ (.result$, "‘", "'", 0)
@@ -1864,7 +1864,7 @@ procedure emlReportToFile: .filePath$, .content$
     # has to be told why; a file the fold did not touch has nothing to
     # disclose, and a note on every file is a note nobody reads.
     #
-    # The CSV never reaches here with anything left to fold -- @eml_csvQuote
+    # The CSV never reaches here with anything left to fold -- @eml_csvAppend
     # folds each cell on its way into the buffer, so .folded is 0 by the time
     # the assembled rows arrive. The extension is tested as well, because the
     # cost of being wrong about that is not a redundant note but a line of
@@ -2114,34 +2114,27 @@ procedure emlCSVSetTable: .table$
 endproc
 
 
-# @eml_csvQuote: .s$  -- RFC 4180 quoting, so a column label containing a
-# comma or a quote cannot silently split a row into two fields. The old
-# writer concatenated raw strings and had no protection at all.
+# @eml_csvQuote: .s$  ->  .result$
+# One CSV cell, RFC 4180: a text cell goes in double quotes with each quote
+# inside it doubled, so a comma or a quote in a file name or label cannot
+# split a row into two fields. A cell that is a number, whole, stays bare.
+# The text itself is written as it is.
 #
-# THE ASCII FOLD IS HERE, UPSTREAM OF THE QUOTE TEST, AND NOT ON THE ASSEMBLED
-# BUFFER. Two reasons, and the second is the load-bearing one.
-#
-# Praat writes a whole file as UTF-16 as soon as one cell in it is non-ASCII,
-# and a UTF-16 CSV is not a CSV to read.csv, to pandas, to Excel or to
-# validate/. So every cell has to be folded before it is written.
-#
-# And the fold can PRODUCE a CSV metacharacter: a curly quote folds to a
-# straight one. Folded after the test, "he said "yes"" -- a cell with no comma
-# and no straight quote, so left unquoted -- lands as a bare quote inside an
-# unquoted field. Measured: R's read.csv reads that cell back as
-# `he said yes`, silently dropping the quotes, and nothing anywhere reports an
-# error. Folding first means the quote test sees the straight quote and the
-# cell is quoted and doubled correctly.
-# Provenance: PraatGen-only edit. Text cells are always quoted, inner quotes
-#   doubled; a cell that reads as a number stays bare (PraatGen Rule 27).
-#   Upstream quotes only cells holding a comma, quote or newline.
+# THE NUMBER TEST READS THE WHOLE CELL. Praat's number () reads a leading
+# number and ignores the rest: number ("3rd take, final.wav") is 3 (6.4.39).
+# Tested with number (), that cell would stay bare and its comma would split
+# the row.
+# Provenance: PraatGen-only edit, 28 November and 4 December 2026. Text cells
+#   are always quoted (PraatGen Rule 27). The cell isn't folded to ASCII:
+#   a PraatGen script sets Text writing preferences: "UTF-8" (Rule 27, File
+#   text encoding), so the file is written as UTF-8 with the text intact.
+#   Upstream folds each cell here and quotes only a cell holding a comma,
+#   quote or newline.
 procedure eml_csvQuote: .s$
-    @emlAsciiFold: .s$
-    .folded$ = emlAsciiFold.result$
-    if number (.folded$) <> undefined
-        .result$ = .folded$
+    if index_regex (.s$, "^[-+]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][-+]?[0-9]+)?$") > 0
+        .result$ = .s$
     else
-        .result$ = """" + replace$ (.folded$, """", """""", 0) + """"
+        .result$ = """" + replace$ (.s$, """", """""", 0) + """"
     endif
 endproc
 
@@ -2167,18 +2160,28 @@ endproc
 
 
 procedure eml_csvAppend: .analysis$, .term$, .field$, .value$
+    # Provenance: PraatGen-only edit, 4 December 2026. Each cell is folded to
+    #   ASCII here and then quoted. The fold comes first because it can turn a
+    #   curly quote into a straight one, which the quoting then doubles.
+    #   Upstream folds inside @eml_csvQuote.
     emlCSV_n = emlCSV_n + 1
-    @eml_csvQuote: emlCSV_table$
+    @emlAsciiFold: emlCSV_table$
+    @eml_csvQuote: emlAsciiFold.result$
     .a$ = eml_csvQuote.result$
-    @eml_csvQuote: .analysis$
+    @emlAsciiFold: .analysis$
+    @eml_csvQuote: emlAsciiFold.result$
     .b$ = eml_csvQuote.result$
-    @eml_csvQuote: .term$
+    @emlAsciiFold: .term$
+    @eml_csvQuote: emlAsciiFold.result$
     .c$ = eml_csvQuote.result$
-    @eml_csvQuote: emlCSV_termType$
+    @emlAsciiFold: emlCSV_termType$
+    @eml_csvQuote: emlAsciiFold.result$
     .t$ = eml_csvQuote.result$
-    @eml_csvQuote: .field$
+    @emlAsciiFold: .field$
+    @eml_csvQuote: emlAsciiFold.result$
     .d$ = eml_csvQuote.result$
-    @eml_csvQuote: .value$
+    @emlAsciiFold: .value$
+    @eml_csvQuote: emlAsciiFold.result$
     .e$ = eml_csvQuote.result$
     emlCSV_row$ [emlCSV_n] = .a$ + "," + .b$ + "," + .c$ + "," + .t$ + ","
     ... + .d$ + "," + .e$

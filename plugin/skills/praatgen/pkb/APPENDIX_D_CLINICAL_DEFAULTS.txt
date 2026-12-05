@@ -39,6 +39,11 @@
 #    are sufficient — singing, child voice, and pathological voice may
 #    exceed standard ranges. See individual sections for algorithm-specific
 #    guidance on setting pitch floor and ceiling/top.
+#    PraatGen asks for the expected pitch range in the PRE-FLIGHT as well,
+#    whether or not the script will ask for it in its own dialog.
+#    The expected pitch range has no canonical value. A dialog field for it
+#    starts at the value the user gave in the PRE-FLIGHT, and never at a
+#    pitch floor, ceiling or top (APPENDIX_F S0C).
 # ============================================================================
 
 ---
@@ -49,52 +54,105 @@ All analysis commands in this appendix carry canonical parameter sets
 derived from Praat GUI defaults or published clinical norms. These
 values are the standard for all PraatGen-generated scripts.
 
-**Deviation policy:** A parameter may be changed from its canonical
-value ONLY when the canonical value would cause the algorithm to
-miss, clip, or mischaracterize signal that is demonstrably present
-in the data. The justification must identify:
+**Deviation policy (hard):** A canonical value changes only in one of
+these four ways, and for no other reason:
 
-1. Which signal would be missed (e.g., "F0 at 65 Hz falls below
-   the 75 Hz floor — the algorithm cannot detect periods longer
-   than 1/floor")
-2. Why the canonical value fails for this specific data
+1. A trigger this appendix names. The three pitch-limit triggers below
+   are the only ones.
+2. A PRE-FLIGHT question this appendix names, when the user says yes:
+   the 7% clearance of a pitch floor (below), and the CPPS peak-search
+   ceiling, which costs comparability with published norms (§5B).
+3. A routing rule of a section: FormantPath or Formant (burg) (§4).
+4. The user, or a protocol the user names, specifies the value. Use it.
+   When the setting is one whose results are compared with published
+   or default values (the "Never moves" list below), say that the
+   change costs that comparison. Record the change in the SELF-AUDIT as
+   the user's choice.
 
-The following are NOT valid justifications for deviation:
+PraatGen never changes a canonical value on its own judgment of what
+would suit the material. When a canonical value looks wrong for the
+material and none of the four ways applies:
+- If this appendix says the setting stays (the "Never moves" list
+  below), keep it and state what its section says to state (§2A, §7).
+  Don't ask about it.
+- Otherwise say so in PRE-FLIGHT, give the reason, and ask. Never
+  decide it.
+
+None of these is a reason to change a value:
 - "Provides extra headroom" / "doesn't hurt"
 - "The canonical ceiling exceeds what's needed, so I lowered it"
 - "Wider range gives better coverage"
 - "The singer might occasionally go below X"
-- "It's closer to the expected range" (without signal-loss evidence)
-
-Where the canonical value is part of a published method that users
-compare results against, such as the CPPS peak search (§5B), a deviation
-also costs comparability with published norms. Then the deviation is a
-PRE-FLIGHT question that states that cost, never a stated decision.
+- "It's closer to the expected range"
+- "Some signal would be lost" / "it would track better", outside a
+  trigger this appendix names
 
 Narrowing a range below canonical is just as much a deviation as
-widening it. A ceiling of 500 Hz when canonical is 600 Hz requires
-the same justification as a floor of 50 Hz when canonical is 75 Hz.
+widening it.
 
-**PRE-FLIGHT obligation:** When the task involves singing or
-non-speech phonation, ask whether the expected range extends beyond
-the canonical detection window (below floor or above ceiling/top).
-If the user does not confirm that it does, use canonical values.
-Do not preemptively adjust.
+**PRE-FLIGHT obligation:** Ask for the expected pitch range, lowest
+and highest, in every task that uses a pitch algorithm (CRITICAL
+PRINCIPLES, 3). Compare the range the user gives with the canonical
+detection window (below floor or above ceiling/top). Where it stays
+inside, use canonical values. Do not preemptively adjust.
 
-**Interaction with the 2× pitch top rule (§1A):** The filtered
-autocorrelation algorithm's LPF creates a genuine signal-loss
-scenario: if the singer's highest expected F0 exceeds pitch_top / 2,
-the algorithm attenuates real pitch energy before analysis. In that
-case, raising pitch_top to 2× the highest expected F0 is a valid
-deviation because the canonical value would miss signal. If the
-highest expected F0 does NOT exceed pitch_top / 2 (i.e., canonical
-800 / 2 = 400 Hz covers the range), canonical stands.
+**Pitch limits (hard):** A pitch floor, ceiling or top stays canonical
+unless one of these three triggers moves it. Each trigger says what the
+limit becomes:
+
+1. With filtered autocorrelation (§1A), the highest expected F0 must be
+   at or below half the pitch top. If it is higher, set the filtered
+   autocorrelation pitch top to twice the highest expected F0. This
+   trigger never applies to a raw cross-correlation or raw
+   autocorrelation pitch ceiling.
+2. With raw cross-correlation or raw autocorrelation (§1B, §1C), if the
+   highest expected F0 plus 10% for vibrato is above the pitch ceiling,
+   set that ceiling to the highest expected F0 plus 10%. The 10% is the
+   one margin these rules allow on a ceiling. Name it in the script.
+   This trigger never applies to a filtered autocorrelation pitch top.
+3. A pitch floor, with any of the three methods. A voice within 7% of a
+   pitch floor may not be tracked: with the floor at the voice's F0, raw
+   cross-correlation tracks nothing (§1B). When the lowest F0 the user
+   states is within 7% of a pitch floor, or below it, say so in
+   PRE-FLIGHT and ask whether to lower that floor so the stated value
+   clears it by 7%:
+
+       "Your lowest note (75 Hz) is right at the 75 Hz pitch floor of
+       the raw cross-correlation analysis, which probably won't measure
+       it. Lower that floor to 70 Hz, to give it 7% clearance?"
+
+   On a yes, the floor is the lowest expected F0 divided by 1.07. A
+   floor is never raised. A script that takes the lowest expected F0 in
+   its own dialog can't ask at run time, so it applies the clearance and
+   says so in its output. The PRE-FLIGHT still asks for the range, which
+   gives the dialog field its starting value.
+
+**What a lower floor moves, and what it never moves (hard):**
+- Moves with it: the jitter and shimmer longest period (§3B, §3C),
+  which is 1 / the raw cross-correlation pitch floor when that floor is
+  below 50 Hz; and the lower end of the F0 plausibility range (§7),
+  which is the filtered autocorrelation pitch floor when that floor is
+  below 50 Hz.
+- Never moves: the Harmonicity pitch floor (§2A), the PowerCepstrogram
+  and CPPS settings (§5), every AVQI setting (§9, §10) and the Intensity
+  pitch floor (§6). Results from these are compared with published or
+  default values, so the settings stay, and the script says when a
+  file's F0 is at or past one of them (§7).
+
+A limit may be set in the plan from the PRE-FLIGHT answer, or computed
+in the script from what the user enters in the dialog. Either way it
+follows these three triggers exactly.
 
 **SELF-AUDIT requirement:** Every deviation from canonical must cite
-this rule and state the signal-loss evidence:
+this rule. For a pitch limit, cite the trigger:
 
-    "Deviation from canonical [parameter] = [value] because
-    [signal at X Hz would be missed by canonical Y Hz]."
+    "Filtered autocorrelation pitch top raised from 800 to [X] Hz
+    because the highest expected F0 ([Y] Hz) is above half of 800 Hz."
+
+For any other parameter, name which of the four ways changed it:
+
+    "Deviation from canonical [parameter] = [value]: [the user's
+    choice / the protocol named / the PRE-FLIGHT answer / §4 routing]."
 
 If no deviations exist, state: "All parameters canonical per §0."
 
@@ -123,12 +181,32 @@ If no deviations exist, state: "All parameters canonical per §0."
 #
 #   Filtered cross-correlation           Not recommended              —
 #     — no known preferred use case
-#     (Praat manual: experimental)
+#     (Praat manual)
 #
-# If the task requires BOTH F0 tracking AND voice quality measures,
-# use TWO SEPARATE pitch objects — one per algorithm. Never reuse a
-# filtered autocorrelation Pitch for jitter/shimmer input, or a raw
-# cross-correlation Pitch for intonation analysis.
+# EACH REPORTED NUMBER COMES FROM THE METHOD BOERSMA RECOMMENDS FOR ITS
+# PURPOSE (hard). Choose per number, following the Praat manual page above
+# ("how to choose a pitch analysis method"):
+#   - Vocal-fold vibration frequency and intonation (mean, minimum,
+#     maximum, SD, range or contour of a voice): filtered
+#     autocorrelation (§1A).
+#   - Voice (perturbation) analysis: raw cross-correlation (§1B). Its
+#     track supplies the periods for jitter, shimmer and HNR.
+#   - Pure periodicity (a non-speech signal or a missing fundamental): raw
+#     autocorrelation (§1C).
+# A script that needs more than one of these builds one Pitch per method.
+#
+# THE SCRIPT HEADER DECLARES EVERY PITCH OBJECT (hard): its method, its
+# purpose, and whether that pairing is recommended or the user's choice.
+# Rule 22B, "Pitch track declaration", gives the format. The three pairings
+# above are the recommended ones. A declaration writes the purposes as
+# "vocal-fold vibration frequency" (which includes intonation), "voice
+# analysis" and "pure periodicity".
+#
+# The cross-correlation track's frequency values are not reported as the
+# task's fundamental-frequency measurement. When a user asks for them, they
+# are reported and described as the cross-correlation estimate, and the
+# header declares that track for vocal-fold vibration frequency as the
+# user's choice.
 #
 # If the purpose is ambiguous, ASK THE USER before selecting.
 
@@ -153,16 +231,21 @@ To Pitch (filtered autocorrelation): 0.0, 50, 800, 15, "no", 0.03, 0.09, 0.5, 0.
 #   octave jump cost = 0.35
 #   voiced unvoiced cost = 0.14
 #
-# CRITICAL — 2× PITCH TOP RULE (FAC only):
-# The filtered autocorrelation algorithm applies an internal low-pass
-# filter at pitch top. Attenuation begins at pitch_top / 2. This means:
-#   - pitch top = 800 → reliable tracking degrades above ~400 Hz
-#   - To track F0 at frequency X, set pitch top ≥ 2 × X
+# 2× PITCH TOP RULE (hard, filtered autocorrelation only):
+# With filtered autocorrelation, the highest expected F0 must be at or
+# below half the pitch top. If it is higher, set the filtered
+# autocorrelation pitch top to twice the highest expected F0.
+#   - a pitch top of 800 covers a highest expected F0 up to 400 Hz
+#   - a highest expected F0 of 500 Hz needs a pitch top of 1000 Hz
 #
+# Background: filtered autocorrelation weakens high frequencies before it
+# looks for the pitch, by 7.6 dB at half the pitch top and 17.1 dB at three
+# quarters, and it ignores candidates above the top (Praat manual, "pitch
+# analysis by filtered autocorrelation").
 #
-# The 2× rule applies ONLY to filtered autocorrelation because of its
-# internal LPF. Raw cross-correlation and raw autocorrelation use a hard
-# cutoff at pitch ceiling — see §1B and §1C.
+# This rule never applies to raw cross-correlation or raw autocorrelation.
+# Those take a pitch ceiling, a hard cutoff, with its own rule — see §1B
+# and §1C.
 #
 # THESE PARAMETERS DIFFER SUBSTANTIALLY from raw cross-correlation and
 # raw autocorrelation defaults. Do NOT copy parameters between algorithms.
@@ -194,10 +277,18 @@ To Pitch (raw cross-correlation): 0.0, 75, 600, 15, "no", 0.03, 0.45, 0.01, 0.35
 # filtered autocorrelation applies, giving more accurate period detection
 # for perturbation measures.
 #
-# Pitch ceiling is a HARD CUTOFF — no LPF attenuation. The ceiling is
-# 600 Hz, unless the highest expected pitch (plus vibrato, if present)
-# exceeds 600 Hz. In that case, adjust the ceiling to accommodate the
-# expected pitch range.
+# Pitch ceiling is a HARD CUTOFF: periods above it are left out. With raw
+# cross-correlation the ceiling is 600 Hz. When the highest expected F0
+# plus 10% for vibrato is above 600 Hz, the raw cross-correlation ceiling
+# is the highest expected F0 plus 10% (§0). The 2× pitch top rule of
+# filtered autocorrelation never applies here.
+#
+# The floor is 75 Hz. Raw cross-correlation doesn't track a voice whose F0
+# sits at its floor: steady test voices at 40, 80 and 150 Hz gave no voiced
+# frames with the floor at the voice's F0, and all of them from 2%
+# clearance (Praat 6.6.30 and 6.4.39, 1 Dec 2026). When the lowest F0 the
+# user states is within 7% of the floor, ask in PRE-FLIGHT whether to lower
+# it to give 7% clearance (§0).
 #
 # Always solicit the expected pitch range from the user.
 
@@ -244,6 +335,15 @@ To Harmonicity (cc): 0.01, 75, 0.1, 1.0
 # The pitch floor stays 75 Hz in every script. It never follows the pitch
 # floors or the expected pitch range.
 #
+# What the floor does: it sets the analysis window and the longest period
+# the analysis can match, 1 / floor (Praat manual: it "determines the
+# length of the analysis window"). Moving it changes the HNR of every
+# voice by a few dB, so values taken at different floors don't compare.
+# That is why it stays. The cost is that a voice below 75 Hz is matched at
+# the wrong period and its HNR comes out far too low. The script warns
+# when a file's F0 is below 75 Hz or close to it (§7), and that HNR is
+# reported separately or left out.
+#
 # NOTE: Praat's GUI default for periods per window is 1.0.
 # Some clinical literature uses 4.5 (which is Praat's default for
 # the (ac) variant — see §2B). If a protocol specifies 4.5 for (cc),
@@ -284,6 +384,10 @@ Get jitter (local): 0, 0, 0.0001, 0.02, 1.3
 #   shortest period = 0.0001 s  (= 10,000 Hz ceiling)
 #   longest period = 0.02 s     (= 50 Hz floor)
 #   maximum period factor = 1.3
+#
+# When the raw cross-correlation pitch floor is below 50 Hz, longest period
+# is 1 / that floor (§0). An interval longer than longest period is treated
+# as unvoiced, so 0.02 s drops the periods of a voice below 50 Hz.
 
 ### 3C. Shimmer (PointProcess + Sound selected)
 
@@ -293,7 +397,7 @@ Get shimmer (local): 0, 0, 0.0001, 0.02, 1.3, 1.6
 #   from time = 0 (= start)
 #   to time = 0 (= end)
 #   shortest period = 0.0001 s
-#   longest period = 0.02 s
+#   longest period = 0.02 s     (1 / the pitch floor below 50 Hz, as §3B)
 #   maximum period factor = 1.3
 #   maximum amplitude factor = 1.6
 
@@ -309,10 +413,15 @@ Get shimmer (local): 0, 0, 0.0001, 0.02, 1.3, 1.6
 #    connected speech."
 # Task type governs which variants are VALID at all (matrix below), so it
 # is the question that must be asked. Do NOT also present the variant list
-# as a menu — emit local, rap and the ratio by default (see below) and the
-# data answers the variant question. Offer a specific variant only if the
-# user asks or a protocol names one. Never explain what jitter is; anyone
-# requesting it has a working definition.
+# as a menu. The user decides which variants are measured. When they name
+# variants, measure those. When they ask for a full panel, measure all
+# five jitter and all six shimmer variants. When they are not sure, help
+# them decide: propose variants with a reason for each, and let them
+# confirm. When they ask for local jitter alone, suggest rap and the
+# local/rap ratio in the PRE-FLIGHT and say why (see DIAGNOSTIC RATIO
+# below); add them only if the user confirms. No variant is left out on
+# principle. Explain what jitter is only when the user asks or is new to
+# it.
 #
 # ---------------------------------------------------------------------
 # VARIANTS  (arity verified, Praat 6.6.30, 29 Jul 2026)
@@ -342,11 +451,10 @@ Get shimmer (local): 0, 0, 0.0001, 0.02, 1.3, 1.6
 #                (ddp/rap = 3.000000, dda/apq3 = 3.000000, sandbox,
 #                29 Jul 2026), and the Praat manual states both identities
 #                outright ("The value is three times RAP" / "three times
-#                APQ3"). They carry no information rap and apq3 do not, so
-#                they aren't in the default output. When the user, their
-#                protocol, or a comparison with published values calls for
-#                one, report it. Never leave out a jitter or shimmer measure
-#                because it can be calculated from another.
+#                APQ3"). When the user, their protocol, or a comparison
+#                with published values calls for one, report it. Never
+#                leave out a jitter or shimmer measure because it can be
+#                calculated from another.
 #
 # ---------------------------------------------------------------------
 # THE CRITICAL PROPERTY
@@ -373,7 +481,7 @@ Get shimmer (local): 0, 0, 0.0001, 0.02, 1.3, 1.6
 # F0 excursion alone.
 #
 # ---------------------------------------------------------------------
-# DIAGNOSTIC RATIO — emit local, rap and local/rap by DEFAULT
+# DIAGNOSTIC RATIO — local/rap; suggest it, with rap, in the PRE-FLIGHT
 #
 # For purely uncorrelated cycle-to-cycle perturbation, local/rap = sqrt(3)
 # = 1.7321. Derivable analytically (local -> 2s/sqrt(pi);
@@ -383,9 +491,9 @@ Get shimmer (local): 0, 0, 0.0001, 0.02, 1.3, 1.6
 #   ratio ~1.73        clean; `local` is a valid stability measure
 #   ratio > ~2.2       smooth modulation present (vibrato, tremor).
 #                      Report rap or ppq5, and say why.
-#   ratio -> 1.5       period-alternating structure (diplophonia,
-#                      subharmonics). Investigate before reporting any
-#                      perturbation value.
+#   ratio <= 1.60      at 500 cycles or more: period-alternating structure
+#                      (diplophonia, subharmonics). Investigate before
+#                      reporting any perturbation value.
 #
 # 1.5 IS A FLOOR, NOT A THRESHOLD (correction, verified). Pure period
 # alternation gives local/rap = 1.5000 EXACTLY, independent of alternation
@@ -394,6 +502,12 @@ Get shimmer (local): 0, 0, 0.0001, 0.02, 1.3, 1.6
 # a local numerator of 2|e_i|. So mixtures of alternation and noise fall
 # BETWEEN 1.5 and 1.732, and a test written as "ratio < 1.5" can never
 # fire. Test for approach to 1.5, not for falling below it.
+#
+# THE ALTERNATION WARNING. Warn when the ratio is 1.60 or below AND the
+# file has 500 cycles or more. 1.60 is halfway between pure alternation
+# (1.5) and the lower edge of the clean band at 500 cycles (1.69), and it
+# is below every clean value in the table below. Under 500 cycles, print
+# the ratio with the cycle count and give no alternation warning.
 #
 # THE RATIO NEEDS CYCLES. It is an asymptotic expectation and scatters on
 # short samples. Measured 95% spread on clean uncorrelated data:
@@ -420,7 +534,8 @@ Get shimmer (local): 0, 0, 0.0001, 0.02, 1.3, 1.6
 #       `local` is inflated by the vibrato and is NOT a stability measure.
 #       Use rap/ppq5 (jitter) and apq3/apq5 (shimmer). Vibrato rate and
 #       extent are a PRE-FLIGHT discussion: whether to report them alongside
-#       (eml-vibrato-procedures.txt), and what the stability measures mean
+#       (the vibrato library, @emlVibratoPitchSetup through
+#       @emlVibratoSummary; EML_PROCEDURE_GUIDE.md 5.6), and what the stability measures mean
 #       on vibrato material. Never add or drop them without that discussion.
 #
 #   Pitch-varying (glide, scale, portamento, register transition)
@@ -434,12 +549,30 @@ Get shimmer (local): 0, 0, 0.0001, 0.02, 1.3, 1.6
 #       Do not report jitter/shimmer on running speech.
 #
 # ---------------------------------------------------------------------
-# RUNTIME GUARD (recommended). Both come free from the Pitch object the
-# script already builds — no extra analysis object:
-#   - F0 range in semitones over the analysis window; if > ~2 st, warn
-#     that the window is not steady-pitch.
-#   - Emit local, rap, the ratio and the cycle count; warn above ~2.2 that
-#     a smooth modulation is inflating `local`.
+# RUNTIME GUARD (required in every script that measures jitter or shimmer):
+#   - SUSTAINED-TONE CHECK. Jitter and shimmer are measured on sustained
+#     tones only. A sustained tone can have vibrato: a frequency
+#     oscillation around a pitch center is still a sustained tone. The
+#     check tests whether the pitch center itself moves. That is a
+#     question about the voice's F0, so the check reads a filtered
+#     autocorrelation Pitch (§1A; limits by §0; guarded by §7). The script
+#     builds it beside the raw cross-correlation Pitch and declares it for
+#     vocal-fold vibration frequency (Rule 22B). The raw cross-correlation
+#     track supplies the periods and is not read for this check: on a
+#     220 Hz pulse train it put a whole 0.5 s window an octave low in 5 of
+#     60 builds, and filtered autocorrelation in none (Praat 6.4.39,
+#     6.6.30 and 7.0.02, 4 Dec 2026). From the filtered autocorrelation
+#     Pitch, take the median F0 in consecutive windows
+#     of 0.5 s, which averages the oscillation out, and find the distance
+#     in semitones between the lowest and the highest of those medians.
+#     When it is 1 semitone or more, warn that the file is not a sustained
+#     tone, print the distance, and flag the row. A file shorter than two
+#     windows gets no check. This is a warning. It stops nothing, the
+#     measures are still written, and a script that warns this way has no
+#     fault for the lint, the SELF-AUDIT or the review to report.
+#   - When the user confirmed rap and the ratio, emit them with the cycle
+#     count; warn above ~2.2 that a smooth modulation is inflating `local`,
+#     and give the alternation warning set out above.
 #
 # ---------------------------------------------------------------------
 # CROSS-PROGRAM COMPARABILITY — PRAAT VALUES ARE NOT MDVP VALUES (hard)
@@ -621,7 +754,7 @@ To FormantPath (burg): 0.005, 5.0, 5500, 0.025, 50, 0.05, 4
 #   6717.7 Hz — the top candidate, where tracking has broken. The
 #   selection is build-dependent: 6.4.30 picks 6078.4 Hz on the same
 #   fixture and returns F1 315.5, inside the §7 band. Only 6.6.30 and
-#   7.0.02 were tested above the 6.4.39 floor, so treat the failure as
+#   7.0.02 were tested at or above the floor, so treat the failure as
 #   possible on any build and keep the check. Each row below
 #   is Get mean: 1, 0, 0, "Hertz" on
 #   To Formant (burg): 0.005, 5, <ceiling>, 0.025, 50.
@@ -788,8 +921,8 @@ To PowerCepstrogram: 60, 0.002, 5000, 50
 Get CPPS: "no", 0.01, 0.001, 60, 330, 0.05, "parabolic", 0.001, 0, "Straight", "Robust"
 
 # Parameter breakdown (per Maryn & Weenink, 2015; confirmed by
-# Phonanium Cepstrography v01.02 script, Watts, Awan & Maryn 2017,
-# Vojtech et al. 2020, Heller Murray et al. 2022):
+# Phonanium Cepstrography v01.02 script; that script's page lists its
+# references, copied in praatgen_references_complete.md section 3):
 #   subtract tilt before smoothing = "no"
 #   time averaging window = 0.01 s
 #   quefrency averaging window = 0.001 s
@@ -803,9 +936,11 @@ Get CPPS: "no", 0.01, 0.001, 60, 330, 0.05, "parabolic", 0.001, 0, "Straight", "
 #   fit method = "Robust"
 #
 # NOTE: These parameters differ from the Praat dialog defaults on
-# SIX values. Praat dialog defaults, SANDBOX-VERIFIED against the actual
-# "PowerCepstrogram: Get CPPS" dialog, Praat 6.6.30 (Linux x64v3),
-# 29 July 2026:
+# SIX values in Praat 6.4.39 and 6.6.30, and on five in Praat 7.0.02,
+# where the trend type default is Straight. Praat dialog defaults,
+# SANDBOX-VERIFIED against the actual "PowerCepstrogram: Get CPPS" dialog,
+# Praat 6.6.30 (Linux x64v3), 29 July 2026; the 6.4.39 and 7.0.02
+# defaults read from Praat's source, 2 Dec 2026:
 #
 #   field                            Praat default      Maryn
 #   -------------------------------  -----------------  --------------
@@ -819,28 +954,49 @@ Get CPPS: "no", 0.01, 0.001, 60, 330, 0.05, "parabolic", 0.001, 0, "Straight", "
 #   trend line quefrency floor (s)   0.001              0.001   (same)
 #   trend line quefrency ceiling (s) 0.05               0 (= no upper bound)
 #   trend type                       Exponential decay  Straight
+#                                    (7.0.02: Straight)
 #   fit method                       Robust slow        Robust
 #
-# As a Praat-default call that would be (do NOT use for clinical work):
+# As a Praat 6.6.30 default call that would be (do NOT use for clinical
+# work):
 #   Get CPPS: "yes", 0.02, 0.0005, 60, 330, 0.05, "parabolic",
 #       ... 0.001, 0.05, "Exponential decay", "Robust slow"
+# With "Robust slow", Get CPPS crashes Praat 6.4.39 on every sound tried
+# (Linux build, four sounds, 2 Dec 2026).
 #
-# History of this note: it originally said "three values", was corrected
-# to five during the v14.0.0 audit from a source-extraction reading, and
-# is now six on direct observation of the dialog. The two the extraction
-# missed were the enum fields (trend type, fit method) — the catalogue
-# exposes those fields but not their default values. Treat catalogue enum
-# defaults as unknown, not absent.
+# The catalogue exposes the two enum fields (trend type, fit method) but
+# not their default values. Treat catalogue enum defaults as unknown, not
+# absent.
 #
 # The Maryn values above are what the clinical CPPS literature
 # consistently uses.
 #
+# DIGITAL SILENCE GUARD (hard)
+# A Sound whose samples are all exactly zero must never reach Get CPPS or
+# Get peak prominence with the "Robust" or "Robust slow" fit. Praat 6.6.30
+# crashes there with an assertion failure, which `nocheck` doesn't catch,
+# and the whole run is lost. Praat 6.4.39 returns 0, which is no
+# measurement. A muted take, or a labeled interval over digital silence,
+# is enough. Test the Sound before To PowerCepstrogram:
+#
+#   selectObject: soundId
+#   soundPeak = Get absolute extremum: 0, 0, "None"
+#   if soundPeak = 0
+#       cppsVal = undefined
+#   else
+#       (To PowerCepstrogram and Get CPPS, as above)
+#   endif
+#
+# The undefined value then draws the "returned undefined" warning and its
+# flag (Rule 30). A Sound that is silent only in part is safe. Verified
+# 1 Dec 2026, Praat 6.6.30 and 6.4.39.
+#
 # PEAK-SEARCH RANGE AND PUBLISHED NORMS (hard)
 # The 60-330 Hz peak search is part of the published method. CPPS values
 # compare with published norms and thresholds only when it is unchanged.
-# When the highest expected F0 is above 330 Hz, the canonical ceiling misses
-# signal (§0), and raising it makes the CPPS incomparable with published
-# values. Never raise it as a stated default. Ask in PRE-FLIGHT, and tell
+# When the highest expected F0 is above 330 Hz, the peak search can't reach
+# it, and raising the ceiling makes the CPPS incomparable with published
+# values. Never raise it as a stated default. Ask in PRE-FLIGHT (§0), and tell
 # the user both consequences:
 #   - Keep 60-330 Hz: CPPS stays comparable with published norms, but the
 #     peak search can't reach F0 above 330 Hz. The script warns, and the
@@ -869,6 +1025,61 @@ To Intensity: 100, 0.0, "yes"
 #   pitch floor = 100 Hz
 #   time step = 0.0 (auto)
 #   subtract mean = "yes"
+#
+# WHAT THE OBJECT HOLDS
+# Praat names the object Intensity. Each frame holds a sound pressure
+# level: 10 log10 of the mean squared pressure over (0.00002 Pa)^2, in dB
+# re 20 micropascals (Praat manual, "sound pressure level"). Sound pressure,
+# in pascals, is what one microphone measures. Sound intensity (watts per
+# square meter) and sound power (watts) are other quantities. In a free
+# field the pressure level and the intensity level are the same number:
+# Praat's 10^-12 W/m^2 reference is (0.00002 Pa)^2 over rho c (Praat source,
+# fon/Sound.cpp). The values are relative until the recording is calibrated
+# against a sound level meter (Patel et al., 2018; Švec & Granqvist, 2018).
+#
+# AVERAGING METHOD — Get mean: from time, to time, method (hard)
+# The method names the unit in which Praat averages the frames before it
+# converts the mean back to dB (Praat manual, "Intensity: Get mean...").
+#
+#   "energy"  DEFAULT FOR VOICE RESEARCH. Averages the squared pressure.
+#             The result is the sound pressure level of the whole stretch:
+#             the equivalent level (Leq) that Švec & Granqvist (2018,
+#             Equation 7, Recommendation 7) recommend and that Patel et al.
+#             (2018) specify for habitual, minimum and maximum vocal SPL.
+#             Twice the squared pressure is 3 dB; twice the pressure is
+#             6 dB. Use it for any level that is reported or compared.
+#   "dB"      Averages the frames' dB values. The result is the level of
+#             the geometric mean pressure. It describes where the contour
+#             sat, and quiet frames and pauses pull it down. It is not the
+#             sound pressure level of the stretch.
+#   "sones"   Converts each frame with 2^(L/10), averages, and converts
+#             back. Praat's loudness formula is 2^((L - 40) / 10) sones
+#             with L in phon (Praat manual, "Excitation: Get loudness"):
+#             1 sone at 40 phon, twice the loudness for every 10 phon. Get
+#             mean applies it to each frame's dB value as if dB were phon.
+#             Praat's own conversion from pressure to phon corrects for
+#             frequency (Praat source, melder/NUMear.cpp); Get mean does
+#             not. For voice the result is a rough loudness estimate, not
+#             a loudness measurement.
+#
+# Measured on one signal, a tone for 1 s then the same tone 20 dB lower
+# for 1 s (Praat 6.6.30 and 7.0.02, 4 Dec 2026): energy 74.02, sones 70.26,
+# dB 67.08. On a steady tone all three agree.
+#
+# A script that reports a mean level offers the three methods in its
+# dialog with "energy" selected, and names the method in its output.
+#
+# REPORT WITH EVERY LEVEL (hard)
+#   - the averaging method;
+#   - the calibration correction in dB, or "uncalibrated" (the level is then
+#     relative);
+#   - the mouth-to-microphone distance;
+#   - the frequency weighting: "unweighted", since Praat applies none;
+#   - the time span averaged.
+# The dialog asks for the calibration correction and the distance. Either
+# may be left unknown, and the output then says so.
+#
+# Sources: praatgen_references_complete.md §8.
 
 ---
 
@@ -881,6 +1092,8 @@ To Intensity: 100, 0.0, "yes"
 # Measure               Plausible range         Warning if outside
 # -----------           ---------------         ------------------
 # F0 (Hz)               50 – 1000                "F0 value outside typical speech or singing range"
+#   Applies to reported F0 values (§1A, §1C). The lower end is the
+#   filtered autocorrelation pitch floor when that is below 50 Hz (§0).
 # Jitter (local, %)     0 – 5                   "Jitter unusually high; check voicing"
 # Shimmer (local, %)    0 – 15                  "Shimmer unusually high; check voicing"
 #   ⚠️ These bands do NOT detect a WRONG-VARIANT reading. A `local` jitter of
@@ -893,63 +1106,87 @@ To Intensity: 100, 0.0, "yes"
 # Formant F2 (Hz)       500 – 3500              "F2 outside typical range"
 # Formant F3 (Hz)       1500 – 4500             "F3 outside typical range"
 
-# GUARD BOTH ENDS OF EVERY BOUNDED RANGE (hard)
+# GUARD EVERY LIMIT (hard)
 #
-# A floor-only guard is half a guard. Warn when a measurement approaches
-# EITHER limit of any bounded analysis range — pitch floor and ceiling, the
-# cepstral peak search range, the derivative low-pass, formant ceiling.
+# A plausibility range and an analysis limit are different things. A value
+# can sit well inside its plausibility range and still be at the edge of
+# what the analysis could follow. Every pitch analysis is guarded at both
+# of its limits. A guard compares what was measured with the limit. Its
+# warning names the limit, prints the measured value and gives the remedy,
+# in plain English. It states what the script tested, and no cause the
+# script didn't test. Each warning adds its flag and its count (Rule 30).
 #
-# Observed failure: a script warned when minimum F0 came within 10% of the
-# pitch floor and had no equivalent at the top. On a real recording the
-# measured maximum F0 was 322.87 Hz against a cepstral search ceiling of
-# 330 Hz — 98% of the ceiling — and nothing said so. Slightly higher material
-# and the measurement degrades with no signal at all.
+# Filtered autocorrelation (§1A), the reported F0:
+#   - Top. Warn when the highest F0 this track measured is above half the
+#     filtered autocorrelation pitch top.
+#       "Highest F0 is 500.00 Hz, above half the pitch top (400 Hz).
+#       Re-run with a pitch top of at least 1000 Hz."
+#   - Floor. Warn when the lowest measured F0 is within 7% of the pitch
+#     floor.
+#       "Lowest F0 is 52.10 Hz, close to the 50 Hz pitch floor. Check this
+#       file, and re-run with a lower pitch floor if the voice goes lower."
 #
-#   if maxF0 > 0.9 * ceiling
-#       appendInfoLine: "WARNING: max F0 ", fixed$(maxF0,2),
-#           ... " Hz is within 10% of the ", fixed$(ceiling,0),
-#           ... " Hz ceiling. Widen the range or treat the result as censored."
-#   endif
+# Raw cross-correlation (§1B), here the jitter and shimmer analysis:
+#   - Ceiling. Warn when its highest measured F0 is within 10% of the
+#     ceiling.
+#       "Highest F0 in the jitter and shimmer analysis is 590.00 Hz, within
+#       10% of its 600 Hz ceiling. If the voice goes higher anywhere,
+#       re-run with a higher pitch ceiling."
+#     This track can't report a value above its ceiling. When a filtered
+#     autocorrelation Pitch of the same sound shows F0 above the ceiling,
+#     say that instead:
+#       "The voice went above the 600 Hz ceiling of the jitter and shimmer
+#       analysis (highest F0 640.00 Hz), so cycles above it are left out of
+#       jitter and shimmer. Re-run with a higher pitch ceiling."
+#   - Floor. Warn when its lowest measured F0 is within 7% of the floor.
+#       "Lowest F0 in the jitter and shimmer analysis is 78.20 Hz, close to
+#       its 75 Hz floor. Check this file, and re-run with a lower pitch
+#       floor if the voice goes lower."
+#
+# The two settings that never move:
+#   - The CPPS peak search (§5B), 60 to 330 Hz. Warn when the lowest
+#     measured F0 is below 60 Hz or within 7% above it, and when the
+#     highest is above 330 Hz or within 10% below it.
+#       "Highest F0 is 322.87 Hz, close to the 330 Hz upper end of the
+#       range CPPS searches. Report CPPS for this file separately or
+#       exclude it."
+#   - The Harmonicity pitch floor (§2A), 75 Hz. Warn when the lowest
+#     measured F0 is below 75 Hz or within 7% above it.
+#       "Lowest F0 is 62.00 Hz, below the 75 Hz lower end of the range HNR
+#       searches. Report HNR for this file separately or exclude it."
+#
+# THE REMEDY NAMES WHAT THE USER CHANGES. Where the script calculates a
+# limit from a setting in its dialog, the remedy names that setting:
+#       "Re-run with a highest expected F0 of at least 500 Hz, which sets
+#       the pitch top to 1000 Hz."
+#       "... re-run with a lower lowest expected F0 if the voice goes lower."
+#
+# Name the two bands once in the script (0.07 and 0.10). Test the top guard
+# on the value as printed, to two decimals, so a tone measured as
+# 500.000017 Hz under a 1000 Hz top doesn't warn.
+#
+# The library has the four guards (eml-batch-process.txt):
+# @emlWarnAboveHalfTop, @emlWarnNearFloor, @emlWarnNearCeiling and
+# @emlWarnNearSearchRange.
 #
 # WHICH LIMITS A SCRIPT USES (hard)
 #
 # Every limit is canonical: both pitch floors, the filtered-autocorrelation
-# pitch top, the raw cross-correlation ceiling, the jitter and shimmer period
-# arguments and the CPPS peak search. A limit changes only under §0, when the
-# expected pitch range shows signal the canonical value would miss:
-#   - The filtered-autocorrelation pitch top becomes exactly 2 x the highest
-#     expected F0, and only when that F0 is above 400 Hz (§1A).
-#   - The raw cross-correlation ceiling is 600 Hz, unless the highest
-#     expected pitch (plus vibrato, if present) exceeds 600 Hz. In that case,
-#     adjust the ceiling to accommodate the expected pitch range (§1B).
-# The Harmonicity pitch floor is always 75 Hz (§2A). No limit gets a margin
-# or multiplier beyond what these rules state.
+# pitch top, the raw cross-correlation ceiling, the Harmonicity pitch floor,
+# the jitter and shimmer period arguments and the CPPS peak search. A pitch
+# limit changes only on one of the three triggers in §0, to exactly what
+# that trigger says. No limit gets a margin or multiplier beyond what §0
+# states. The Harmonicity pitch floor never changes. The CPPS peak search
+# changes only as §5B allows. The SELF-AUDIT states each limit used and
+# whether it stayed canonical.
 #
-# A limit may be set in the plan from the PRE-FLIGHT answer, or computed in
-# the script from the range the user enters in the dialog. Either way it
-# follows these rules exactly: canonical unless the range would lose signal,
-# changed only by the rule stated for that limit, with no added margin. The
-# SELF-AUDIT states each limit used and whether it stayed canonical.
+# THE STATED RANGE NEEDS NO CHECK OF ITS OWN
 #
-# Warn when a measurement comes within 10% of any limit the script uses, as
-# above. For the filtered-autocorrelation pitch top, the limit is half the
-# pitch top, where attenuation begins. The two pitch algorithms fail
-# differently past their limits:
-#   - Filtered autocorrelation degrades gracefully. Its internal low-pass
-#     starts attenuating at half the pitch top.
-#   - Raw cross-correlation stops at its ceiling. Periods above it are lost
-#     outright (§1B).
-#
-# CHECK THE USER'S STATED RANGE AGAINST THE MEASUREMENT (hard)
-#
-# When the user supplies an expected range, compare it to what was measured
-# and warn on disagreement. The limits were chosen from that statement, so a
-# wrong statement leads to wrong limits without any error.
-#
-# Observed: user stated F0 stayed below 300 Hz; measurement returned 322.87 Hz;
-# nothing flagged it. Report the discrepancy, name each limit the measured F0
-# crossed or came within 10% of, the raw cross-correlation ceiling first
-# because it is a hard cutoff, and let the user decide whether to re-run.
+# The filtered autocorrelation pitch top and the raw cross-correlation
+# ceiling are calculated from the highest expected F0 (§0). Whenever a
+# measured F0 above the stated value would change either limit, it is also
+# above half the filtered autocorrelation pitch top, and that guard has
+# already given the remedy.
 #
 # Pattern for plausibility check:
 #
@@ -974,10 +1211,13 @@ To Intensity: 100, 0.0, "yes"
 #    with its purpose stated
 #
 # 3. If ANY parameter deviates from the canonical values in this appendix,
-#    state the deviation and the rationale (Praat default override, or
-#    named citation)
+#    state the deviation and which of the four ways in §0 changed it
 #
 # 4. State whether plausibility checks are included (and which measures)
+#
+# 5. Copy each "# Pitch track" line of the PITCH TRACKS section into the Pitch
+#    item, and under each line list every number read from that Pitch
+#    object and where it goes (Rule 22B, "Pitch track declaration")
 
 # Example SELF-AUDIT entry:
 #
@@ -988,6 +1228,14 @@ To Intensity: 100, 0.0, "yes"
 #       0.45, 0.01, 0.35, 0.14 — for jitter/shimmer input [canonical]
 #     - To Harmonicity (cc): 0.01, 75, 0.1, 1.0 [canonical]
 #     - Plausibility checks: F0, jitter, shimmer, HNR
+#
+#   ✓ **Pitch tracks (Rule 22B):**
+#     - # Pitch track facPitchId: filtered autocorrelation; purpose: vocal-fold vibration frequency; recommended
+#       Get mean: the mean_F0_Hz column. Get minimum, Get maximum: the
+#       limit guards.
+#     - # Pitch track rccPitchId: raw cross-correlation; purpose: voice analysis; recommended
+#       Periods: the PointProcess for jitter and shimmer. Get minimum,
+#       Get maximum: the limit guards.
 
 ---
 

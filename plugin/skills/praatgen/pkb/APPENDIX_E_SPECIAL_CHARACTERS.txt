@@ -94,7 +94,11 @@
 # ============================================================================
 #
 # When you WANT subscripts or superscripts:
-#   "%F_0" renders as italic F with subscript 0 (standard F0 notation)
+#   "1%f_o" renders as 1, italic f, subscript o (1fo, PraatGen's default label
+#   for fundamental frequency, RULES_MODES Rule 25B)
+#   "%f__R1_" renders as italic f with subscript R1 (fR1, a resonance frequency)
+#   "%F_1" renders as italic F with subscript 1 (F1, a formant frequency)
+#   "%F_0" renders as italic F with subscript 0 (F0, when the user writes F0)
 #   "%m%c^^2^" renders as italic m, italic c, superscript 2
 #
 # When labeling formants:
@@ -141,9 +145,10 @@
 #
 # The rules are Rule 27, "CSV text fields" and "File text encoding", in
 # PRAATGEN_RULES_FULL.md: every text field in double quotes, each quote
-# inside it doubled, and Text writing preferences: "UTF-8" before the first
-# write. In a Praat string literal a double quote is written as two double
-# quotes, so """" is a one-character string (code 34).
+# inside it doubled, through @eml_csvQuote, and Text writing preferences:
+# "UTF-8" before the first write. In a Praat string literal a double quote
+# is written as two double quotes, so """" is a one-character string
+# (code 34).
 #
 # How Praat handles the same text:
 #
@@ -154,15 +159,19 @@
 #   Save as comma-separated file
 #       Quotes a cell only when it holds a comma, and never doubles a quote.
 #       say "hi" is written bare; a, "b" is written "a, "b"", which
-#       Python's csv module reads as a, b"". Write text fields with the
-#       Rule 27 pattern. Use this save only for a table with no text
-#       cells (numbers only).
+#       Python's csv module reads as a, b"". Write text fields with
+#       @eml_csvQuote (Rule 27). Use this save only for a table with no
+#       text cells (numbers only).
 #
 #   Read Table from comma-separated file
 #       Keeps a quoted comma in its cell, and deletes every double quote
 #       from every cell, doubled or not: "say ""hi""" reads as say hi.
 #       A double quote in a file name or label can't survive Praat's own
-#       CSV reader, however the file was written.
+#       CSV reader, however the file was written. @emlCheckSourceFile:
+#       path$ scans a CSV as text before Praat reads it. It reports the
+#       doubled quotes inside quoted fields (.nEscaped), a semicolon
+#       delimiter (.semicolon), the count of problems (.nIssues) and a
+#       printable .report$.
 #
 #   Save as tab-separated file
 #       Writes each cell with no quoting. A cell holding a tab stops the
@@ -204,7 +213,8 @@
 #
 # Provenance: sandbox-verified 6.6.30, 27 Nov 2026: each behavior above was
 # run and the output files read byte by byte; Python's csv module read the
-# Rule 27 pattern's output exactly.
+# Rule 27 quoting exactly. @eml_csvQuote: sandbox-verified 6.4.39, 4 Dec
+# 2026, same names, with Python's csv module and pandas.
 
 ---
 

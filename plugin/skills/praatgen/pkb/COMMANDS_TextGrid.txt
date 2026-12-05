@@ -209,6 +209,8 @@
   # The earlier 3-arg signature dropped the leading search-tiers vector.
   # Provenance: Empirical verification, Praat 6.4.65, 17 May 2026.
   Is interval tier: tier number
+  # Assigned to a number it gives 1 for an interval tier and 0 for a point
+  # tier. Verified Praat 6.6.30 and 7.0.02, 4 Dec 2026.
   Convert to backslash trigraphs
   Convert to Unicode
   Extend time: extend domain by, position$

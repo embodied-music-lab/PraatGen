@@ -72,16 +72,48 @@ Maryn, Y. (n.d.). *Phonanium Cepstrography v01.02* [Praat script]. Phonanium. ht
 > Cited in: APPENDIX_D §5B. Used to correct erratum on CPPS parameter defaults, 21 April 2026.
 
 Watts, C. R., Awan, S. N., & Maryn, Y. (2017). A comparison of cepstral peak prominence measures from two acoustic analysis programs. *Journal of Voice*, *31*(3), 387.e1–387.e10. https://doi.org/10.1016/j.jvoice.2016.09.012
-> Cited in: APPENDIX_D §5B. Corroborating source for Maryn & Weenink CPPS parameters in Praat.
+> Not cited by name in the PKB. Corroborating source for Maryn & Weenink CPPS parameters in Praat.
 
 Brockmann-Bauser, M., Van Stan, J. H., Carvalho Sampaio, M., Bohlender, J. E., Hillman, R. E., & Mehta, D. D. (2020). Effects of vocal intensity and fundamental frequency on cepstral peak prominence in patients with voice disorders and vocally healthy controls. *Journal of Voice*, *34*(5), 645–654. https://doi.org/10.1016/j.jvoice.2019.11.015
-> Cited in: APPENDIX_D §5B. Corroborating source for CPPS parameter set.
+> Not cited by name in the PKB. Corroborating source for CPPS parameter set.
 
 Heller Murray, E. S., Chao, A., & Colletti, L. (2022). A practical guide to calculating cepstral peak prominence in Praat. *Journal of Voice*, *39*(2), 365–370. https://doi.org/10.1016/j.jvoice.2022.09.002
-> Cited in: APPENDIX_D §5B. Corroborating source and Praat CPP plugin.
+> Not cited by name in the PKB. Corroborating source and Praat CPP plugin.
 
 Murton, O., Hillman, R., & Mehta, D. (2020). Cepstral peak prominence values for clinical voice evaluation. *American Journal of Speech-Language Pathology*, *29*(3), 1596–1607. https://doi.org/10.1044/2020_AJSLP-20-00001
 > Not directly cited by name in the PKB, but the primary clinical cutoff study for CPP using the same parameter set; part of the same literature ecosystem as the above entries.
+
+### References listed on the Phonanium Cepstrography page
+
+Copied as printed from the Wayback Machine capture of 2 October 2023 of the Phonanium Cepstrography product page. The page's spelling and punctuation are kept.
+
+Halberstam B (2004). Acoustic and perceptual parameters relating to connected speech are more reliable measures of hoarseness than parameters relating to sustained vowels. ORL Journal for Otorhinolaryngology and Its Related Specialties, 66, 70-73.
+
+Heman-Ackah YD, Michael DD, Goding GS Jr (2002). The relationship between cepstral peak prominence and selected parameters of dysphonia. Journal of Voice, 16, 20-27.
+
+Heman-Ackah YD, Sataloff RT, Laureyns G, Lurie D, Michael DD, Heuer R, Rubin A, Eller R, Chandran S, Abaza M, Lyons K, Divi V, Lott J, Johnson J, Hillenbrand J (2014). Quantifying the cepstral peak prominence, a measure of dysphonia. Journal of Voice, 28, 783-788.
+
+Hillenbrand J, Cleveland RA, Erickson RL (1994). Acoustic correlates of breathy vocal quality. Journal of Speech and Hearing Research, 37, 769-778.
+
+Hillenbrand J, Houde RA (1996). Acoustic correlates of breathy vocal quality: dysphonic voices and continuous speech. Journal of Speech and Hearing Research, 39, 311-321.
+
+Lowell SY, Colton RH, Kelley RT, Mizia SA (2013). Predictive value and discriminant capacity of cepstral- and spectral-based measures during continuous speech. Journal of Voice, 27, 393-400.
+
+Maryn Y, Roy N, De Bodt M, Van Cauwenberge P, Corthals P (2009). Acoustic measurement of overall voice quality: a meta-analysis. Journal of the Acoustical Society of America, 126, 2619-2634.
+
+Maryn Y, Corthals P, Van Cauwenberge P, Roy N, De Bodt M (2010). Toward improved ecological validity in the acoustic measurement of overall voice quality: combining continuous speech and sustained vowels. Journal of Voice, 24, 540-555.
+
+Maryn Y, Weenink D (2015). Objective dysphonia measures in the program Praat: smoothed cepstral peak prominence and acoustic voice quality index. Journal of Voice, 29, 35-43.
+
+Maryn Y (2017). Practical acoustics in clinical voice assessment: a Praat primer. Perspectives of the ASHA Special Interest Groups, SIG3, 2, Part 1.
+
+Under the page's heading "Additional information on cepstral methods":
+
+Bogert BP, Healy MJR, Tukey JW (1963). The quefrency alanysis of time series for echoes: cepstrum, pseudo autocovariance, cross-cepstrum and saphe cracking. In Rosenblatt M (editor): Proceedings of the symposium on time series analysis. Chapter 15, 209-243. New York, NJ: Wiley.
+
+Noll AM (1964). Short-time spectrum and “cepstrum” techniques for vocal-pitch detection. Journal of the Acoustical Society of America, 36, 296-302.
+
+Noll AM (1967). Cepstrum pitch determination. Journal of the Acoustical Society of America, 41, 293-309.
 
 ---
 
@@ -145,6 +177,25 @@ Chan, M. P. Y., et al. (2024). *PrEgg: Praat-based EGG analysis tool* [Praat scr
 
 Brunelle, M. (n.d.). *EGG_DEGG scripts* [Praat scripts]. NC State University.
 > Cited in: COMMANDS_Electroglottogram.txt §8. Calculate DEGG from EGG channel, combine into stereo for visualization.
+
+---
+
+## 7. Notation for Voice Quantities
+
+Titze, I. R., Baken, R. J., Bozeman, K. W., Granqvist, S., Henrich, N., Herbst, C. T., Howard, D. M., Hunter, E. J., Kaelin, D., Kent, R. D., Kreiman, J., Kob, M., Löfqvist, A., McCoy, S., Miller, D. G., Noé, H., Scherer, R. C., Smith, J. R., Story, B. H., Švec, J. G., Ternström, S., & Wolfe, J. (2015). Toward a consensus on symbolic notation of harmonics, resonances, and formants in vocalization. *Journal of the Acoustical Society of America*, *137*(5), 3005–3007. https://doi.org/10.1121/1.4919349
+> Cited in: RULES_MODES Rule 25B. Title, authors, journal, volume, pages and year read from the publisher's article page; the issue number is as Rule 25B gives it and is not on that page.
+
+---
+
+## 8. Sound Level
+
+Švec, J. G., & Granqvist, S. (2018). Tutorial and guidelines on measurement of sound pressure level in voice and speech. *Journal of Speech, Language, and Hearing Research*, *61*(3), 441–461. https://doi.org/10.1044/2017_JSLHR-S-17-0095
+
+> Cited in: APPENDIX_D_CLINICAL_DEFAULTS §6. Read in full, 4 December 2026. Equivalent (time-averaged) sound levels, Equation 7 and Recommendation 7; calibration; mouth-to-microphone distance; frequency weighting.
+
+Patel, R. R., Awan, S. N., Barkmeier-Kraemer, J., Courey, M., Deliyski, D., Eadie, T., Paul, D., Švec, J. G., & Hillman, R. (2018). Recommended protocols for instrumental assessment of voice: American Speech-Language-Hearing Association expert panel to develop a protocol for instrumental assessment of vocal function. *American Journal of Speech-Language Pathology*, *27*(3), 887–905. https://doi.org/10.1044/2018_AJSLP-17-0009
+
+> Cited in: APPENDIX_D_CLINICAL_DEFAULTS §6. Read in full, 5 December 2026; citation from the publisher's article page. Habitual, minimum and maximum vocal SPL as equivalent levels, C-weighted, calibrated, referred to 30 cm.
 
 ---
 

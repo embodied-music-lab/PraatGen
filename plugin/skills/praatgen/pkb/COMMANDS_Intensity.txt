@@ -24,6 +24,9 @@
   # Query (session-verified)
   Get mean: from time, to time, averaging method$
   # Verified: Get mean: 0, 0, "dB"
+  # averaging method$ is "energy", "sones" or "dB"; each is accepted
+  # (Praat 6.6.30 and 7.0.02, 4 Dec 2026). Which to use, and what to report
+  # with the value: APPENDIX_D_CLINICAL_DEFAULTS.txt §6. Default: "energy".
   Get minimum: from time, to time, interpolation$
   # Verified: Get minimum: 0, 0, "parabolic"
   Get maximum: from time, to time, interpolation$

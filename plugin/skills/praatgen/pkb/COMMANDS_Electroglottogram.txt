@@ -159,8 +159,8 @@
 # ============================================================================
 #
 # Both commands CRASH PRAAT — segmentation fault, process death, session lost
-# — when no glottal cycle falls inside [pitch floor, pitch ceiling]. Not a
-# catchable error. No message. Praat dies.
+# — when no glottal cycle falls inside [pitch floor, pitch ceiling]. No
+# error and no message. Praat dies.
 #
 # Verified crash conditions (signal F0 = 150 Hz):
 #   floor 150, ceiling 600  -> works (597 intervals)
@@ -205,10 +205,6 @@
 #           endif
 #       endif
 #   endproc
-#
-# The nested ifs are required. Praat's "and"/"or" do not short-circuit, so a
-# single compound condition would evaluate .f0 < .floor even when .f0 is
-# undefined.
 
 # ============================================================================
 # BOUNDARY COLLISION — To TextGrid (closed glottis) on real signals
@@ -221,7 +217,7 @@
 #   IntervalTier "closedGlottis": boundary not inserted.
 #   Electroglottogram "...": TextTier not created.
 #
-# Catchable, but it aborts the whole analysis for one bad cycle. Observed on
+# A Praat error, but it stops the whole analysis for one bad cycle. Observed on
 # a real 7.95 s recording at every closing threshold from 0.20 to 0.50, always
 # at the same location (~7.78 s) — threshold-independent. Two glottal events
 # resolving to the same boundary time.

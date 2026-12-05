@@ -22,12 +22,20 @@
 # Verified: Get CPPS: "no", 0.01, 0.001, 60, 330, 0.05, "parabolic", 0.001, 0, "Straight", "Robust"
   # NOTE: Parameters per Maryn & Weenink (2015) / Phonanium Cepstrography v01.02.
   # Use these values unless user specifies otherwise.
+  # CRASH: on a Sound whose samples are all exactly zero, this command and
+  # Get peak prominence crash Praat 6.6.30 with the "Robust" and "Robust slow"
+  # fits (assertion failure; `nocheck` doesn't catch it). Guard first:
+  # APPENDIX_D §5B, DIGITAL SILENCE GUARD. Verified 1 Dec 2026.
+  # CRASH: with the "Robust slow" fit, this command crashes Praat 6.4.39 on
+  # every sound tried (Linux build, four sounds, 2 Dec 2026). "Robust" and
+  # "Least squares" run there.
   # ERRATUM (21 Apr 2026): Prior version had Praat dialog defaults here.
   #
   # Praat's own dialog defaults, for contrast — sandbox-verified against the
   # live dialog, Praat 6.6.30 (Linux x64v3), 29 Jul 2026. DO NOT use these
   # for clinical work; they differ from Maryn on six of eleven fields
-  # (see APPENDIX_D §5B for the field-by-field table):
+  # (five in Praat 7.0.02, where the trend type default is "Straight";
+  # see APPENDIX_D §5B for the field-by-field table):
   #   Get CPPS: "yes", 0.02, 0.0005, 60, 330, 0.05, "parabolic",
   #       ... 0.001, 0.05, "Exponential decay", "Robust slow"
   # Interpolation options: none / parabolic / cubic / sinc70 / sinc700.
@@ -68,22 +76,25 @@
   #       selectObject: powerCepstrogramId
   #       sliceId = To PowerCepstrum (slice): <time>
   #       selectObject: sliceId
-  #       peak = Get peak: 60, 333.3, "parabolic"
+  #       peak = Get peak: 60, 330, "parabolic"
   #   Calling these on the Cepstrogram fails with
   #   "Command Get peak: not available for current selection".
   #   `Get CPPS` (above) IS a Cepstrogram command — that is the asymmetry.
   Get peak: pitch floor, pitch ceiling, interpolation$
-  # Verified: Get peak: 60, 333.3, "parabolic"
+  # Verified: Get peak: 60, 330, "parabolic"
+  # The dialog's own ceiling is 333.3 Hz. After To PowerCepstrogram with a
+  # 5000 Hz maximum frequency, 330 and 333.3 select the same quefrency bins
+  # (Praat 6.4.39, 6.6.30 and 7.0.02, 2 Dec 2026). Use 330, the Get CPPS value.
   # Returns: peak dB value (already in dB scale)
   # Provenance: Paste Commands 25 Feb 2026 (A2 v2.6 cepstrum simplification)
 
   Get quefrency of peak: pitch floor, pitch ceiling, interpolation$
-  # Verified: Get quefrency of peak: 60, 333.3, "parabolic"
+  # Verified: Get quefrency of peak: 60, 330, "parabolic"
   # Returns: quefrency in seconds.
   # Provenance: Praat GUI screenshot, 6 Mar 2026
 
   Get peak prominence: pitch floor, pitch ceiling, interpolation$, tilt line quefrency floor, tilt line quefrency ceiling, line type$, fit method$
-  # Verified: Get peak prominence: 60, 330, "parabolic", 0.001, 0.05, "Straight", "Robust"
+  # Verified: Get peak prominence: 60, 330, "parabolic", 0.001, 0, "Straight", "Robust"
   # Returns: CPP value in dB
   # Provenance: A2 batch analyzer v2.0; Paste Commands 25 Feb 2026
 

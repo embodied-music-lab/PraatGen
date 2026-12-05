@@ -90,6 +90,13 @@
   # Returns: one object of the selected type
   Info
   Remove
+  Stop playing sound
+  # No arguments, and no selection needed. Stops a sound that is playing,
+  # including one started with `asynchronous Play`. It is in the Praat menu
+  # under Goodies, with Escape as its shortcut. While a script waits for
+  # input in the Demo window, Escape reaches the script as key code 27 and
+  # the sound keeps playing; call this command when the script sees it.
+  # Verified: Praat 7.0.02, 6.6.30 and 6.4.39, 1 Dec 2026.
   Read from file: file path$
   # Returns: the object or objects stored in the file; the file sets the type
   # Time-domain queries (Sound, TextGrid, Pitch, etc.)
@@ -206,24 +213,42 @@
   #   Extract rows where: ~self$["col"] = temp$
   # Provenance: Ping pooling script, 10 Mar 2026
 
-  # ERRATA: nocheck can corrupt interpreter variable state
-  # After nocheck on a failing command, subsequent commands may fail
-  # silently even if they should succeed. Variables may remain undefined.
-  # variableExists() checks don't reliably distinguish "command failed"
-  # from "variable never declared" in this state.
-  # Implication: Never use nocheck for diagnostic branching. Use separate
-  # scripts or file-output diagnostics instead.
-  # Provenance: FormantPath diagnostic series, 21 Mar 2026.
-  # Confirmed: diagnostic v2 (all nocheck) showed all queries failing;
-  # diagnostic v5 (no nocheck, one command) showed same queries passing.
+  # NOCHECK (verified Praat 6.6.30 and 6.4.39, 1 Dec 2026)
+  # `nocheck` goes in front of a command, never in front of an assignment.
+  # `nocheck x = Command` runs nothing and reports no error, even when the
+  # command would succeed (Praat 6.6.30). To guard a command, write
+  # `nocheck Command` and read the outcome from the Objects list or the
+  # disk.
+  #   nocheck Command        runs; a failure is suppressed
+  #   x = nocheck Command    runs; x is undefined when the command fails
+  #   nocheck x = Command    runs nothing; x is not created
+  # After a failed `nocheck Command`, later assignments and queries work
+  # normally.
+  # Provenance: FormantPath diagnostic series, 21 Mar 2026; probes of
+  # 30 Nov and 1 Dec 2026.
+
+  # EXITSCRIPT (verified Praat 6.4.39, 6.6.30 and 7.0.02, 2 Dec 2026)
+  # `exitScript: "message"` stops the script and shows the message as an
+  # error: in an error dialog in the GUI, and on standard error in batch
+  # mode (`--run`), where Praat ends with a nonzero exit status. The
+  # message never goes to the Info window. Write anything the user must
+  # keep to the Info window or a file before the `exitScript:` line.
+  # Inside a procedure it stops the whole script, as it does at top level
+  # (Praat 6.6.30 and 7.0.02, 4 Dec 2026).
 
   # PROCEDURE SEMANTICS (verified Praat 6.4.67, 3 Jun 2026)
   #
   # Parameter types: a procedure parameter accepts numeric, string ($),
   # numeric vector (#), string vector ($#), and matrix (##) types. Each may
   # be passed as a literal OR as a variable already holding that data:
-  #   procedure demo: .count, .name$, .samples#, .labels$#, .grid##
-  #   @demo: 3, "trial1", {1.2,3.4}, {"a","b"}, {{1,2},{3,4}}
+  #   procedure emlPGMedian: .data#
+  #   procedure emlPGExtractConditionMatrix: .tableId, .conditionCols$#
+  #   procedure emlPGFriedmanTest: .data##, .n, .k
+  #   @emlPGMedian: {1.2, 3.4}
+  #   @emlPGExtractConditionMatrix: tableId, {"before", "after"}
+  #   @emlPGFriedmanTest: {{1, 4}, {2, 6}, {3, 5}}, 3, 2
+  # (Library procedures under their copy names; run on Praat 6.6.30 and
+  # 6.4.39, 1 Dec 2026.)
   # Matrix and string-vector parameters work — parameters are not limited
   # to numeric/string.
   #

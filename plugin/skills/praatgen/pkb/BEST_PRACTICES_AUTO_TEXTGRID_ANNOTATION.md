@@ -127,7 +127,7 @@ Recognize sound
 rawTranscript$ = info$ ()
 ```
 
-**`nocheck` must NOT be used on `Create SpeechRecognizer`.** Unlike most Praat commands, `nocheck` on this command causes silent failure — no object created, no error raised, and interpreter variable state may be corrupted. Use `fileReadable` to check the model path before calling:
+**Check the model path before `Create SpeechRecognizer`; don't rely on `nocheck`.** `nocheck` goes in front of a command, never in front of an assignment. `nocheck x = Command` runs nothing and reports no error, even when the command would succeed (Praat 6.6.30). To guard a command, write `nocheck Command` and read the outcome from the Objects list or the disk. Use `fileReadable` to check the model path before calling:
 
 ```praat
 modelPath$ = preferencesDirectory$ + "/models/whispercpp/" + whisperModel$
@@ -139,13 +139,13 @@ else
 endif
 ```
 
-**`nocheck` corrupts interpreter state more broadly.** When `nocheck` prevents a command from executing, subsequent variable assignments and queries may silently fail or return stale values. Never use `nocheck` as a diagnostic branching mechanism. Check preconditions explicitly instead.
+**`nocheck` goes in front of a command, never in front of an assignment.** `nocheck x = Command` runs nothing and reports no error, even when the command would succeed (Praat 6.6.30). To guard a command, write `nocheck Command` and read the outcome from the Objects list or the disk.
 
 **Sustained vowels produce `[BLANK_AUDIO]`.** Whisper returns `[BLANK_AUDIO]` for non-speech segments like sustained /a/ phonation. Filter these before the merge stage or they get absorbed into adjacent sentence matches.
 
 **Create the SpeechRecognizer once, reuse for all segments.** The model loads on creation. Pair it with different Sound objects for each segment rather than creating and destroying it repeatedly.
 
-**Progress bars appear during recognition.** Use `noprogress` where available. The `Recognize sound` command itself does not support `noprogress`, but upstream analysis commands (`To TextGrid (silences):`, `To Harmonicity (cc):`) do.
+**Progress bars appear during recognition.** Use `noprogress` where available. The `Recognize sound` command itself does not support `noprogress`, but upstream analysis commands that open a progress window (`To Harmonicity (cc):`) do.
 
 ---
 
@@ -236,10 +236,11 @@ endif
 eSpeak produces IPA phoneme labels. The inventory includes standard vowels plus variants like ɐ, ɚ, and ᵻ. If building a vowel detection regex, include these:
 
 ```praat
-procedure isVowelPhoneme: .phon$
-    .result = index_regex (.phon$, "[aeiouɑæɒɔəɛɜɪʊʌɐɚᵻːˑ]")
-endproc
+@emlPGIsVowelPhoneme: phoneme$
+isVowel = emlPGIsVowelPhoneme.result > 0
 ```
+
+The library procedure `@emlIsVowelPhoneme` (`eml-core-utilities.txt`) holds the regex: `[aeiouɑæɒɔəɛɜɪʊʌɐɚᵻːˑ]`.
 
 ### 5.6 Limitations of eSpeak alignment
 
@@ -330,9 +331,9 @@ Diagnose before intervening. Phase 1 should measure where the pipeline actually 
 
 ## 9. General Praat Scripting Lessons
 
-### 9.1 `nocheck` is dangerous
+### 9.1 `nocheck` goes in front of a command
 
-`nocheck` on a failing command can corrupt interpreter variable state. Variables may remain undefined, and subsequent commands may fail silently. Never use `nocheck` as a diagnostic branching mechanism. Check preconditions explicitly.
+`nocheck` goes in front of a command, never in front of an assignment. `nocheck x = Command` runs nothing and reports no error, even when the command would succeed (Praat 6.6.30). To guard a command, write `nocheck Command` and read the outcome from the Objects list or the disk.
 
 ### 9.2 Reserved variable names
 
@@ -346,9 +347,9 @@ After any command that writes to the Info window, `info$()` returns the current 
 
 Commands that operate on multiple object types (like `Align interval` or `Recognize sound`) require all participating objects to be explicitly selected. Use `selectObject: id1, id2` or `selectObject: id1` followed by `plusObject: id2`. Verify with `numberOfSelected()` if uncertain.
 
-### 9.5 `noprogress` for batch processing
+### 9.5 `noprogress` on commands that open a progress window
 
-Prepend `noprogress` to analysis commands (`To Pitch`, `To Harmonicity`, `To TextGrid (silences)`) to suppress progress bars. This prevents UI lag during batch processing and avoids some Cocoa event dispatch issues on macOS.
+In every script, prepend `noprogress` to the commands that open a progress window (`To Pitch`, `To Harmonicity`; the RULES_CODE house rule has the list) to suppress progress bars. `To TextGrid (silences)` opens none and takes no prefix. This prevents UI lag, most of all during batch processing, and avoids some Cocoa event dispatch issues on macOS.
 
 ---
 

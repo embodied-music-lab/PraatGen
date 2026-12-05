@@ -1,6 +1,6 @@
 # EML Stats & Graphs — Procedure Registry
 
-Generated: 28 November 2026 | Source: plugin_EML_StatsGraphs (stats, graphs, scripts) + vibrato and egg libraries | Built by `tools/build_procedure_registry.py`
+Generated: 5 December 2026 | Source: plugin_EML_StatsGraphs (stats, graphs, scripts) + vibrato and egg libraries | Built by `tools/build_procedure_registry.py`
 
 # Part of EML PraatGen GPL-3.0-or-later — Ian Howell, Embodied Music Lab
 
@@ -31,6 +31,10 @@ Generated: 28 November 2026 | Source: plugin_EML_StatsGraphs (stats, graphs, scr
 > the procedure body, before consuming a return value.** Never infer the return
 > variable from this table or from a snippet elsewhere in the PKB — Retrieval Protocol step 11 (`RULES_RETRIEVAL.md`)
 > applies: the source file governs.
+
+> **The `Scope` column is the Stats & Graphs plugin's own.** `internal` marks a
+> name that starts `eml_`, which sits outside that plugin's scripting
+> interface. PraatGen copies a procedure of either scope.
 
 > **Version discipline.** Each `**File:**` version below is the PLUGIN's version,
 > copied verbatim into the PKB file header. PKB version == plugin version, always.
@@ -69,7 +73,7 @@ Generated: 28 November 2026 | Source: plugin_EML_StatsGraphs (stats, graphs, scr
 | `@emlGaussianLogLik` | Gaussian/OLS log-likelihood, AIC and BIC for a least-squares fit — the closed-form numbers R reports for lm() and aov() via logLik()/AIC()/BIC() | .rss, .nobs, .k | public |
 
 ## Stats: Utilities
-**File:** `stats/eml-core-utilities.praat` (v1.0) — 27 procedures (22 public, 5 internal)
+**File:** `stats/eml-core-utilities.praat` (v1.0) — 36 procedures (31 public, 5 internal)
 
 | Procedure | Purpose | Parameters | Scope |
 |-----------|---------|------------|-------|
@@ -100,6 +104,15 @@ Generated: 28 November 2026 | Source: plugin_EML_StatsGraphs (stats, graphs, scr
 | `@emlScopeCloseKeepVec` | Close a scope keeping the objects whose ids are in the vector .keep# (any count). | .mark, .keep# | public |
 | `@emlKeepOnly` | Backstop GC: keep ONLY the space-separated ids in .keep$, remove all else. | .keep$ | public |
 | `@emlCommaListToVector` | The one comma-string to string-vector bridge for every door that collects its list as free text instead of a native vector -- the repeated-measures and ... | .s$ | public |
+| `@emlProposeName` | Proposes an output file name: scriptID_identifier_YYYY-MM-DD.extension | .scriptID$, .inputPath$, .extension$ | public |
+| `@emlInfoRule` | Prints a rule line across the Info window (APPENDIX_F S8D) | (none) | public |
+| `@emlInfoSection` | Prints a blank line and a titled section line (APPENDIX_F S8D) | .title$ | public |
+| `@emlInfoLine` | Prints a label-value line: two-space indent, label padded to 22 characters (APPENDIX_F S8D) | .label$, .value$ | public |
+| `@emlInfoBar` | Builds a progress bar of .width characters (APPENDIX_F S7A, S8D) | .done, .total, .width | public |
+| `@emlSetSpeakerDefaults` | Sets the formant ceiling from the speaker category (APPENDIX_F S2B) | .category | public |
+| `@emlIsVowelPhoneme` | Tests whether an IPA phoneme label, as eSpeak writes it, is a vowel (BEST_PRACTICES_AUTO_TEXTGRID_ANNOTATION 5.5) | .phon$ | public |
+| `@emlDrawDemoButton` | Draws a labeled button in the Demo window (BEST_PRACTICES_DEMO_WINDOW section 9) | .x1, .x2, .y1, .y2, .bgCol$, .borderCol$, .textCol$, .label$ | public |
+| `@emlDrawWaveformInDemo` | Draws part of a Sound in a region of the Demo window (BEST_PRACTICES_DEMO_WINDOW section 4) | .soundId, .x1, .y1, .x2, .y2, .tStart, .tEnd, .colour$ | public |
 
 ## Stats: Extraction
 **File:** `stats/eml-extract.praat` (v2.0) — 59 procedures (38 public, 21 internal)
@@ -120,7 +133,7 @@ Generated: 28 November 2026 | Source: plugin_EML_StatsGraphs (stats, graphs, scr
 | `@eml_classifyCell` | (internal helper) Decide what ONE cell actually is | .raw$ | internal |
 | `@eml_openColumn` | @eml_strictOneCell (internal helper) Strictness verdict for a single literal, via the same sentinel probe @eml_strictNumericColumn uses on a whole column | .tableId, .columnName$ | internal |
 | `@eml_readCell` | (internal helper) The single numeric read | .tableId, .row, .columnName$, .clean | internal |
-| `@eml_strictOneCell` | (see source header) | .literal$ | internal |
+| `@eml_strictOneCell` | Strictness verdict for one literal value, by the same probe as @eml_strictNumericColumn; leaves nothing selected | .literal$ | internal |
 | `@eml_auditNote` | (internal helper) Render the user-facing remedy sentences for one set of cell-classification tallies -- the same tallies @eml_classifyCell's kinds 1..5 ... | .nLocale, .firstLocaleRow, .firstLocaleValue$, .nCoerced, .firstCoercedRow, .firstCoercedValue$, .nLeadingDot, .firstLeadingDotRow, .firstLeadingDotValue$, .nUnreadable, .firstUnreadableRow, .firstUnreadableValue$, .nEmpty, .firstEmptyRow | internal |
 | `@eml_level2Refusal` | (internal helper) THE refusal wording for a LEVEL 2 cell, ONE HOME so every door that refuses says it identically (9 Sep 2026, CORRECTION_LEVEL2_IS_A_REFUSAL) | .role$, .columnName$, .row, .value$ | internal |
 | `@eml_emptyCellDisclosure` | (internal helper) THE empty-cell disclosure wording, ONE HOME so every door that drops rows or subjects for empty numeric cells says it identically | .unitMode, .columnName$, .subjectId$, .nRows, .rows#, .values$# | internal |
@@ -129,8 +142,8 @@ Generated: 28 November 2026 | Source: plugin_EML_StatsGraphs (stats, graphs, scr
 | `@emlAuditColumn` | Classify EVERY cell of a column and report the conditions separately, with the first offending row and its literal contents for each | .tableId, .columnName$ | public |
 | `@emlValidateNumericColumn` | Validate column exists and contains numeric data | .tableId, .columnName$ | public |
 | `@emlTableColumnNames` | Get all column names from a Table | .tableId | public |
-| `@emlColumnIndex` | (see source header) | .name$ | public |
-| `@emlKeepChoice` | (see source header) | .name$, .fallback | public |
+| `@emlColumnIndex` | Position of a column name in the most recent @emlTableColumnNames result, or 0 when it is absent | .name$ | public |
+| `@emlKeepChoice` | The index to reseed an option menu with: the user's earlier choice when it still resolves, otherwise the fallback | .name$, .fallback | public |
 | `@emlCountGroups` | Discover distinct groups in a column | .tableId, .groupCol$ | public |
 | `@eml_groupSubset` | (internal helper) Extract the rows belonging to one group, matching the group label on its normalised form (see @eml_normalizeLabel) so that "Male", "male" and ... | .tableId, .groupCol$, .groupLabel$ | internal |
 | `@eml_getGroupData` | Extract one group's numeric data from a Table | .tableId, .dataCol$, .groupCol$, .groupLabel$ | internal |
@@ -155,7 +168,7 @@ Generated: 28 November 2026 | Source: plugin_EML_StatsGraphs (stats, graphs, scr
 | `@emlAnalysisFingerprint` | THE LIST DOOR, for an analysis whose declaration is one string the caller wrote — three columns for a two-way design, a covariate beside a factor, a subject ... | .tableId, .columnList$ | public |
 | `@emlFingerprintsAgree` | The one place two fingerprints are compared | .a$, .b$ | public |
 | `@emlStoreKeyTake` | THE RUN'S READING STAMP: the section (a) data key and the group sort order in force, taken together, at the top of the pass that reads the data | .tableId, .dataCol$, .groupCol$ | public |
-| `@emlPublishAbsentMatrix` | (see source header) | .k | public |
+| `@emlPublishAbsentMatrix` | A k by k matrix with every cell undefined, for a quantity this run did not compute | .k | public |
 | `@emlPublishAnalysisResult` | THE WRITE SITE THE ONE PLACE ANY emlStore NAME IS ASSIGNED. Every publisher calls this and nothing else writes the store, so there is one thing to read and one ... | .producer$, .door$, .kind$, .error$, .key$, .keyError$, .tableId, .tableName$, .dataCol$, .groupCol$, .testType$, .correction$, .alpha, .sort$, .nGroups, .omnibusLabel$, .omnibusStat, .df1, .df2, .omnibusP, .effectLabel$, .effect, .n, .secondLabel$, .secondStat, .secondDf1, .secondP, .secondEffectLabel$, .secondEffect, .postHoc$, .hasMatrix, .statLabel$, .pairEffectLabel$, .pMatrix##, .diffMatrix##, .statMatrix##, .effectMatrix## | public |
 | `@emlStoreIdentityAgrees` | THE IDENTITY COMPARISON (punch list item 1.4) | .dataCol$, .groupCol$, .testType$, .correction$, .alpha, .sort$ | public |
 | `@emlReadLtasBins` | , .frequencies#, .levels# THE ONE PLACE AN LTAS IS READ BIN BY BIN. `Get number of bins` / `Get frequency from bin number` / `Get value in bin` is the same ... | .ltasId | public |
@@ -175,14 +188,14 @@ Generated: 28 November 2026 | Source: plugin_EML_StatsGraphs (stats, graphs, scr
 | `@emlEmitMode` | Switch the emit helper between its two modes | .print | public |
 | `@emlEmit` | THE ONE DUAL-MODE EMIT HELPER. Every FACTUAL and DISCLOSURE line of the two store-wired doors' reports comes through here and nowhere else | .line$, .explain$ | public |
 | `@emlExplainLine` | THE EXPLAIN HELPER, AND IT NEVER BUFFERS. Every whole line of explanation prose — the "Why:" headers in the three shared comparison reporters, ... | .text$, .wrap | public |
-| `@emlPadRight` | UTILITY PROCEDURES | .text$, .targetLength | public |
+| `@emlPadRight` | Pad text with trailing spaces to a target length; longer text comes back unchanged | .text$, .targetLength | public |
 | `@emlUnderscoreToSpace` | Convert all underscores to spaces | .text$ | public |
-| `@emlClearInfo` | REPORT STRUCTURE PROCEDURES (write to Info window) | (none) | public |
+| `@emlClearInfo` | Clear the Info window | (none) | public |
 | `@emlReportContext` | Declare provenance for the NEXT @emlReportHeader | .analysis$, .adjustment$ | public |
 | `@emlReportHeader` | Print report header with double-line borders, timestamp, and — when the caller declared them via @emlReportContext — the originating analysis and the ... | .title$ | public |
 | `@emlReportFooter` | Print the estimator conventions, then the closing double-line border | (none) | public |
 | `@emlReportSection` | Print section divider with title | .title$ | public |
-| `@eml_fixed` | PRAAT'S fixed$ IS NOT A FIXED-PRECISION FORMATTER, and every rounded number this plugin prints went through it | .value, .decimals | internal |
+| `@eml_fixed` | Format a number with exactly the asked count of decimals; corrects fixed$ (), which adds decimals to a value near zero and prints zero as a bare 0 | .value, .decimals | internal |
 | `@eml_sig3` | THREE SIGNIFICANT FIGURES, IN SCIENTIFIC NOTATION, FOR A NUMBER THAT MAY BE 1e-300. This exists for exactly one caller -- @emlFormatP's .exact$ tail -- and ... | .value | internal |
 | `@emlReportLine` | Print labeled numeric value with 2-space indent Label padded to 20 characters When emlShowExplanations = 1 and emlWizardExplain$ is set, appends a third ... | .label$, .value, .decimals | public |
 | `@emlReportLineString` | Print labeled string value with 2-space indent Label padded to 20 characters | .label$, .value$ | public |
@@ -198,35 +211,35 @@ Generated: 28 November 2026 | Source: plugin_EML_StatsGraphs (stats, graphs, scr
 | `@emlCILevelLabel` | The confidence level a two-sided interval carries, as the percentage a label prints, derived from the tail probability the interval was built at | .alpha | public |
 | `@emlFormatTestResult` | Format complete test result line | .testName$, .statSymbol$, .statValue, .df1, .df2, .pValue, .effectName$, .effectValue, .ciLower, .ciUpper | public |
 | `@emlFormatEffectLabel` | Return plain-language effect size interpretation | .effectValue, .effectType$ | public |
-| `@emlReportDescriptiveHeader` | DESCRIPTIVE TABLE PROCEDURES | (none) | public |
+| `@emlReportDescriptiveHeader` | Print the column header row of the descriptive statistics table: Group, N, Mean, SD, Median | (none) | public |
 | `@emlReportDescriptiveRow` | Print one data row for descriptive statistics table Same column widths as header, 2 decimal places for values | .label$, .n, .mean, .sd, .median | public |
-| `@emlReportAPA` | APA FORMATTING | .testType$, .statValue, .df1, .df2, .pValue, .effectName$, .effectValue, .ciLower, .ciUpper | public |
-| `@emlAsciiFold` | (see source header) | .s$ | public |
+| `@emlReportAPA` | Format one APA 7th edition result string from a test statistic, its degrees of freedom, the p-value and an effect size | .testType$, .statValue, .df1, .df2, .pValue, .effectName$, .effectValue, .ciLower, .ciUpper | public |
+| `@emlAsciiFold` | Fold one string to plain ASCII on its way to a file: named substitutions, accents removed, anything else becomes ? | .s$ | public |
 | `@emlReportToFile` | Write content to file with overwrite protection | .filePath$, .content$ | public |
 | `@emlSaveInfoToFile` | Save current Info window contents to file | .filePath$ | public |
-| `@emlCSVInit` | (see source header) | (none) | public |
+| `@emlCSVInit` | Reset the long-format results collector (table, analysis, term, term_type, field, value) before an analysis | (none) | public |
 | `@emlCSVInitRows` | THE ROW HALF OF @emlCSVInit, AND NOTHING ELSE. Empties the collector and leaves emlResult_declared exactly as it was | (none) | public |
 | `@emlCSVMark` | REMEMBER HOW MANY ROWS THERE WERE, AND GO BACK TO IT. For a caller that may run a reporting pass it then throws away | (none) | public |
-| `@emlCSVRewind` | (see source header) | (none) | public |
+| `@emlCSVRewind` | Go back to the row count @emlCSVMark recorded, discarding the rows added since | (none) | public |
 | `@emlCSVTermType` | Set the kind of thing the following rows' `term` names | .kind$ | public |
 | `@emlCSVSetTable` | Called once per analysis, before any @emlCSVAdd | .table$ | public |
-| `@eml_csvQuote` | RFC 4180 quoting, so a column label containing a comma or a quote cannot silently split a row into two fields | .s$ | internal |
+| `@eml_csvQuote` | Quote one CSV cell: a text cell in double quotes with inner quotes doubled, the text unchanged; a cell that is a number stays bare (Rule 27) | .s$ | internal |
 | `@emlCSVAdd` | One numeric result | .analysis$, .term$, .field$, .value | public |
 | `@emlCSVAddStr` | One string-valued result (a method name, a direction, an effect label) | .analysis$, .term$, .field$, .value$ | public |
-| `@eml_csvAppend` | (see source header) | .analysis$, .term$, .field$, .value$ | internal |
+| `@eml_csvAppend` | Provenance: PraatGen-only edit, 4 December 2026. Each cell is folded to ASCII here and then quoted | .analysis$, .term$, .field$, .value$ | internal |
 | `@emlCSVAddDescriptives` | The group-descriptives block every reporter wants, written as named fields so an absent one is absent rather than zero | .analysis$, .term$, .n, .mean, .sd, .median | public |
 | `@emlExportStatsCSV` | Write accumulated CSV rows with overwrite protection | .filePath$ | public |
 | `@emlHaveExportableResult` | is there anything for the export step to write? | (none) | public |
-| `@emlExportResultFiles` | (see source header) | .folder$, .base$ | public |
-| `@emlWrapperCommonFields` | (see source header) | (none) | public |
+| `@emlExportResultFiles` | Write the result files of the analysis just run: tidy, glance and augment when it declared results, otherwise the one long-format file | .folder$, .base$ | public |
+| `@emlWrapperCommonFields` | The two dialog fields every statistics wrapper shares, added inside a beginPause: Clear Info window, Annotate results with explanations | (none) | public |
 | `@emlHandleCommonFields` | Post-endPause handler for shared fields | (none) | public |
 | `@eml_auditLabelColumn` | CLASSIFY THE LABEL COLUMN A COERCION MANUFACTURES. It does not assume the column holds anything, and it does not invent anything to put in it | .tableId, .columnName$ | internal |
 | `@eml_defaultRowLabels` | ONE CONVENTION FOR THE MANUFACTURED ROW-LABEL COLUMN, AND THIS IS IT: r1..rn | .tableId, .columnName$ | internal |
 | `@eml_nameUnlabelledColumns` | A MATRIX HAS NO COLUMN NAMES EITHER, and `To Table: "row"` writes the literal "?" as the header of every one of them | .tableId, .insertedCols | internal |
 | `@eml_auditTorRowLabels` | @eml_auditTorColumnLabels: .torId     (private) THE SAME CLASSIFICATION AS @eml_auditLabelColumn / @eml_nameUnlabelledColumns, READ FROM THE SOURCE OBJECT ... | .torId | internal |
-| `@eml_auditTorColumnLabels` | (see source header) | .torId | internal |
+| `@eml_auditTorColumnLabels` | Classify the column labels of a TableOfReal or Matrix, read from the source object | .torId | internal |
 | `@eml_dropStaleConverted` | ONE SOURCE OBJECT, ONE CONVERTED TABLE, however many times a door is pressed | .name$ | internal |
-| `@emlWrapperInit` | (see source header) | .minCols | public |
+| `@emlWrapperInit` | Start a statistics wrapper from the selection: one Table, or one TableOfReal or Matrix converted to a Table, with at least .minCols columns | .minCols | public |
 | `@eml_saveSafeBaseName` | THE PANEL OWNS THE NAMING CONTRACT, so it owns the characters too | .raw$ | internal |
 | `@eml_saveFolderWritable` | CAN THIS FOLDER BE WRITTEN TO? Asked before the flush, not discovered during it | .folder$, .stamp$ | internal |
 | `@eml_saveReceiptLines` | EVERY LINE THE "Saved" RECEIPT WILL DRAW, worked out before any of it is drawn | .fileList$, .note$ | internal |
@@ -254,10 +267,10 @@ Generated: 28 November 2026 | Source: plugin_EML_StatsGraphs (stats, graphs, scr
 | `@emlWizardExplainDfPaired` | df for paired t-test | .df, .nPairs | public |
 | `@emlWizardExplainDfCorrelation` | df for correlation | .df, .n | public |
 | `@emlWizardExplainNormW` | Shapiro-Wilk W interpretation | .w | public |
-| `@emlWizardExplainSkewness` | (see source header) | .skew | public |
+| `@emlWizardExplainSkewness` | Plain-language reading of a skewness value | .skew | public |
 | `@emlWizardExplainKurtosis` | @emlKurtosis already returns EXCESS kurtosis (normal = 0, verified vs scipy bias=False) | .kurt | public |
-| `@emlWrapText` | (see source header) | .s$, .width | public |
-| `@emlReportNote` | (see source header) | .s$ | public |
+| `@emlWrapText` | Word-wrap a string to a width, keeping a label = value unit whole; returns .nLines and .line$ [] | .s$, .width | public |
+| `@emlReportNote` | Wrap a note to the report's body width and print it indented | .s$ | public |
 | `@emlErrorDialog` | is prose on the public contract (§1b) -- one or more sentences, never a delimited list | .msg$, .remedy$, .mode$ | public |
 | `@emlReportDescriptiveAnalysis` | Lives here, in the output module, and not in eml-analysis.praat, because scripts/eml-describe-table.praat calls it and includes only eml-lib-stats.praat, which ... | .tableName$, .dataCol$, .nValid, .nUndefined, .parseNote$, .alpha, .trim | public |
 
@@ -273,7 +286,7 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@eml_srqOuterPanel16` | One 16-point Gauss-Legendre evaluation of the outer (chi-scale) integrand density(s) * P(max of nranges ranges of k > q*s), over s in [.sLo, .sHi]. Factored ... | .sLo, .sHi, .q, .k, .df, .nranges, .logConst | internal |
 | `@eml_srqPanelOneGeometric` | .geoW0, .geoRatio, .geoMaxSegs Fixed (non-adaptive) geometric refinement of the FIRST outer panel, [0, .sHi], built on @eml_srqOuterPanel16. Sub-panel widths ... | .sHi, .q, .k, .df, .nranges, .logConst, .geoW0, .geoRatio, .geoMaxSegs | internal |
 | `@emlSrqFwdCacheInit` | Session-level direct-mapped cache for @emlStudentizedRangeQ's forward probability, keyed on the exact (q, k, df, nranges) | (none) | public |
-| `@emlStudentizedRangeQ` | (see source header) | .q, .k, .df, .nranges | public |
+| `@emlStudentizedRangeQ` | Upper-tail probability of the studentized range, P(Q > q), for k means and df error degrees of freedom | .q, .k, .df, .nranges | public |
 | `@emlInvStudentizedRangeQ` | Inverse of @emlStudentizedRangeQ: the q such that P(Q > q) = .p (upper tail), e.g. the Tukey HSD critical value at .p = alpha | .p, .k, .df, .nranges | public |
 
 ## Stats: Two-Way ANOVA Kernel
@@ -314,7 +327,7 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlCohenD` | Cohen's d and Hedges' g for independent samples | .v1#, .v2# | public |
 | `@emlTTestInterval` | Confidence interval for a t-test mean difference, at whatever degrees of freedom the CALLING VARIANT already computed | .meanDiff, .t, .df, .level | public |
 | `@eml_pearsonCore` | (internal) Shared computation kernel for Pearson r and for Spearman rho (which is Pearson r on ranks) | .x#, .y#, .tails | internal |
-| `@emlPearsonCorrelation` | (see source header) | .x#, .y#, .tails | public |
+| `@emlPearsonCorrelation` | Pearson correlation of two vectors: .r, .t, .df, .p | .x#, .y#, .tails | public |
 | `@emlPearsonFisherInterval` | Fisher r-to-z confidence interval for r z = atanh(r), se = 1/sqrt(n-3), interval = tanh(z +/- zCrit*se), zCrit from the normal quantile (the transform is ... | .r, .n, .alpha | public |
 | `@emlSpearmanCorrelation` | Spearman rank-order correlation coefficient | .x#, .y#, .tails | public |
 | `@eml_prho` | INTERNAL HELPER: @eml_prho — R's prho() (AS 89), ported A statement-for-statement port of R 4.3.3's C routine `prho`, src/library/stats/src/prho.c, itself AS ... | .n, .is, .lowerTail | internal |
@@ -382,12 +395,12 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@eml_colIndex` | Index of a column in the named collector, registering it on first use | .which$, .name$ | internal |
 | `@emlTidyRow` | Start a new term row | .term$ | public |
 | `@emlTidyNum` | Undefined writes nothing, so the cell stays empty and R reads NA | .col$, .value | public |
-| `@emlTidyStr` | (see source header) | .col$, .value$ | public |
+| `@emlTidyStr` | One text cell in the current tidy row | .col$, .value$ | public |
 | `@emlGlanceNum` | GLANCE — one row per model | .col$, .value | public |
-| `@emlGlanceStr` | (see source header) | .col$, .value$ | public |
+| `@emlGlanceStr` | One text cell in the glance row | .col$, .value$ | public |
 | `@emlAugmentFrom` | Carry the input table through verbatim: same columns, same order, same values, one augment row per table row | .tableId | public |
-| `@emlAugmentNum` | (see source header) | .col$, .row, .value | public |
-| `@eml_rwQuote` | (see source header) | .s$ | internal |
+| `@emlAugmentNum` | One numeric cell in an augment row | .col$, .row, .value | public |
+| `@eml_rwQuote` | RFC 4180 quoting for a result-writer cell: quoted only when it holds a comma, a quote or a newline | .s$ | internal |
 | `@eml_orderedCols` | Emit order = vocabulary order, filtered to the columns actually used | .vocab$, .which$ | internal |
 | `@emlResultClearAll` | Clears all three collectors: tidy, glance, augment | (none) | public |
 | `@emlTidyClear` | Empties the tidy collector without touching glance or augment | (none) | public |
@@ -395,31 +408,31 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@eml_writeTidyFile` | THE FLUSH, AND THE CONTRACT THE PATH ARRIVES UNDER. The `writeFile:` below is where two session-killing failures would land, and neither is guarded here | .path$ | internal |
 | `@eml_ensureExtraSlots` | @emlResultStageExtra: .suffix$ Freeze the current tidy collector as an additional frame to be written alongside tidy/glance/augment, under ... | (none) | internal |
 | `@emlResultClearExtras` | Drop any staged extra frames | (none) | public |
-| `@emlResultStageExtra` | (see source header) | .suffix$ | public |
+| `@emlResultStageExtra` | Freeze the current tidy collector as an extra frame, written beside the others under .suffix$ | .suffix$ | public |
 | `@emlResultWriteTidy` | Writes ONLY the tidy collector, as <base>_tidy.csv | .folder$, .base$ | public |
-| `@emlResultWrite` | (see source header) | .folder$, .base$ | public |
+| `@emlResultWrite` | Write the tidy, glance and augment collectors that have content, as <base>_tidy.csv and so on | .folder$, .base$ | public |
 
 ## Stats: Script Recorder
 **File:** `stats/eml-record.praat` (v1.0) — 60 procedures
 
 | Procedure | Purpose | Parameters | Scope |
 |-----------|---------|------------|-------|
-| `@emlRecordInit` | (see source header) | (none) | public |
+| `@emlRecordInit` | Establish the script recorder's globals; safe to call at any time | (none) | public |
 | `@emlRecordMetaGet` | , .found @emlRecordMetaSet: .key$, .value$ | .key$ | public |
-| `@emlRecordMetaSet` | (see source header) | .key$, .value$ | public |
+| `@emlRecordMetaSet` | Set one key in the recording session's key and value store | .key$, .value$ | public |
 | `@emlRecordSweepOrphans` | >  .removed @emlRecordOrphanCheck    ->  .orphan | (none) | public |
-| `@emlRecordOrphanCheck` | (see source header) | (none) | public |
+| `@emlRecordOrphanCheck` | Report whether the recording buffer has been removed from the Objects window | (none) | public |
 | `@emlPluginFolder` | The install folder's NAME, and the four canonical places Praat keeps it | (none) | public |
 | `@emlPluginRoot` | Where this plugin is installed, written the way an `include` line in a file meant for somebody else has to be written | (none) | public |
-| `@emlRecordBegin` | (see source header) | .tempFolder$ | public |
+| `@emlRecordBegin` | Start a recording session | .tempFolder$ | public |
 | `@emlRecordDiscard` | Throw the buffer away without emitting | (none) | public |
 | `@emlRecordHeader` | The provenance the emitted file opens with | .inputName$, .nRows, .nCols, .stamp$ | public |
 | `@emlRecordSource` | Record WHICH object the session worked on, as provenance | .tableId | public |
 | `@emlRecordAnalysisStep` | .api$, .error$ | .tableId, .label$, .detail$, .caveat$, .code$, .api$, .result$, .error$ | public |
-| `@emlRecordDrawStep` | (see source header) | .objectId, .label$, .detail$, .caveat$, .code$, .api$, .result$ | public |
+| `@emlRecordDrawStep` | Record one draw call as a step | .objectId, .label$, .detail$, .caveat$, .code$, .api$, .result$ | public |
 | `@emlRecordConvert` | The auto-conversion the graphs form performs, recorded as its own step | .sourceId, .targetId, .code$, .why$ | public |
 | `@emlRecordCleanData` | scripts/eml-check-data.praat's table-mode repair, recorded as its own step -- the door is @emlRunCleanData (stats/eml-extract.praat), settled by the 8 Sep 2026 ... | .sourceId, .targetId, .mode$ | public |
-| `@emlRecordCreateStep` | (see source header) | .objectId, .label$, .detail$, .caveat$, .code$, .api$ | public |
+| `@emlRecordCreateStep` | Record a Table coming into existence as a step | .objectId, .label$, .detail$, .caveat$, .code$, .api$ | public |
 | `@emlRecordFilePath` | THE FILE AN OBJECT WAS READ FROM, ASKED OF PRAAT RATHER THAN OF THE PLUGIN | .objectId | public |
 | `@emlRecordOriginKnown` | HAS THIS SESSION ALREADY SAID WHERE THIS OBJECT CAME FROM? | .name$ | public |
 | `@emlRecordPrecondition` | WHICH OBJECTS THIS SCRIPT CANNOT REBUILD, AND THE HEADER THAT SAYS SO | (none) | public |
@@ -427,16 +440,16 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlRecordOrigin` | >  .text$ What the emitted script should call the route the recording came from | (none) | public |
 | `@emlRecordStampDate` | >  .text$ The recording's date without its clock time | (none) | public |
 | `@emlRecordReadStep` | THE FILE THE SESSION OPENED, RECORDED WHERE IT BECOMES KNOWABLE | .objectId, .path$ | public |
-| `@emlRecordCaptureEnv` | (see source header) | (none) | public |
-| `@emlRecordCapturePage` | (see source header) | (none) | public |
-| `@emlRecordCaptureSeriesPens` | (see source header) | (none) | public |
-| `@emlRecordCaptureStats` | (see source header) | (none) | public |
-| `@emlRecordCaptureAnnotations` | (see source header) | .kind$ | public |
+| `@emlRecordCaptureEnv` | Capture the settings a draw reads from globals, for the recorded step | (none) | public |
+| `@emlRecordCapturePage` | Capture which page the figure went on, and where on it | (none) | public |
+| `@emlRecordCaptureSeriesPens` | Capture the line styles and the second-axis request in force | (none) | public |
+| `@emlRecordCaptureStats` | Capture the statistics settings that no call carries | (none) | public |
+| `@emlRecordCaptureAnnotations` | Capture the bracket and annotation state for the recorded step | .kind$ | public |
 | `@emlRecordNewRun` | THE NEXT STEP RECORDED BEGINS A NEW RUN | (none) | public |
 | `@emlRecordClaimRun` | Take the next run number, for the step that is about to be recorded | (none) | public |
-| `@emlRecordStep` | (see source header) | .kind$, .intent$, .caveat$, .code$, .api$ | public |
+| `@emlRecordStep` | Add one step to the recording buffer | .kind$, .intent$, .caveat$, .code$, .api$ | public |
 | `@emlRecordMark` | REMEMBER HOW MANY STEPS THERE WERE, AND GO BACK TO IT. For a caller that performs an operation it then throws away | (none) | public |
-| `@emlRecordRewind` | (see source header) | (none) | public |
+| `@emlRecordRewind` | Go back to the step count @emlRecordMark recorded | (none) | public |
 | `@emlRecordResult` | Stream A. Attach an outcome to the step most recently recorded | .text$ | public |
 | `@emlRecordHasColumn` | Does the recording buffer carry this column? | .name$ | public |
 | `@emlRecordAxisRequest` | WHAT THE USER ASKED FOR, WHICH IS NOT ALWAYS WHAT THE DRAW WAS GIVEN | .fbMin, .fbMax | public |
@@ -459,11 +472,11 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlRecordTableManifest` | The block at the top of an emitted script that names every object the session ran on, once each, with the steps that used it | (none) | public |
 | `@emlRecordRender` | Walk the buffer in order and build the whole file as one string | (none) | public |
 | `@emlRecordFlush` | Render and write | .outPath$ | public |
-| `@emlRecordMakeFolder` | (see source header) | .path$ | public |
-| `@emlRecordStripStamp` | (see source header) | .name$ | public |
-| `@emlRecordReplaySave` | (see source header) | .offerFigure, .stem$, .folder$, .formats$ | public |
-| `@emlRecordReplayRead` | (see source header) | .path$ | public |
-| `@emlRecordReplayName` | (see source header) | .name$ | public |
+| `@emlRecordMakeFolder` | Create a folder and every missing level above it | .path$ | public |
+| `@emlRecordStripStamp` | Remove one trailing _YYYYMMDD_HHMMSS stamp from a name | .name$ | public |
+| `@emlRecordReplaySave` | Save a replayed recording's outputs with no dialog | .offerFigure, .stem$, .folder$, .formats$ | public |
+| `@emlRecordReplayRead` | Read the file a recording was made from, with no dialog | .path$ | public |
+| `@emlRecordReplayName` | Rename the object just read to the name the recording used | .name$ | public |
 
 ## Stats: Shared Reporters
 **File:** `stats/eml-report.praat` (v1.0) — 15 procedures
@@ -471,19 +484,19 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | Procedure | Purpose | Parameters | Scope |
 |-----------|---------|------------|-------|
 | `@emlCIAlphaInForce` | The alpha every confidence interval in this module is built at | (none) | public |
-| `@emlReportTwoGroupComparison` | (see source header) | .tableName$, .dataCol$, .groupCol$, .group1$, .group2$, .n1, .mean1, .sd1, .median1, .n2, .mean2, .sd2, .median2, .testType$ | public |
-| `@emlReportAnovaComparison` | (see source header) | .tableName$, .dataCol$, .groupCol$, .tableId, .nGroups, .doTukey | public |
-| `@emlReportKWComparison` | (see source header) | .tableName$, .dataCol$, .groupCol$, .tableId, .nGroups, .doDunn | public |
-| `@emlReportCorrelationAnalysis` | (see source header) | .tableName$, .colX$, .colY$, .n, .testType$ | public |
+| `@emlReportTwoGroupComparison` | Print the full two-group comparison report | .tableName$, .dataCol$, .groupCol$, .group1$, .group2$, .n1, .mean1, .sd1, .median1, .n2, .mean2, .sd2, .median2, .testType$ | public |
+| `@emlReportAnovaComparison` | Print the one-way ANOVA report, with Tukey pairs when asked | .tableName$, .dataCol$, .groupCol$, .tableId, .nGroups, .doTukey | public |
+| `@emlReportKWComparison` | Print the Kruskal-Wallis report, with Dunn pairs when asked | .tableName$, .dataCol$, .groupCol$, .tableId, .nGroups, .doDunn | public |
+| `@emlReportCorrelationAnalysis` | Print the correlation report | .tableName$, .colX$, .colY$, .n, .testType$ | public |
 | `@emlReportRegressionTheilSen` | Printed FIRST, ahead of @emlReportRegressionAnalysis's own OLS report, when the door's .estimator$ is "theil-sen" (order section 4.3: "the report leads with ... | .predCol$, .depCol$ | public |
 | `@emlReportRegressionAnalysis` | Formatted Info window report for simple linear regression | .tableName$, .depCol$, .predCol$, .nValid, .nUndefined | public |
 | `@emlReportNormalityAnalysis` | Formatted Info window report for normality assessment | .tableName$, .dataCol$, .nValid, .nUndefined | public |
-| `@emlReportPairedComparison` | (see source header) | .tableName$, .col1$, .col2$, .n, .mean1, .sd1, .median1, .mean2, .sd2, .median2, .testType$ | public |
+| `@emlReportPairedComparison` | Print the paired comparison report | .tableName$, .col1$, .col2$, .n, .mean1, .sd1, .median1, .mean2, .sd2, .median2, .testType$ | public |
 | `@emlReportTwoWayOmega` | (private to the two-way report) One omega-squared row | .label$, .value | public |
-| `@emlReportTwoWayAnova` | (see source header) | .tableName$, .dataCol$, .factor1$, .factor2$ | public |
+| `@emlReportTwoWayAnova` | Print the two-way ANOVA report | .tableName$, .dataCol$, .factor1$, .factor2$ | public |
 | `@emlReportTwoWayEMM` | / @emlReportTwoWayPostHoc The three sections API completion wave section 4.1 adds to the two-way report, printed in this order right after ... | .factor1$, .factor2$ | public |
-| `@emlReportTwoWaySimpleEffects` | (see source header) | .factor1$, .factor2$ | public |
-| `@emlReportTwoWayPostHoc` | (see source header) | .factorLabel$, .factorSelect | public |
+| `@emlReportTwoWaySimpleEffects` | Print the simple-effects section of the two-way report | .factor1$, .factor2$ | public |
+| `@emlReportTwoWayPostHoc` | Print the post hoc section of the two-way report for one factor | .factorLabel$, .factorSelect | public |
 | `@emlReportAnovaHeteroscedastic` | The DOOR's own Brown-Forsythe / Welch / Games-Howell block (API completion wave, order section 4.2) -- reads emlRunAnovaAnalysis.bf*/.welch*/.gh*, computed at ... | .groupCol$ | public |
 
 ## Stats: Analysis Dispatchers
@@ -491,10 +504,10 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 
 | Procedure | Purpose | Parameters | Scope |
 |-----------|---------|------------|-------|
-| `@emlRunTwoGroupAnalysis` | TWO-GROUP COMPARISON | .tableId, .dataCol$, .groupCol$, .testType$, .equalVar | public |
-| `@emlRunAnovaAnalysis` | ONE-WAY ANOVA | .tableId, .dataCol$, .groupCol$, .doTukey | public |
+| `@emlRunTwoGroupAnalysis` | Two-group comparison from a Table in one call: t-test, Mann-Whitney U or both, with effect sizes and the full report | .tableId, .dataCol$, .groupCol$, .testType$, .equalVar | public |
+| `@emlRunAnovaAnalysis` | One-way ANOVA from a Table in one call, with optional Tukey HSD, the equal-spread check and the full report | .tableId, .dataCol$, .groupCol$, .doTukey | public |
 | `@emlRecordAnova` | The recording half of @emlRunAnovaAnalysis, kept as its own procedure so the orchestrator gains one line rather than thirty, and so the mapping from analysis ... | .tableId, .dataCol$, .groupCol$, .doTukey, .error$ | public |
-| `@emlRunKruskalWallisAnalysis` | KRUSKAL-WALLIS | .tableId, .dataCol$, .groupCol$, .doDunn, .adjMethod$ | public |
+| `@emlRunKruskalWallisAnalysis` | Kruskal-Wallis test from a Table in one call, with optional Dunn's test and the full report | .tableId, .dataCol$, .groupCol$, .doDunn, .adjMethod$ | public |
 | `@emlRunPairwiseAnalysis` | PAIRWISE COMPARISONS | .tableId, .dataCol$, .groupCol$, .test$, .adjMethod$ | public |
 | `@emlAdjustMethodDisplay` | display casing for a p-adjustment key The key travels through the plugin lowercase ("bonferroni", "holm", "bh") because that is what @emlPairwiseT, @emlHolm ... | .key$ | public |
 | `@emlReportAlpha` | the alpha the report marks significance against No stats dialog in the plugin collects an alpha; only the graphing form does (annotAlpha) | (none) | public |
@@ -502,22 +515,22 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlEffectMatrixCaption` | what a pairwise effect-size matrix says when no pairwise test was run beside it The effect-size matrix prints whether or not a post-hoc ran; with the post-hoc ... | (none) | public |
 | `@emlInlineP` | a p-value inside a running sentence @emlReportPWithExact prints a LABELLED ROW. The repeated-measures and Friedman reporters do not print rows — they compose ... | .pValue | public |
 | `@emlSigMark` | significance marker for one p-value | .pValue, .alpha | public |
-| `@emlPadCell` | fixed-width column cell for the fixed-pitch report tables @emlPadRight pads but never truncates, so one long group label shifts every column to its right | .text$, .width | public |
+| `@emlPadCell` | Pad or cut text to a fixed column width, always leaving one separating space | .text$, .width | public |
 | `@emlReportPairwiseDescriptives` | n, mean and SD per group The pairwise report handed the reader Cohen's d for every pair and never printed a single input to it: no group n, no group mean, no ... | .tableId, .dataCol$, .groupCol$ | public |
 | `@emlReportPairwiseComparison` | Extracted from inline code in eml-pairwise.praat | .tableId, .tableName$, .dataCol$, .groupCol$, .test$, .adjMethod$ | public |
-| `@emlRunTwoWayAnalysis` | TWO-WAY ANOVA | .tableId, .dataCol$, .factor1$, .factor2$, .ssType, .adjMethod$ | public |
-| `@emlRunPairedAnalysis` | PAIRED COMPARISON | .tableId, .col1$, .col2$, .testType$ | public |
-| `@emlRunCorrelationAnalysis` | CORRELATION | .tableId, .colX$, .colY$, .testType$, .groupCol$ | public |
-| `@emlRunDescriptiveAnalysis` | DESCRIPTIVE STATISTICS | .tableId, .dataCol$, .groupCol$, .trim | public |
-| `@emlRunRegressionAnalysis` | PHASE 4 STUBS | .tableId, .depCol$, .predCol$, .estimator$ | public |
+| `@emlRunTwoWayAnalysis` | Two-way ANOVA from a Table in one call, with adjusted pairwise comparisons and the full report | .tableId, .dataCol$, .factor1$, .factor2$, .ssType, .adjMethod$ | public |
+| `@emlRunPairedAnalysis` | Paired comparison of two Table columns in one call: paired t-test, Wilcoxon signed-rank or both, with the full report | .tableId, .col1$, .col2$, .testType$ | public |
+| `@emlRunCorrelationAnalysis` | Correlation of two Table columns in one call: Pearson, Spearman or both, with the full report | .tableId, .colX$, .colY$, .testType$, .groupCol$ | public |
+| `@emlRunDescriptiveAnalysis` | Descriptive statistics of a Table column in one call, overall and per group, with the full report | .tableId, .dataCol$, .groupCol$, .trim | public |
+| `@emlRunRegressionAnalysis` | Simple regression of one Table column on another in one call, by ordinary least squares or Theil-Sen | .tableId, .depCol$, .predCol$, .estimator$ | public |
 | `@emlRunGroupedRegressionAnalysis` | per-group regression fits beside the overall one Punch list 4.5 / OPEN_ITEMS "the regression group column" ruling: the correlate dialog's per-group block ... | .tableId, .predCol$, .respCol$, .groupCol$ | public |
 | `@emlNormalityRecommendation` | THE normality decision rule | .skewness, .kurtosis, .n, .swP, .swError$ | public |
-| `@eml_normalityPress` | (see source header) | .tableName$, .dataCol$, .testType$ | internal |
-| `@emlRunNormalityAnalysis` | SELECTS NO TEST. This orchestrator always computes both families of evidence — descriptive shape (skewness/kurtosis) and the formal Shapiro-Wilk test — and ... | .tableId, .dataCol$, .testType$ | public |
+| `@eml_normalityPress` | Initialize the normality collector once for each press of Run, so results accumulate across columns | .tableName$, .dataCol$, .testType$ | internal |
+| `@emlRunNormalityAnalysis` | Normality check of a Table column in one call: skewness, kurtosis and Shapiro-Wilk, with one recommendation | .tableId, .dataCol$, .testType$ | public |
 | `@emlRunReliabilityAnalysis` | v1.2 item 7: Reliability doorway, survey-row signature frozen by mailbox/to-opus/RULING_SURVEY_ROWS_ACCEPTED_2026-09-03.md -- changes only on Ian's word, the ... | .tableId, .itemCols$#, .confidence, .doInfluence | public |
 | `@emlRunCategoricalAnalysis` | Categorical doorway, signature FROZEN by mailbox/to-opus/RULING_CATEGORICAL_DOORWAY_2026-09-03.md -- changes only on Ian's word, the way the reliability and RM ... | .tableId, .rowCol$, .colCol$, .countCol$, .correction | public |
 | `@emlRunProportionAnalysis` | Proportion doorway, signature FROZEN by whatever supersedes RULING_CATEGORICAL_DOORWAY_2026-09-03.md for this procedure -- do not alter .tableId, .col$, ... | .tableId, .col$, .successValue$, .countCol$, .confidence | public |
-| `@eml_completeCaseDisclosure` | (see source header) | .nRows, .n, .nExcluded, .parseNote$ | internal |
+| `@eml_completeCaseDisclosure` | The sentence that says how many rows a complete-case analysis dropped | .nRows, .n, .nExcluded, .parseNote$ | internal |
 | `@eml_rmCallStrings` | The two strings the recorder needs from a repeated-measures call: the | .format$, .conditionCols$#, .conditionCol$ | internal |
 | `@eml_rmResolveMatrix` | (private — the one shape-resolver for both RM doors) RULING_RM_FORMATS: repeated measures accepts BOTH table shapes for 1.0. WIDE is one row per subject and ... | .tableId, .format$, .subjectCol$, .conditionCols$#, .conditionCol$, .valueCol$ | internal |
 | `@emlExtractConditionMatrix` | Row-wise COMPLETE-CASE extraction of k condition columns into a matrix | .tableId, .conditionCols$# | public |
@@ -531,24 +544,24 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlDeclareTukeyResult` | tidy(TukeyHSD(fit)) is its own frame: term, contrast, null.value, estimate, conf.low, conf.high, adj.p.value | .groupCol$ | public |
 | `@emlDeclareAnovaEffectSizes` | effectsize::eta_squared(fit) and effectsize::cohens_d() are again separate frames in R; base aov and TukeyHSD carry neither | .groupCol$, .doTukey | public |
 | `@emlDeclareTwoGroupResult` | 2. Two independent groups --------------------------------------------- tidy(t.test) is ONE row: estimate (the mean difference), estimate1, estimate2, ... | .tableName$, .dataCol$, .groupCol$, .doPar, .doNon, .g1$, .g2$ | public |
-| `@emlDeclareTwoGroupEffects` | (see source header) | .doPar, .doNon | public |
+| `@emlDeclareTwoGroupEffects` | Declare the effect sizes of a two-group comparison to the result writer | .doPar, .doNon | public |
 | `@emlDeclareKWResult` | --- 3. Kruskal-Wallis ----------------------------------------------------- | .tableName$, .dataCol$, .groupCol$ | public |
 | `@emlDeclareDunnResult` | Dunn is a second object: its own frame, with the raw p AND the adjusted p, because which one a reader wants depends on their correction policy and the old ... | .groupCol$ | public |
 | `@emlDeclarePairwiseResult` | 4. Pairwise comparisons — a BUILD, not a conversion ------------------- There is no earlier shape to mirror here: @emlRunPairwiseAnalysis calls @emlCSVInit, so ... | .tableName$, .groupCol$, .test$, .adjMethod$ | public |
 | `@emlDeclareTwoWayResult` | 5. Two-way ANOVA ------------------------------------------------------ The only orchestrator with a real augment available without re-deriving: .cellOf[r] is ... | .tableName$, .dataCol$, .factor1$, .factor2$, .tableId | public |
-| `@emlDeclareTwoWayEffects` | (see source header) | .factor1$, .factor2$ | public |
+| `@emlDeclareTwoWayEffects` | Declare the effect sizes of a two-way ANOVA to the result writer | .factor1$, .factor2$ | public |
 | `@emlDeclarePairedResult` | --- 6. Paired / repeated pair --------------------------------------------- | .tableName$, .col1$, .col2$, .doPar, .doNon | public |
-| `@emlDeclarePairedEffects` | (see source header) | .doPar, .doNon | public |
+| `@emlDeclarePairedEffects` | Declare the effect sizes of a paired comparison to the result writer | .doPar, .doNon | public |
 | `@emlDeclareCorrelationResult` | 7. Correlation -------------------------------------------------------- Reads the ORCHESTRATOR's restored locals rather than the procedure globals, passed in, ... | .tableName$, .colX$, .colY$, .n, .doPear, .pearR, .pearT, .pearDf, .pearP, .doSpear, .spearRho, .spearT, .spearDf, .spearP | public |
 | `@emlDeclareRegressionResult` | 8. Simple linear regression ------------------------------------------- This is the one that is literally broom's tidy(lm): one row per coefficient, term / ... | .tableName$, .depCol$, .predCol$, .tableId, .nValid | public |
-| `@emlCSVAddDescriptiveRow` | (see source header) | .term$ | public |
+| `@emlCSVAddDescriptiveRow` | Add one descriptives row to the long-format results collector | .term$ | public |
 | `@emlDeclareNormalityResult` | 9. Normality ---------------------------------------------------------- Reads emlRunNormalityAnalysis.* -- the one orchestrator that copies every value onto ... | .tableName$, .dataCol$, .swW, .swP, .swError$, .skewness, .kurtosis, .nValid, .nUndefined, .recommendation$, .accumulate | public |
 | `@emlDeclareRMResult` | --- 10. Repeated-measures ANOVA — a BUILD -------------------------------- | .tableName$, .n, .k | public |
 | `@emlDeclarePostHoc` | Post-hoc pair labels are INTEGERS indexing emlExtractConditionMatrix.colLabel$, not strings -- the contrast text is built inline by the printer and stored ... | .kind$ | public |
 | `@emlDeclareFriedmanResult` | 11. Friedman — a BUILD ----------------------------------------------- @emlFriedmanTest exposes NO .error$ field | .tableName$, .n, .k | public |
 | `@emlDeclareReliabilityResult` | 12. Reliability (Cronbach's alpha) — a survey row --------------------- Reads emlCronbachAlpha.* directly, the way @emlDeclareRMResult reads emlRMAnovaTest.* ... | .tableName$, .itemCols$#, .k, .n, .nExcluded, .warning$ | public |
-| `@emlDeclareCategoricalResult` | (see source header) | .tableName$, .rowCol$, .colCol$, .warning$ | public |
-| `@emlDeclareProportionResult` | (see source header) | .tableName$, .col$, .successValue$, .n, .nExcluded, .warning$ | public |
+| `@emlDeclareCategoricalResult` | Declare a chi-square test of independence to the result writer | .tableName$, .rowCol$, .colCol$, .warning$ | public |
+| `@emlDeclareProportionResult` | Declare a proportion with its Wilson score interval to the result writer | .tableName$, .col$, .successValue$, .n, .nExcluded, .warning$ | public |
 
 ## Graphs: Core
 **File:** `graphs/eml-graph-procedures.praat` (v3.32) — 91 procedures
@@ -560,7 +573,7 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlExpandDrawnExtent` | Expands the drawn extent bounding box to include the given rectangle | .left, .right, .top, .bottom | public |
 | `@emlBeginPanel` | OPEN A PANEL ON THE PAGE. The one place that decides whether a draw starts a fresh page or adds to the one already there | .originX, .originY, .erase | public |
 | `@emlPitchArgsFAC` | The canonical filtered-autocorrelation parameter tail, stated once | .floor, .top | public |
-| `@emlSetPanelViewport` | (see source header) | (none) | public |
+| `@emlSetPanelViewport` | Sets both outer and inner viewport for the current panel using theme-computed bounds | (none) | public |
 | `@emlInitializeDrawingDefaults` | Initializes all rendering globals to sensible defaults | (none) | public |
 | `@emlSetAdaptiveTheme` | Computes all styling parameters from viewport dimensions | .vpWidth, .vpHeight | public |
 | `@emlSetColorPalette` | Populates colour AND FILL-PATTERN arrays for data series | .mode$ | public |
@@ -605,7 +618,7 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlEnsureLabelTables` | Defines the label tables if this file's top-level block has not run in the current interpreter (same defensive pattern as the panel-origin guard) | (none) | public |
 | `@emlClearLabelOverrides` | Drops every registered axis-label override | (none) | public |
 | `@emlSetLabelOverride` | Registers a display label for a column name | .colName$, .display$ | public |
-| `@emlLookupLabelOverride` | (see source header) | .colName$ | public |
+| `@emlLookupLabelOverride` | Look up the display label registered for a column name: .found, .result$ | .colName$ | public |
 | `@emlLookupLabelToken` | Case-insensitive exact-token lookup in one of the maps above | .map$, .token$ | public |
 | `@emlFormatLabelTokens` | The heuristic itself, with no override lookup — split on underscores, canonicalise every recognised token, lift a trailing unit into a parenthesis, capitalise ... | .raw$ | public |
 | `@emlCapitalizeLabel` | Converts a column name to a display label | .raw$ | public |
@@ -621,7 +634,7 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlApplyChannelChoice` | Mechanical core for stereo channel handling | .soundId, .channelHandling$ | public |
 | `@emlHandleStereo` | UI wrapper for single-file stereo handling | .soundId, .fileName$ | public |
 | `@emlCheckChannels` | Backward-compatible wrapper | .soundId | public |
-| `@emlCheckPlausibility` | Checks a measured value against expected bounds and emits a warning if outside range | .value, .lowerBound, .upperBound, .measureName$, .unit$ | public |
+| `@emlCheckPlausibility` | Checks a measured value against expected bounds | .value, .lowerBound, .upperBound, .measureName$, .unit$ | public |
 | `@emlDropStaleChannelSounds` | Remove the channel Sounds a previous press of the stereo gate left behind | .sourceName$ | public |
 | `@emlGraphsChannelGate` | The EML Graphs entry to the stereo choice | .soundId, .purpose$ | public |
 | `@emlEllipsizeToWidth` | Shortens .text$ until it renders no wider than .maxWidth, appending "..." whenever anything was removed | .text$, .maxWidth | public |
@@ -657,7 +670,7 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlDiscloseClipped` | .ySetMax, .xLo, .xHi, .yLo, .yHi Say, on the figure and in the Info window, that a typed axis range withheld points -- and say which range did it | .nOutside, .nTotal, .xSetMin, .xSetMax, .ySetMin, .ySetMax, .xLo, .xHi, .yLo, .yHi | public |
 | `@emlDiscloseEnd` | .legendCorner$ Renders whatever @emlDisclose put on the figure, then hands the annotation block back exactly as it was found | .xMin, .xMax, .yMin, .yMax, .qTL, .qTR, .qBL, .qBR, .legendCorner$ | public |
 | `@emlDrawColumnIsClean` | Can this column be read with the fast path? Returns .clean, 1 or 0 | .tableId, .colName$ | public |
-| `@emlDrawF0Contour` | A REQUEST THIS FIGURE CANNOT HONOUR IS REFUSED OUT LOUD. @emlSecondAxisGate is the judge for all thirteen types and says nothing at all when no second axis was ... | .objectId, .title$, .xLabel$, .yLabel$, .vpW, .vpH, .colorMode$, .gridMode, .tMin, .tMax, .fMin, .fMax, .yUnit | public |
+| `@emlDrawF0Contour` | Draws a publication-quality F0 contour from a Pitch object | .objectId, .title$, .xLabel$, .yLabel$, .vpW, .vpH, .colorMode$, .gridMode, .tMin, .tMax, .fMin, .fMax, .yUnit | public |
 | `@emlDrawWaveform` | Draws a publication-quality waveform from a Sound object | .objectId, .title$, .xLabel$, .yLabel$, .vpW, .vpH, .colorMode$, .gridMode, .tMin, .tMax, .aMin, .aMax | public |
 | `@emlDrawSpectrum` | Draws a publication-quality Spectrum plot | .objectId, .title$, .xLabel$, .yLabel$, .vpW, .vpH, .colorMode$, .gridMode, .fMin, .fMax, .pMin, .pMax | public |
 | `@emlDrawLTAS` | Draws a publication-quality LTAS plot with optional multi-method overlay | .objectId, .title$, .xLabel$, .yLabel$, .vpW, .vpH, .colorMode$, .gridMode, .fMin, .fMax, .pMin, .pMax, .showCurve, .showBars, .showPoles, .showSpeckles | public |
@@ -684,8 +697,8 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlStackBrackets` | Assign vertical tier to each bracket so none overlap | (none) | public |
 | `@emlDrawBracket` | Render one significance bracket in the current axes | .xI, .xJ, .yBase, .tierHeight, .tier, .label$, .fontSize, .lineColor$ | public |
 | `@emlDrawBracketCaption` | Render the post-hoc/correction caption for a bracket-layout figure, as a band immediately under the frame | .fontSize, .axXMin, .axXMax, .axYMin, .axYMax | public |
-| `@emlDrawAnnotation` | (see source header) | .x, .y, .anchor$, .label$, .fontSize, .hasBg, .xRange, .yRange, .axXMin, .axXMax, .axYMin, .axYMax | public |
-| `@emlDrawAnnotations` | (see source header) | .xMin, .xMax, .yDataMax, .yRange, .bracketColor$, .fontSize, .axYMin, .axYMax | public |
+| `@emlDrawAnnotation` | Render a free-positioned text box with optional background fill | .x, .y, .anchor$, .label$, .fontSize, .hasBg, .xRange, .yRange, .axXMin, .axXMax, .axYMin, .axYMax | public |
+| `@emlDrawAnnotations` | Draw all pending annotations | .xMin, .xMax, .yDataMax, .yRange, .bracketColor$, .fontSize, .axYMin, .axYMax | public |
 | `@emlDrawRegressionLine` | Draw a regression line across the scatter plot axes | .xMin, .xMax, .slope, .intercept, .yAxisMin, .yAxisMax, .lineColor$ | public |
 | `@emlPlaceElements` | Universal placement algorithm for legend and annotation block | .qTL, .qTR, .qBL, .qBR, .xMid, .nElements | public |
 | `@emlComputeAnnotationHeadroom` | Compute how much extra y-axis space a figure needs for the boxes that are drawn ON it | .yDataRange, .fontSize, .legendHeightInches, .legendCorner$ | public |
@@ -711,7 +724,7 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 **File:** `scripts/eml-graphs.praat` (v3.0) — 0 procedures
 
 ## Scripts: Graphs Form & Workflow
-**File:** `graphs/eml-graphs-form.praat` (v2.9) — 44 procedures
+**File:** `graphs/eml-graphs-form.praat` (v2.9) — 45 procedures
 
 | Procedure | Purpose | Parameters | Scope |
 |-----------|---------|------------|-------|
@@ -735,9 +748,9 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlDetectContext` | Examines current selection in the Objects window and sets advisory defaults | (none) | public |
 | `@emlBuildFilteredMenu` | Builds filtered menu arrays based on which graph types are reachable from the currently detected context object type | (none) | public |
 | `@emlComparisonMenuRows` | Emits the option rows | (none) | public |
-| `@emlComparisonFromMenu` | (see source header) | .row | public |
+| `@emlComparisonFromMenu` | Translate one row of the comparison menu into test type, adjustment and post hoc choice | .row | public |
 | `@emlComparisonToMenu` | The inverse, for seeding the menu from what the page last used | .testType, .adjustIdx, .doPostHoc | public |
-| `@emlAdjustMethodName` | (see source header) | .idx | public |
+| `@emlAdjustMethodName` | The p-adjustment key (bonferroni, holm or bh) for a menu index | .idx | public |
 | `@emlGraphsCSVDefaultName` | CSV EXPORT FILENAME BOTH HALVES OF THE PROPOSED NAME COME OFF THE CSV BUFFER THAT IS ABOUT TO BE WRITTEN, not off the drawing state, so the filename describes ... | .fallbackTable$ | public |
 | `@emlGraphsCSVRowAnalysis` | Second field of one buffered CSV row — the `analysis` column of table,analysis,term,term_type,field,value | .row$ | public |
 | `@emlGraphsIsPercentageColumn` | PERCENTAGE-COLUMN DETECTION @emlComputeAxisRange takes an .isPercentage argument and clamps the axis to 0-100 (or 0-1 for proportions) when it is raised — Rule ... | .tableId, .colName$ | public |
@@ -747,6 +760,7 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlGraphsShowAxisRefusal` | PUT THE ACCUMULATED REFUSAL ON SCREEN, one headline per refused pair followed by the two remedy sentences the whole set shares | (none) | public |
 | `@emlGraphsCheckAxisRanges` | SWEEP EVERY AXIS PAIR THE DIALOGS CAN RETURN THROUGH THE ONE JUDGE ABOVE, and report how many were refused in emlGraphsAxisRefusalN | (none) | public |
 | `@emlGraphsPitchRangeRefusal` | THE PITCH FLOOR/CEILING PAIR IS JUDGED HERE, ON ITS OWN. It is not an axis: it sets the search range the analysis algorithm hunts within, not a plot axis, and ... | .floor, .ceiling | public |
+| `@emlGraphsPitchWindowCheck` | `To Pitch (filtered autocorrelation)` stops the script on a sound shorter than three periods of the pitch floor (3 / floor seconds; measured, see ... | .sourceId, .floor | public |
 | `@emlGraphsShowPitchRefusal` | PUT THE ACCUMULATED REFUSAL ON SCREEN. Same shape as @emlGraphsShowAxisRefusal: one headline, then the remedy, one button, and nothing to choose | (none) | public |
 | `@emlGraphsCheckPitchRange` | SWEEPS THE ONE PITCH PAIR THE PITCH CONTOUR PAGE CAN RETURN, WHEN IT EXISTS. The floor/ceiling row only renders — and only assigns pitch_floor and ... | (none) | public |
 | `@emlGraphsPublishAxisRequest` | PUBLISH THE AXIS THE USER ASKED FOR, BEFORE ANYTHING IN THIS FILE RESOLVES IT. Sets two globals — emlGraphsAxisYReqMin and emlGraphsAxisYReqMax — from the ... | (none) | public |
@@ -761,27 +775,34 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlGraphsWorkflow` | WORKFLOW — Main interactive graph creation loop WARNING: This procedure reads and writes main-body scope variables (objectId, nCols, colName$[], annotate, ... | .objectId | public |
 
 ## Scripts: Batch Processing
-**File:** `scripts/eml-batch-process.praat` (v1.3) — 8 procedures
+**File:** `scripts/eml-batch-process.praat` (v1.3) — 18 procedures
 
 | Procedure | Purpose | Parameters | Scope |
 |-----------|---------|------------|-------|
 | `@emlBuildDateStamp` | Procedures | (none) | public |
-| `@emlCheckStopSentinel` | (see source header) | .sentinelPath$ | public |
-| `@emlInitSentinel` | (see source header) | .sentinelPath$ | public |
+| `@emlCheckStopSentinel` | Report whether the STOP sentinel file asks the batch to stop: .shouldStop | .sentinelPath$ | public |
+| `@emlInitSentinel` | Write the STOP sentinel file in its RUN state, with the instructions for stopping | .sentinelPath$ | public |
 | `@emlSentinelIsOurs` | →  .ours NEVER TRUNCATE SOMEONE ELSE'S FILE. @emlInitSentinel writes with writeFileLine:, which TRUNCATES. Until 14 August 2026 the sentinel path was ... | .path$ | public |
 | `@emlResolveSentinelPath` | →  .path$, .displaced THE SAME WALK THE CSV ALREADY DOES (Rule 27, S9): try the wanted name, and on collision append _2, _3, … until a name is acceptable | .folder$ | public |
-| `@emlWarnNearRangeEnd` | →  .fired ONE PROCEDURE FOR ALL THREE BOUNDED RANGES, and the reason is arithmetic rather than tidiness | .lo, .hi, .floor, .ceiling, .what$ | public |
+| `@emlWarnAboveHalfTop` | →  .fired Filtered autocorrelation: warns when the highest measured F0 is above half the pitch top | .highest, .pitchTop, .setting$ | public |
+| `@emlWarnNearFloor` | →  .fired Warns when the lowest measured F0 is within .band of a pitch floor (0.07 is 7%) | .lowest, .floor, .band, .analysis$, .setting$ | public |
+| `@emlWarnNearCeiling` | .measures$, .setting$   →  .fired, .above A raw cross-correlation ceiling | .highest, .ceiling, .band, .otherHighest, .analysis$, .measures$, .setting$ | public |
+| `@emlWarnNearSearchRange` | .ceilingBand, .measure$   →  .fired A fixed range that belongs to a published or default method and isn't changed: the 60 to 330 Hz peak search of CPPS ... | .lowest, .highest, .floor, .ceiling, .floorBand, .ceilingBand, .measure$ | public |
 | `@emlAppendFailureRow` | A FILE THAT CANNOT BE ANALYSED IS A ROW, NOT AN ABSENCE. Until 14 August 2026 this script had no containment of any kind: `Read from file:` was unguarded, so ... | .table, .row, .stem$, .why$ | public |
-| `@emlEnsureOutputFolder` | →  .writable THE FOLDER IS MADE, NOT ASSUMED — the same reasoning as @emlSavePanel in stats/eml-output.praat (14 Aug 2026): `folder:` is a freely editable text ... | .folder$, .probePath$ | public |
+| `@emlEnsureOutputFolder` | Create every missing level of an output folder and prove it writable with a probe file: .writable. Output folders only | .folder$, .probePath$ | public |
+| `@emlStripTrailingSeparators` | Remove trailing / and \ from a folder path | .path$ | public |
+| `@emlLastPathComponent` | The last component of a path, for use in an output file name | .path$, .fallback$ | public |
+| `@emlCheckInputFolder` | →  .result$, .exists | .folder$ | public |
+| `@emlReadChecked` | Guarded read of one file: .ok and .id; a failed or wrong-type read leaves nothing behind | .path$, .type$ | public |
+| `@emlAddFlag` | Add one short code to a row's flags text | .flags$, .code$ | public |
+| `@emlNumberCell` | One number for a table cell: the stand-in text when the value is undefined, otherwise the value at exactly the asked decimals | .value, .decimals, .missing$ | public |
+| `@emlInfoRow` | Print one row of an Info window table, each cell padded or cut to its column width (APPENDIX_F S8D) | .cells$#, .widths# | public |
 
 ## Vibrato
-**File:** `vibrato/eml-vibrato-procedures.praat` (v2.0) — 16 procedures
+**File:** `vibrato/eml-vibrato-procedures.praat` (v2.0) — 8 procedures
 
 | Procedure | Purpose | Parameters | Scope |
 |-----------|---------|------------|-------|
-| `@emlVibratoScanTextGrid` | Scan tier 1 of a TextGrid for non-empty intervals | .textGridId, .tierNum | public |
-| `@emlVibratoSelectIntervals` | Present checkbox dialog for interval selection | (none) | public |
-| `@emlVibratoAxisRange` | Compute axis bounds with nice-number rounding, centered on median | .min, .max, .median, .nDivisions, .allowNegative, .expand | public |
 | `@emlVibratoAutoFilename` | Generate a timestamped filename | .baseName$, .suffix$, .extension$ | public |
 | `@emlVibratoPitchSetup` | From a mono Sound, create Pitch, smoothed Pitch, and audio PointProcess | .soundId, .lowPitch, .highPitch, .interpolate | public |
 | `@emlVibratoDetectCycles` | Detect vibrato peaks and troughs using a hybrid approach: Timing: frame-walk on smoothed Pitch with parabolic interpolation Hz: 3-period average from audio ... | .pitchSmoothId, .ppAudioId, .intensityId, .avgIntensity, .silThreshold | public |
@@ -790,21 +811,16 @@ All `@emlWizardExplain*` helpers set `emlWizardExplain$`, consumed by the next `
 | `@emlVibratoFilter` | Split table into included/excluded sub-tables by credibility thresholds | .tableId, .lowRate, .highRate, .lowExtent, .highExtent | public |
 | `@emlVibratoJitter` | Compute vibrato regularity measures from peak-time PointProcess | .tableId, .lowRate, .highRate, .startTime, .endTime | public |
 | `@emlVibratoSummary` | Compute aggregate statistics across included data | .includeId, .smoothIncludeId, .pitchId, .intensityId | public |
-| `@emlVibratoDrawDualScatter` | Draws a dual-axis scatter panel: left Y data + right Y data in one viewport | .includeId, .excludeId, .xCol$, .xMin, .xMax, .leftYCol$, .leftYMin, .leftYMax, .rightYCol$, .rightYMin, .rightYMax, .title$, .subtitle$, .leftLabel$, .rightLabel$, .xLabel$, .showGrey, .showBottom | public |
-| `@emlVibratoDrawCoV` | Draws the Coefficient of Variation time-series panel | .tableId, .startTime, .endTime | public |
-| `@emlVibratoDrawPitchIntensity` | Draws dual-axis pitch contour + intensity curve with cycle overlay markers | .pitchSmoothId, .intensityId, .includeId, .startTime, .endTime, .pitchSTMin, .pitchSTMax, .intMin, .intMax | public |
-| `@emlVibratoDrawSummaryTable` | Renders the averaged measures summary table in the Picture window | .vpLeft, .vpRight, .vpTop, .vpBottom | public |
-| `@emlVibratoDrawFigure` | Master procedure: draws the full 8-panel vibrato figure | .smoothedTableId, .includeId, .excludeId, .smoothIncludeId, .smoothExcludeId, .pitchSmoothId, .intensityId, .title$, .avgCycles, .lowRate, .highRate, .lowExtent, .highExtent, .showGrey | public |
 
 ## EGG: Electroglottogram
 **File:** `egg/eml-egg-procedures.praat` (v1.1) — 1 procedure
 
 | Procedure | Purpose | Parameters | Scope |
 |-----------|---------|------------|-------|
-| `@emlEggCycleGuard` | (see source header) | .eggId, .floor, .ceiling | public |
+| `@emlEggCycleGuard` | Check that a cycle falls between .floor and .ceiling before To TextGrid (closed glottis) or To AmplitudeTier (levels), which crash Praat otherwise: .safe | .eggId, .floor, .ceiling | public |
 
 ---
-**Total: 633 procedures** (552 public, 81 internal) across 22 files.
+**Total: 645 procedures** (564 public, 81 internal) across 22 files.
 
 **Withdrawn at 1.1:** `@emlEggSpectralThreshold`. Untested on real material — every figure behind it came from synthetic additive white Gaussian noise. Not distributed; do not reconstruct it. See `BEST_PRACTICES_EGG_CONTACT_QUOTIENT.md` §4.
 
