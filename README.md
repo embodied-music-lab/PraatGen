@@ -7,14 +7,14 @@
 
 **Expert help with study design, measurement selection, and signal analysis for voice research and clinical measures in Praat.**
 
-**Which version you need.** This page is PraatGen 3.0.2, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
+**Which version you need.** This page is PraatGen 3.1.12, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
 
 Please send feedback to [office@embodiedmusiclab.com](mailto:office@embodiedmusiclab.com).
 
 **Author:** Ian Howell, Embodied Music Lab — [www.embodiedmusiclab.com](http://www.embodiedmusiclab.com)  
 **Development:** Prompt engineering and code generation in collaboration with Claude (Anthropic)  
-**Version:** 3.0.2  
-**Release:** 28 November 2026  
+**Version:** 3.1.12  
+**Release:** 5 December 2026  
 **License:** Part of EML PraatGen GPL-3.0-or-later — Ian Howell, Embodied Music Lab
 
 PraatGen is not affiliated with Praat.
@@ -31,7 +31,7 @@ Ask PraatGen questions. Push it to do what you want, not what you currently know
 
 ## What problem PraatGen addresses
 
-Although PraatGen will maximize the capacity of any level of researcher to write accurate analysis code customized to their workflows, voice practitioners (Vocologists, singers and voice teachers, SLPs) are especially well served by it. They tend to have great questions and a firsthand knowledge of what the field needs to explore. However, the knowledge needed to get a research study started stops most practitioners before they begin. The field's standing answer is access to a collaborating scientist. I think that access largely does not exist. Those scientists are already mentoring their own students, and they collaborate with people who already understand enough that no mentoring is needed. Researchers who do get started often spend more time extracting data manually from software that was not designed for batch processing than they do on their questions. Everything that can be measured with pointing and clicking can be significantly accelerated with computational approaches. Simply using computers to assist in measurement and analysis can mean a shift from case study to pilot or pilot to large-n samples.
+Although PraatGen will maximize the capacity of any level of researcher to write accurate analysis code customized to their workflows, voice practitioners (Vocologists, singers and voice teachers, SLPs) are especially well served by it. They tend to have great questions and a firsthand knowledge of what the field needs to explore. However, the knowledge needed to get a research study started stops most practitioners before they begin. The field's standing answer is access to a collaborating scientist. I think that access largely does not exist. Those scientists are already mentoring their own students, and they collaborate with people who already understand enough that no mentoring is needed. Imagine a voice scientist who wanted to understand more about how to sing and what the process of that training is like. It would be nonsensical to suggest they go "collaborate" with someone on a conservatory faculty. It is the wrong scale of response for what someone in that position needs to get started. Researchers who do get started often spend more time extracting data manually from software that was not designed for batch processing than they do on their questions. Everything that can be measured with pointing and clicking can be significantly accelerated with computational approaches. Simply using computers to assist in measurement and analysis can mean a shift from case study to pilot or pilot to large-n samples.
 
 With PraatGen, the questions you ask in the studio and the clinic become questions you can investigate. Analysis workflows come together in less time. The scripts you deliver are ones other people can run and share. Work that would have left Praat stays in Praat, because PraatGen shows what Praat is actually capable of.
 
@@ -55,7 +55,7 @@ Ian Howell (hi) built PraatGen. He is an associate professor of vocal pedagogy a
 
 ## How it runs
 
-A master prompt governs PraatGen's behavior through pre-verification gates, so an AI model that might bungle its way through a poorly documented language like Praat's will be forced to slow down and methodically verify everything it tells you. PraatGen checks every command against its own reference files before writing code, stops for your approval at the command plan, and runs an independent review of the finished script by default. You need no API key, no local installation, no command line, and no Praat scripting experience.
+A master prompt governs PraatGen's behavior through pre-verification gates, so an AI model that might bungle its way through a sparsely documented language like Praat's will be forced to slow down and methodically verify everything it tells you. PraatGen checks every command against its own reference files before writing code, stops for your approval at the command plan, and runs an independent review of the finished script by default. You need no API key, no local installation, no command line, and no Praat scripting experience.
 
 ---
 
@@ -65,7 +65,7 @@ A master prompt governs PraatGen's behavior through pre-verification gates, so a
 - **Other AI options:** As of mid-2026, no other frontier model accommodates the modular design of PraatGen. Use with ChatGPT, Gemini, etc. is untested and unsupported — no guarantees. A port to OpenAI's GPT is in progress. PraatGen is structured to work within Claude's plugin and skill framework. All LLMs are not equal in training or their harnesses. PraatGen's structure will NOT work if ported directly over to another LLM, if the PKB is flattened, or if the master prompt instructions are fed in once. If you would like to work on a port reach out and I'll be happy to answer structural questions. Any errors arising from off-label use are to be expected.
 - **Claude model:** Claude Opus 5 is the current recommendation. Opus 5.5 works; watch for over-agentic behavior. Opus 4.8 down to 4.6 (with Extended Thinking) works if you want to conserve tokens. Sonnet and Haiku are not supported. See "Choosing a model" below.
 - **Claude modality:** PraatGen runs as a plugin in the Claude app, in conversations and Cowork tasks. To work with your own folders, it needs a conversation linked to your computer through the Claude desktop app. It can't start in an incognito chat, which has no file tools. PraatGen isn't recommended in Claude Code or in the new Code-based Projects. It reaches a good result there but uses far more tokens.
-- **Praat:** Version 6.4.39 or later. **Prefer 6.6.30** when installing Praat for writing and testing scripts; Sandbox Mode installs 6.6.30 (pinned) in Claude's own workspace. No PraatGen feature requires 7.0.02 or later. Praat 7.0.02 and later add a security feature that slows development: a script that writes a file or runs a system command stops to ask your permission, each run. Anything that runs on 6.6.30 also runs on the current version. Direct downloads for 6.6.30: [Mac](https://www.fon.hum.uva.nl/praat/praat6630_mac.dmg), [Windows](https://www.fon.hum.uva.nl/praat/praat6630_win-x64v3.zip) ([ARM](https://www.fon.hum.uva.nl/praat/praat6630_win-arm64.zip)), [Linux](https://www.fon.hum.uva.nl/praat/praat6630_linux-x64v3.tar.gz).
+- **Praat:** Version 6.6.30 or later. A script PraatGen writes doesn't run on an older Praat: it shows the version it was written for and where to update. Sandbox Mode installs 6.6.30 (pinned) in Claude's own workspace. No PraatGen feature requires 7.0.02 or later. Praat 7.0.02 and later add a security feature that slows development: a script that writes a file or runs a system command stops to ask your permission, each run. Anything that runs on 6.6.30 also runs on the current version. Direct downloads for 6.6.30: [Mac](https://www.fon.hum.uva.nl/praat/praat6630_mac.dmg), [Windows](https://www.fon.hum.uva.nl/praat/praat6630_win-x64v3.zip) ([ARM](https://www.fon.hum.uva.nl/praat/praat6630_win-arm64.zip)), [Linux](https://www.fon.hum.uva.nl/praat/praat6630_linux-x64v3.tar.gz).
 
 ### Choosing a model
 
@@ -92,9 +92,9 @@ Please experiment with this setting and find what works best for your own workfl
 
 ### 1. Install PraatGen
 
-In Claude, go to **Customize > Plugins > Add > Add marketplace** and enter `embodied-music-lab/PraatGen`. Install PraatGen, and turn on **Sync automatically** so you get each fix.
+Download [`praatgen.plugin`](https://github.com/embodied-music-lab/PraatGen/releases/latest/download/praatgen.plugin) from [the latest release](https://github.com/embodied-music-lab/PraatGen/releases/latest). In Claude, go to **Customize > Plugins > Add > Upload plugin** and choose the file. An uploaded copy doesn't update itself: for a newer release, download it and upload it again.
 
-**Alternative install.** Download [`praatgen.plugin`](https://github.com/embodied-music-lab/PraatGen/releases/latest/download/praatgen.plugin) from [the release](https://github.com/embodied-music-lab/PraatGen/releases/latest) and use **Customize > Plugins > Add > Upload plugin**. An uploaded copy doesn't update itself.
+**Coming soon: the marketplace.** PraatGen will be installable from the marketplace, with automatic updates.
 
 ### 2. Choose the model
 
@@ -132,9 +132,9 @@ Type / and choose praatgen, or ask for PraatGen by name. If Claude suggests Praa
 
 3. **Reply EXECUTE (or GO).** PraatGen sends you its command plan, with the reference file that verifies each command, and a one-line complexity note. On 4.6/4.7 the note says whether to keep Thinking on; on 4.8+ it says whether a lower effort setting may serve. Then it stops. Review the plan, correct it if you need to, and reply GO again for the code. (In AUTO mode there's no stop.)
 
-4. **Checks before delivery.** PraatGen runs its linter on the script and fixes what it finds. A fresh Opus reviewer also checks the script against the code rules and clinical defaults. The SELF-AUDIT shows you the linter output and the reviewer's result, or says which check didn't run and why.
+4. **Checks before delivery.** PraatGen runs its linter on the script and fixes what it finds. A fresh Opus reviewer also checks the script against the code rules and clinical defaults. The SELF-AUDIT, sent as a file with the script, shows you the linter output and the reviewer's result, or says which check didn't run and why.
 
-5. **Test in Praat.** PraatGen delivers the script as a downloadable `.praat` file rather than a code block — open it in Praat's script editor and run it. (The file matters: copying source out of a rendered code block can substitute curly quotes and en-dashes for the plain characters Praat needs.) If it works, you're done.
+5. **Test in Praat.** PraatGen delivers the script as a downloadable `.praat` file rather than a code block — open it in Praat's script editor and run it. (The file matters: copying source out of a rendered code block can substitute curly quotes and en-dashes for the plain characters Praat needs.) If it works, you're done. To have PraatGen test the script first in its own copy of Praat, reply SANDBOX.
 
 6. **Report errors if any.** Paste the exact error message (with line number) and tell it you are debugging. PraatGen diagnoses before changing code — no guesswork fixes. You can also screenshot errors; Claude can read the images.
 
@@ -187,16 +187,16 @@ Use it whenever you are unsure what landed. After a compaction, PraatGen runs th
 
 | File | Purpose |
 |------|---------|
-| `.claude-plugin/marketplace.json` | The marketplace file the Claude app reads when you add `embodied-music-lab/PraatGen`. |
+| `.claude-plugin/marketplace.json` | The file a marketplace install will read. The marketplace route isn't set up yet. |
 | `plugin/` | The built plugin the app installs: `.claude-plugin/plugin.json`, `README.md`, `skills/praatgen/` (`SKILL.md`, `PRAATGEN_RULES_FULL.md`, `TOOL_PRAATGEN_LINT.py` and `pkb/`), and one folder per mode command in `skills/`. |
-| `src/` | The sources of `PRAATGEN_RULES_FULL.md`: the core (`MASTER_PROMPT_CORE_v17_0_0.md`) and the six `RULES_*.md` files. Edit these, then rebuild with `tools/build_rules_full.py` and `build/build_plugin.py`. Master Prompt content version: 18.0.0. |
+| `src/` | The sources of `PRAATGEN_RULES_FULL.md`: the core (`MASTER_PROMPT_CORE_v17_0_0.md`) and the six `RULES_*.md` files. Edit these, then rebuild with `tools/build_rules_full.py` and `build/build_plugin.py`. Master Prompt content version: 18.1.11. |
 | `pkb/` | The reference files, the built rules file `PRAATGEN_RULES_FULL.md` and the linter zip `TOOL_PRAATGEN_LINT.zip`: the sources the plugin copies. |
 | `tools/` | The rules-file, linter and registry builders, the linter source, and the maintenance checks. |
 | `build/` | `build_plugin.py` builds `plugin/`, `praatgen.plugin` and the marketplace file. `phrases.py` holds every user-facing phrase. |
 | `tests/` | Tests for the built plugin and the usage log. |
 | `usage_log/` | A token-usage logger for the maintainer. It isn't in the released plugin. |
 | `PROJECT_INSTRUCTIONS.txt` | The start of the skill's `SKILL.md`, to which `build/build_plugin.py` adds how PraatGen starts, its commands and the off rule. It tells PraatGen to read `PRAATGEN_RULES_FULL.md` in full at the start of every turn, except on scaffold discussion turns. |
-| `brand/` | The PraatGen wordmark files this page shows. |
+| `brand/` | The PraatGen wordmark files this page shows, and the plugin's icon. |
 | `README.md` | This file. |
 | `RELEASE_NOTES_3.0.0.md` | What changed in this release and the upgrade notes. Read the upgrade notes before replacing an existing installation. Also published as the body of the v3.0.0 GitHub Release. |
 | `MAINTENANCE.md` | Checks for the maintainer, not for a generating session. |
@@ -254,7 +254,7 @@ The `pkb/` folder contains the verified reference files. These are PraatGen's so
 
 | File | Purpose |
 |------|---------|
-| `PRAAT_VERSION_FLOOR.txt` | The Praat 6.4.39 version floor, which features are known to need something newer, and which are verified safe at the floor |
+| `PRAAT_VERSION_FLOOR.txt` | The Praat 6.6.30 version floor and what older builds do differently |
 | `PRAAT_DEFINITIVE_CATALOGUE_PART1.txt`, `PRAAT_DEFINITIVE_CATALOGUE_PART2.txt` | The catalogue, in two parts so each reads in full in the Claude app. Complete Praat capability inventory — 136 object types, 3,300+ registered commands (2,536 single-class + 405 cross-class + 364 menu), 365 Formula engine functions — extracted from v6.4.62 source code. The capabilities check: whether Praat can do something and which command does it. The last fallback for verification, never the source for arguments; carries a staleness banner and known-gap list. |
 | `WHITELIST_CURRENT.txt` | Recently verified commands not yet merged into the primary references |
 
@@ -270,6 +270,7 @@ The `pkb/` folder contains the verified reference files. These are PraatGen's so
 | `BEST_PRACTICES_PLUGIN_ARCHITECTURE.txt` | Plugin setup, menu/action registration, include-path resolution, conflict guards, naming registers, packaging and the install folder name |
 | `EML_PROCEDURE_GUIDE.md` | Methodology rules, test-selection logic, graph-type routing, script-generation/flattening model |
 | `EML_PROCEDURE_REGISTRY.md` | Master index of the EML library procedures and which source file contains each |
+| `EML_PROCEDURE_INDEX.md` | The name of every procedure in the EML library |
 
 **EML procedure source files** — Verified implementations that PraatGen reads as algorithmic templates. PraatGen emits flat, self-contained scripts inspired by these procedures — no `include` directives, no companion files:
 
@@ -300,7 +301,7 @@ The `pkb/` folder contains the verified reference files. These are PraatGen's so
 
 These are flattened `.txt` copies of the plugin tree's `.praat` sources; the
 `include ../graphs/….praat` lines and the registry's `**File:**` paths refer to
-the plugin layout, not to the flat PKB. For the full procedure catalogue and signatures, see `EML_PROCEDURE_REGISTRY.md` (632 procedures across 22 files).
+the plugin layout, not to the flat PKB. For the full procedure catalogue and signatures, see `EML_PROCEDURE_REGISTRY.md` (645 procedures across 22 files).
 
 Each PKB source carries the **plugin's** version number verbatim. If a PKB file's version differs from the plugin file it was copied from, the PKB has drifted and should be re-synced.
 
@@ -313,7 +314,6 @@ Each PKB source carries the **plugin's** version number verbatim. If a PKB file'
 | `HANDOFF_TEMPLATE.md` | Template for session handoff documents during long sessions and debugging |
 | `DEVELOPER_MODE_ADDON.md` | Developer-mode extensions for EML Tools contributors |
 | `praatgen_references_complete.md` | Full bibliographic reference list for all works cited across the prompt, appendices, and procedure libraries |
-| `PRAATGEN_CHANGELOG.md` | Master Prompt version history, newest-first |
 
 ---
 
@@ -323,14 +323,15 @@ PraatGen tracks three version numbers:
 
 | Component | Current | What it tracks |
 |-----------|---------|----------------|
-| **Release** | 3.0.2 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
-| **Master Prompt** | 18.0.1 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.0.2. |
-| **PKB Snapshot** | 2026-11-28 | The reference file set. Date-stamped when files are added or revised. |
+| **Release** | 3.1.12 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
+| **Master Prompt** | 18.1.11 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.1.12. |
+| **PKB Snapshot** | 2026-12-05 | The reference file set. Date-stamped when files are added or revised. |
 
 **Release versioning** follows semver conventions:
 - **x.y.z** — Major.Minor.Patch. Major = breaking workflow changes. Minor = new capabilities or reference files. Patch = corrections.
 - The **Release** number and the **Master Prompt** number are independent tracks. The release covers the whole package; the Master Prompt number covers the instruction set inside it. Both are stated on every release so a bug report is unambiguous.
-- **3.0.2 (28 November 2026)** is the current stable release. It ships Master Prompt 18.0.1. The linter checks copied library procedures against the library files in the plugin, and its report names what it checked.
+- **3.1.12 (5 December 2026)** is the current stable release. It ships Master Prompt 18.1.11. Scripts are written for Praat 6.6.30 or later and don't run on an older Praat. Each reported number comes from the pitch method that suits it, and every jitter and shimmer script checks that each file is a sustained tone. The intensity reference explains the three averaging methods, with energy as the default for voice research, and says what to report with a level. PraatGen gives its first reply at once, sends the audit file with the script, and offers to test a script in its own copy of Praat. The linter checks more: the SELF-AUDIT against its template, the plan's features against the script, dialog line lengths, and the pitch tracks a script builds. `PRAATGEN_CHANGELOG.md` lists every change.
+- **3.0.2 (28 November 2026)** shipped Master Prompt 18.0.1. The linter checks copied library procedures against the library files in the plugin, and its report names what it checked.
 - **3.0.1 (28 November 2026)** shipped Master Prompt 18.0.1. It corrected one sentence of the review rule: a fix that would change what the plan says the script does comes to you as a question before delivery. Plausibility warnings again use `@emlCheckPlausibility` from the EML library.
 - **3.0.0 (28 November 2026)** shipped Master Prompt 18.0.0. PraatGen is a plugin for the Claude app, and each mode is a command in the / menu. The EML library files are synced with the EML Stats & Graphs plugin and hold 632 procedures across 22 files.
 - **2.2.7 (27 November 2026)** is the final 2.x release, for projects in the older Claude project format. It ships Master Prompt 17.1.7. Scripts write the Info window in one house style, with a bordered header, titled sections, aligned label and value lines, progress bars for batches, and marks for passes, failures and warnings. To find the EGG channel in a stereo file, PraatGen compares the HNR of each channel's derivative, names the test that way, and adds no calibration step.
@@ -350,7 +351,7 @@ PraatGen tracks three version numbers:
 - **1.0.6 (21 September 2026)** shipped Master Prompt 14.20.0. Library procedures copied into a generated script are renamed to the `emlPG` prefix so they cannot collide with the plugin; the sandbox Praat version is pinned to 6.6.30; the function reference gains the matrix division and comparison forms; the plugin reference gains naming registers, packaging rules and corrected install paths.
 - **1.0.5 (5 August 2026)** shipped Master Prompt 14.17.0. The Praat version floor moved to 6.4.39; the version check emitted into a script names the specific calls that will stop it or return different numbers on the user's build; spectrum, Ltas and PowerCepstrum patterns place ticks with the nice-number procedures.
 - **1.0.4 (31 July 2026)** shipped Master Prompt 14.12.0, folded in the 30 July benchmark dry-run fixes, and added the Praat 6.4.15 version floor with a non-blocking update prompt. The PKB was reconciled against the EML plugin source, the procedure registry updated from that source, and every library file syntax-checked against Praat 6.6.30.
-- Changes landing on `main` after a release are described in `pkb/PRAATGEN_CHANGELOG.md`; the release notes describe cut releases only.
+- Changes landing on `main` after a release are described in `PRAATGEN_CHANGELOG.md` at the repository root, which doesn't ship with the plugin; the release notes describe cut releases only.
 
 ---
 
