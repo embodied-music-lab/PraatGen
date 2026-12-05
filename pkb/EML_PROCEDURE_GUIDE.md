@@ -37,7 +37,7 @@
 #   eml-graphs.praat                v3.0
 #   eml-graphs-form.praat           v2.9
 #   eml-batch-process.praat         v1.3
-#   eml-vibrato-procedures.praat    v2.0  (16 procs incl. drawing)
+#   eml-vibrato-procedures.praat    v2.0  (8 procs, analysis only)
 #   eml-egg-procedures.praat        v1.1
 #
 #   These are the PLUGIN's version numbers, carried verbatim in each PKB
@@ -60,8 +60,8 @@
 # 0. DELIVERY RULE — SELF-CONTAINED SCRIPTS ONLY (hard)
 # ====================================================================
 #
-# Never assume the user has the EML plugin installed. Generated scripts
-# must run on a bare Praat installation.
+# Generated scripts must run on a bare Praat installation, with nothing
+# beside them that the delivery didn't ship.
 #
 # When a script uses a library procedure, COPY THE PROCEDURE BODY into
 # the delivered artifact — either pasted at the bottom of the script
@@ -70,11 +70,10 @@
 # procedure calls comes too, until every @-call resolves inside the
 # delivery.
 #
-# NEVER emit an `include` line pointing at the plugin tree
+# NEVER emit an `include` line pointing into the library's source tree
 # (`include ../graphs/eml-graph-procedures.praat` and friends). Those
-# lines exist inside the plugin sources and are plugin-internal; copying
-# one into generated code produces a script that fails with
-# "Cannot open file" on any machine without the plugin installed.
+# lines belong to the library's own files; copying one into generated
+# code produces a script that stops with "Cannot open file".
 #
 # See RULES_RETRIEVAL.md, Retrieval Protocol step 12, for the two accepted
 # delivery shapes and the SELF-AUDIT requirement.
@@ -111,6 +110,8 @@
 # statistics or when the audience expects bars (e.g., grant reports).
 # For raw data, violin or box plots are preferred because they show
 # distribution shape.
+#
+# Section 5.1 names the procedure for each graph type.
 #
 # 1.2 ADAPTIVE THEMING
 #
@@ -217,22 +218,22 @@
 #
 # Example (two panels side by side):
 #
-#   @emlInitializeDrawingDefaults
-#   @emlResetDrawnExtent
+#   @emlPGInitializeDrawingDefaults
+#   @emlPGResetDrawnExtent
 #   Erase all
 #
 #   # Left panel
-#   @emlSetPanelOrigin: 0, 0
-#   @emlDrawViolinPlot: tableId, "F0 Distribution", "",
+#   @emlPGSetPanelOrigin: 0, 0
+#   @emlPGDrawViolinPlot: tableId, "F0 Distribution", "",
 #   ... "F0 (Hz)", 3.5, 5, "Color", 1, "group", "F0", 0, 0
 #
 #   # Right panel
-#   @emlSetPanelOrigin: 3.5, 0
-#   @emlDrawHistogram: tableId, "F0 Distribution", "F0 (Hz)",
+#   @emlPGSetPanelOrigin: 3.5, 0
+#   @emlPGDrawHistogram: tableId, "F0 Distribution", "F0 (Hz)",
 #   ... "Count", 3.5, 5, "Color", 1, "F0", "", 0, 1, 0, 0, 0
 #
 #   # Save
-#   @emlAssertFullViewport
+#   @emlPGAssertFullViewport
 #   Save as 300-dpi PNG file: outputPath$
 
 # ====================================================================
@@ -339,7 +340,12 @@
 # For k-group tests (ANOVA, KW), pass the Table ID directly —
 # they handle extraction internally via @eml_getGroupData.
 #
-# For acoustic objects:
+# For acoustic objects, read the frames with a vector command first
+# (RULES_CODE.md, "Vectorize by default"): for a Pitch,
+# `List values in all frames: unit$`. The four procedures below walk the
+# frames one query at a time, which that rule measures as hundreds of
+# times slower. Use one only when the vector command doesn't give what the
+# task needs:
 #   Pitch → @emlExtractPitchValues → vector → test
 #   Formant → @emlExtractFormantValues → vector → test
 #   Intensity → @emlExtractIntensityFrames → vector → test
@@ -396,8 +402,10 @@
 #     through eml-result-writer.praat; otherwise write the single
 #     long-format file
 #
-# Text cells pass through eml_csvQuote (RFC 4180 quoting after an ASCII
-# fold), so a label containing a comma or a quote stays one field.
+# Each cell of this export is folded to ASCII and then passes through
+# eml_csvQuote (RFC 4180 quoting), so a label containing a comma or a quote
+# stays one field. A script's own CSV rows call @eml_csvQuote directly, which
+# leaves the text as it is (Rule 27).
 #
 # Shared reporters (@emlReport*) call @emlCSVAdd / @emlCSVAddStr internally.
 # CSV rows contain structured data only — "Why:" pedagogical
@@ -571,20 +579,36 @@
 #
 # This section maps task descriptions to procedure families. When
 # Claude receives a task, search here first for relevant procedures,
-# then consult EML_PROCEDURE_REGISTRY.md for signatures, then read
-# the source file for implementation.
+# then read EML_PROCEDURE_INDEX.md for the names, search
+# EML_PROCEDURE_REGISTRY.md for signatures, and get the source from the
+# linter's --procedure extract.
 #
 # 5.1 DRAWING TASKS
 #
 # "Draw a bar chart / violin / box plot / histogram"
-#   → Graphs: Draw family (@emlDraw*)
+#   → Graphs: Draw family (@emlDraw*), one whole-figure procedure per
+#     graph type, each from a Table: histogram @emlDrawHistogram, violin
+#     @emlDrawViolinPlot, box @emlDrawBoxPlot, bar @emlDrawBarChart
+#   → Two factors: @emlDrawGroupedViolin or @emlDrawGroupedBoxPlot
 #   → Requires: Graphs: Core (@emlSetAdaptiveTheme, @emlSetColorPalette,
 #     @emlComputeAxisRange, @emlDrawAxes)
 #   → If annotation: Graphs: Annotation family
 #
+# "Draw a time series / repeated measures"
+#   → From a Table: @emlDrawTimeSeries (one line, or one line per
+#     group), @emlDrawTimeSeriesCI (with confidence interval bands),
+#     @emlDrawSpaghettiPlot (one trace per subject)
+#
 # "Draw a pitch contour / waveform / spectrum / LTAS"
-#   → Graphs: Draw family (acoustic-specific procedures)
+#   → Graphs: Draw family, from the object itself: Pitch
+#     @emlDrawF0Contour, Sound @emlDrawWaveform, Spectrum
+#     @emlDrawSpectrum, Ltas @emlDrawLTAS
 #   → Requires: Graphs: Core (theming, axes)
+#
+# "A figure built from the Core procedures"
+#   → @emlDrawAxes for the axes, @emlDrawTitle for the title and
+#     subtitle, @emlDrawGridlines (or @emlDrawHorizontalGridlines,
+#     @emlDrawVerticalGridlines) for gridlines at the tick positions
 #
 # "Draw a scatter plot with regression line"
 #   → @emlDrawScatterPlot + @emlBridgeCorrelation
@@ -605,20 +629,36 @@
 # "Compare two groups"
 #   → @emlExtractGroupVectors + @emlTTest (or @emlMannWhitneyU)
 #   → + @emlCohenD (or @emlRankBiserialR) for effect size
+#   → Interval on the mean difference: @emlTTestInterval. Shift
+#     estimate with its interval, beside the rank test:
+#     @emlHodgesLehmannTwoSample
 #   → Report via @emlReportTwoGroupComparison
 #
 # "Compare three or more groups"
 #   → @emlOneWayAnova with .tukey = 1 and .alpha (or @emlKruskalWallis + @emlDunnTest)
+#   → Unequal variances: @emlWelchAnova + @emlGamesHowell
 #   → Report via @emlReportAnovaComparison / @emlReportKWComparison
 #
 # "Compare paired samples"
 #   → @emlTTestPaired (or @emlWilcoxonSignedRank)
+#   → + @emlCohenDz (or @emlMatchedPairsR) for effect size
+#   → Shift estimate with its interval: @emlHodgesLehmannPaired
 #   → Report via @emlReportPairedComparison
 #
 # "Correlate two variables"
 #   → @emlExtractPairedColumns + @emlPearsonCorrelation
 #     (or @emlSpearmanCorrelation)
+#   → Interval on r: @emlPearsonFisherInterval
 #   → Report via @emlReportCorrelationAnalysis
+#
+# "Fit a regression line"
+#   → @emlLinearRegression: .x#, .y# (or @emlTheilSen: .x#, .y#)
+#   → Leverage and Cook's distance: @emlOLSInfluence
+#   → Report via @emlReportRegressionAnalysis
+#
+# "Check a test's assumptions"
+#   → Normality: @emlShapiroWilk: .data#
+#   → Equal variances, from a Table: @emlBrownForsythe
 #
 # "Two-way ANOVA"
 #   → @emlTwoWayAnova: .tableId, .dataCol$, .factor1$, .factor2$, .ssType
@@ -626,7 +666,12 @@
 #
 # "Descriptive statistics"
 #   → @emlExtractColumn + @emlDescribe: .data#, .trim, .confidenceLevel (comprehensive)
-#   → Or individual: @emlMean, @emlSD, @emlMedian, etc.
+#   → Or individual, each from a vector: @emlMean, @emlMedian, @emlMode,
+#     @emlSD, @emlVariance, @emlSEM, @emlRange, @emlQuartiles,
+#     @emlPercentile: .data#, .p, @emlMAD, @emlCI: .data#,
+#     .confidenceLevel, @emlSkewness, @emlKurtosis, @emlGeometricMean,
+#     @emlHarmonicMean, @emlTrimmedMean and @emlWinsorizedMean: .data#,
+#     .proportion
 #
 # "Pairwise comparisons"
 #   → @emlPairwiseT or @emlPairwiseWilcoxon (all pairs with adjustment)
@@ -635,12 +680,39 @@
 # "Adjust p-values"
 #   → @emlHolm (default), @emlBonferroni, @emlBenjaminiHochberg
 #
+# "A whole analysis in one call, with its report"
+#   → @emlRunDescriptiveAnalysis, @emlRunNormalityAnalysis,
+#     @emlRunTwoGroupAnalysis, @emlRunPairedAnalysis,
+#     @emlRunAnovaAnalysis, @emlRunKruskalWallisAnalysis,
+#     @emlRunTwoWayAnalysis, @emlRunCorrelationAnalysis,
+#     @emlRunRegressionAnalysis
+#   → Each takes a Table and column names, checks the columns, runs the
+#     tests and appends the full report to the Info window. The results
+#     are also in the procedure's own variables: the two-group call sets
+#     .p and .mwP, the regression call .slope.
+#   → Test-type words: "parametric", "nonparametric" or "both" (two
+#     groups, paired); "pearson", "spearman" or "both" (correlation);
+#     "ols" or "theil-sen" (regression). With another word, the
+#     two-group and paired calls run no test and the script goes on:
+#     check the result variables after the call.
+#   → The extract's "Library settings" lines go in the script's
+#     constants block, above the call (RULES_RETRIEVAL.md, Retrieval
+#     Protocol step 12). A call that runs before them stops with
+#     "Unknown variable".
+#   → The extract brings 85 to 125 library procedures with one of these.
+#     When the script needs one statistic per file, call the test
+#     procedure itself.
+#   → Verified in standalone scripts on Praat 6.4.39, 4 Dec 2026.
+#
 # 5.3 DATA PREPARATION TASKS
 #
 # "Extract data from a Praat object"
-#   → Stats: Extraction family (@emlExtract*)
-#   → Match object type: Pitch → @emlExtractPitchValues,
-#     Formant → @emlExtractFormantValues, etc.
+#   → A vector command first: `List values in all frames: unit$` for a
+#     Pitch (RULES_CODE.md, "Vectorize by default")
+#   → Otherwise the frame-walking procedures: Pitch →
+#     @emlExtractPitchValues, Formant → @emlExtractFormantValues,
+#     Intensity → @emlExtractIntensityFrames, Harmonicity →
+#     @emlExtractHarmonicityFrames (see 2.5)
 #
 # "Extract column from Table"
 #   → @emlExtractColumn (numeric) or @emlExtractColumnAsStrings
@@ -655,7 +727,8 @@
 #
 # "Format results for Info window"
 #   → Stats: Output family (@emlReport*, @emlFormat*)
-#   → @emlReportHeader to clear and start, @emlReportLine for rows,
+#   → @emlReportHeader to start a report (it appends to the Info
+#     window and clears nothing), @emlReportLine for rows,
 #     @emlReportFooter to close
 #   → Shared reporters (@emlReportTwoGroupComparison, etc.) for
 #     complete test reporting
@@ -683,10 +756,8 @@
 # "Analyze vibrato"
 #   → Vibrato family — full pipeline from @emlVibratoPitchSetup
 #     through @emlVibratoSummary
-#   → Drawing: @emlVibratoDrawFigure for complete 8-panel output.
-#     Component panels: @emlVibratoDrawPitchIntensity,
-#     @emlVibratoDrawCoV, @emlVibratoDrawDualScatter,
-#     @emlVibratoDrawSummaryTable.
+#   → Drawing: use the general graphing procedures. The vibrato library
+#     has no drawing procedures.
 #
 # 5.7 DEMO WINDOW TASKS
 #
@@ -766,8 +837,8 @@
 # ====================================================================
 #
 # PraatGen generates flat, self-contained scripts. Every script runs
-# as-is with zero dependencies — no `include` directives, no
-# companion files, no plugin requirement.
+# as-is with zero dependencies — no `include` directives and no
+# companion files.
 #
 # 6.1 EML PROCEDURES AS ALGORITHMIC TEMPLATES
 #
@@ -852,6 +923,8 @@
 # 7.2 REGISTRY (follower)
 #
 # EML_PROCEDURE_REGISTRY.md lists all procedures with signatures.
+# EML_PROCEDURE_INDEX.md lists every name by section. One tool
+# writes both.
 # Its header records the date and total count. When a source file
 # changes, regenerate the affected section of the registry.
 #

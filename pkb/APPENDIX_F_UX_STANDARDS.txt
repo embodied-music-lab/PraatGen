@@ -3,7 +3,7 @@
 # Part of EML PraatGen GPL-3.0-or-later — Ian Howell, Embodied Music Lab
 #
 # Design standards for user-facing script behavior. When a script meets
-# the triggering criteria for a feature, the compiler MUST implement that
+# the triggering criteria for a feature, PraatGen MUST implement that
 # feature unless the user explicitly opts out.
 #
 # Version: 1.2
@@ -37,6 +37,9 @@
 # 3. STRUCTURAL SAFETY: Output organization should make accidental
 #    overwrites structurally impossible, not merely guarded against.
 #    The user should never lose data because of a script.
+#    The script's own state files are written in place (RULES_CODE.md,
+#    Rule 27): the settings file, the version-check preference and the
+#    STOP sentinel.
 #
 # 4. ORIENTATION: The user should always know what the script is doing,
 #    how far along it is, and how to stop it. Silence breeds anxiety.
@@ -60,10 +63,20 @@
 #
 # S0-WRAP: BREAK YOUR OWN LINES (hard)
 #
-# A `comment:` line that is too wide WRAPS, but the dialog reserves only ONE
-# line of height for it. The wrapped remainder is drawn on top of whatever
-# comes next. The text is not clipped and nothing errors — the layout simply
+# A `comment:` line that is too wide WRAPS, but the dialog reserves the height
+# of ONE row for it. The wrapped remainder is drawn on top of whatever comes
+# next. The text is not clipped and nothing errors — the layout simply
 # does not know the wrap happened, and every line below it is corrupted.
+#
+# Praat computes a dialog's height from its fields, never from the drawn text,
+# and sets the dialog 520 pixels wide (Praat source, sys/Ui.cpp, UiForm_finish,
+# 1 Dec 2026). A comment's row has one of three heights, chosen by the
+# comment's last character: a comment that ends in a period, or is the
+# dialog's last field, gets a full field row; one that ends in a colon gets a
+# header row; any other gets the shortest row. So a line ending in a period is
+# followed by a wider gap than a line with no end mark (rendered, Praat 6.6.30
+# under GTK, 5 Dec 2026). End a comment with a period only where that gap is
+# wanted.
 #
 # Measured, Praat 6.6.30 under GTK: one over-long comment between two short
 # ones wrapped to three lines, and lines two and three overdrew the following
@@ -72,13 +85,24 @@
 # RULE: put in the line breaks yourself. One idea per `comment:`, and keep
 # each under roughly 60 characters. Never build a `comment:` by concatenating
 # a variable of unknown length onto a label — split it across two comments, or
-# truncate the variable.
+# truncate the variable. For text whose length isn't known until run time,
+# wrap it before the dialog opens: @emlWrapText: text$, 56 returns .nLines
+# and .line$ [], each line 56 characters or fewer, and the dialog gets one
+# `comment:` for each line.
 #
 # Wrap width is platform-dependent (GTK, Cocoa and Windows measure text
 # differently), so a line that fits on one machine can wrap on another. Short
 # enough to fit everywhere is the only safe target. This is also why the full
 # text belongs in the Info window as well: it has no layout to break, and the
 # user can select and copy from it.
+#
+# The lint blocks a `comment:` of the script's own when the text it can count
+# is more than 60 characters: the string literals, plus the longest element of
+# a vector the script sets from a literal list.
+#
+# Capital letters are wider. A line that is mostly capitals wraps well short
+# of 60 characters (a 60-character line holding 20 capital W's wrapped, Praat
+# 6.6.30 under GTK). Keep such a line shorter; the lint's count won't catch it.
 #
 # S0A: SUPPRESS STOP BUTTON (hard)
 #
@@ -120,8 +144,15 @@
 #
 # When a dialog contains editable analysis parameters that have
 # canonical values (from APPENDIX_D or other authoritative source),
-# include a "Standard" button that resets all parameter fields to
-# their canonical defaults.
+# include a "Standard" button that resets each parameter field that has
+# a canonical default to that default.
+#
+# Some fields have no canonical default, because they describe the
+# user's own material or hold a setting only the user can choose. An
+# expected pitch range is one example. A field like that starts at the
+# value the user gave in the PRE-FLIGHT, and Standard returns it to that
+# value. Never fill one with a canonical analysis value from the same
+# domain.
 #
 # This is essential for the progressive disclosure pattern: a user
 # who enters Tier 3 (advanced parameters) and experiments with
@@ -145,13 +176,13 @@
 #           positive: "Formant ceiling (Hz)", string$ (formantCeiling)
 #           natural: "Number of formants", string$ (nFormants)
 #           positive: "Window length (s)", string$ (windowLength)
-#           positive: "Pre-emphasis from (Hz)", string$ (preEmphasis)
+#           positive: "Preemphasis from (Hz)", string$ (preEmphasis)
 #       clicked = endPause: "Quit", "Standard", "Run", 3, 0
 #       if clicked = 1
 #           exitScript: "User quit."
 #       elsif clicked = 2
 #           # Reset to canonical defaults
-#           @setSpeakerDefaults: speaker_category
+#           @emlPGSetSpeakerDefaults: speaker_category
 #           nFormants = 5
 #           windowLength = 0.025
 #           preEmphasis = 50
@@ -301,7 +332,7 @@
 #   endif
 #
 #   # Map speaker category to defaults (see S2B)
-#   @setSpeakerDefaults: speaker_category
+#   @emlPGSetSpeakerDefaults: speaker_category
 #
 #   # ---- TIER 3: Advanced (only if requested) ----
 #   if analysis_mode = 2 and customize_parameters = 1
@@ -310,13 +341,13 @@
 #               positive: "Formant ceiling (Hz)", string$ (formantCeiling)
 #               natural: "Number of formants", string$ (nFormants)
 #               positive: "Window length (s)", string$ (windowLength)
-#               positive: "Pre-emphasis from (Hz)", string$ (preEmphasis)
+#               positive: "Preemphasis from (Hz)", string$ (preEmphasis)
 #           clicked = endPause: "Quit", "Standard", "Run", 3, 0
 #           if clicked = 1
 #               exitScript: "User quit."
 #           elsif clicked = 2
 #               # Reset to canonical defaults for selected speaker category
-#               @setSpeakerDefaults: speaker_category
+#               @emlPGSetSpeakerDefaults: speaker_category
 #               nFormants = 5
 #               windowLength = 0.025
 #               preEmphasis = 50
@@ -333,31 +364,10 @@
 # are governed by APPENDIX_D §0/§1 and are not set by speaker
 # category.
 #
-# Implementation as a procedure for reuse by the Standard button:
-#
-#   procedure setSpeakerDefaults: .category
-#       # Speaker category determines formant ceiling (vocal tract
-#       # size). Pitch algorithm selection and parameters are
-#       # governed by APPENDIX_D §0/§1 — not by speaker category.
-#       if .category = 1
-#           # Adult female (speech)
-#           formantCeiling = 5500
-#       elsif .category = 2
-#           # Adult male (speech)
-#           formantCeiling = 5000
-#       elsif .category = 3
-#           # Child (speech)
-#           formantCeiling = 8000
-#       elsif .category = 4
-#           # Adult female (singing)
-#           formantCeiling = 5500
-#       elsif .category = 5
-#           # Adult male (singing)
-#           formantCeiling = 5000
-#       elsif .category = 6
-#           # Custom — values unchanged, proceed to Tier 3
-#       endif
-#   endproc
+# The library procedure @emlSetSpeakerDefaults: .category
+# (eml-core-utilities.txt) sets formantCeiling from the category: 5500 Hz
+# for an adult female, 5000 Hz for an adult male and 8000 Hz for a child;
+# Custom leaves it unchanged. The Standard button calls it again.
 #
 #
 # S2C: LOOP REPOPULATION (hard)
@@ -385,6 +395,13 @@
 # This is why beginPause is preferred over form for any script that
 # might loop or re-run. form blocks execute only once at launch and
 # cannot repopulate.
+#
+# An option menu built from a Table's column names keeps the user's choice
+# the same way. @emlTableColumnNames: tableId lists the names (.nCols,
+# .name$ []). @emlKeepChoice: chosenName$, fallbackIndex returns .idx, the
+# index to give the option menu on the next round: the earlier choice when
+# that column is still there, otherwise the fallback. Call
+# @emlTableColumnNames first; @emlKeepChoice reads its result.
 #
 # SELF-AUDIT must confirm: "Loop repopulation: beginPause defaults use
 # variables" or "Not applicable — no loops."
@@ -474,6 +491,18 @@
 #       appendInfoLine: "Loaded settings from config file."
 #   endif
 #
+# A settings file can be edited or damaged, so clean each stored value as
+# it is read. @emlConfigMenu: val$, lo, hi returns .v: a stored option
+# index, rounded and kept between lo and hi, or lo when the text is
+# unusable. @emlConfigFlag: val$ returns .v: 1 for a stored 1, otherwise 0.
+#
+#               elsif key$ = "channel_handling"
+#                   @emlPGConfigMenu: val$, 1, 3
+#                   cfg_channelHandling = emlPGConfigMenu.v
+#               elsif key$ = "report_rap"
+#                   @emlPGConfigFlag: val$
+#                   cfg_reportRap = emlPGConfigFlag.v
+#
 # Then use cfg_* variables as defaults in beginPause fields:
 #
 #   beginPause: "Analysis settings"
@@ -485,7 +514,7 @@
 #       exitScript: "User quit."
 #   elsif clicked = 2
 #       # Reset to canonical default for selected speaker category
-#       @setSpeakerDefaults: speaker_category
+#       @emlPGSetSpeakerDefaults: speaker_category
 #       cfg_formantCeiling = formantCeiling
 #       # ... redisplay (wrap in repeat/until loop per S0C) ...
 #   endif
@@ -496,6 +525,9 @@
 # defaults, saved preferences, and their current edits.
 #
 # S3E: SAVE PATTERN
+#
+# The settings file is written in place: each save replaces it, and it
+# never passes through @emlGenerateUniquePath (RULES_CODE.md, Rule 27).
 #
 # After successful script completion (not on error or quit), offer
 # to save the current settings. If the feature is default-ON (6+
@@ -561,21 +593,40 @@
 #
 # S4C: CREATION PATTERN
 #
-# Use createFolder() which is a no-op if the folder already exists:
+# Output folders go through @emlEnsureOutputFolder (Rule 26B). It creates
+# every missing level of a path and proves the folder writable by writing
+# a probe file. Give it log/ first, with the STOP file's path as the
+# probe: that creates the user's folder too, and the STOP file is the
+# first file the script writes. The other subfolders are then one level
+# under a folder known to be writable. Create each with nocheck and test
+# it with folderExists (), so a refusal is a message from the script:
 #
-#   # Build output structure
-#   dataDir$ = output_folder$ + "/data"
-#   figDir$ = output_folder$ + "/figures"
-#   logDir$ = output_folder$ + "/log"
-#   createFolder (dataDir$)
-#   createFolder (figDir$)
-#   createFolder (logDir$)
+#   # Build output structure (Rule 26B)
+#   @emlPGStripTrailingSeparators: output_folder$
+#   outputDir$ = emlPGStripTrailingSeparators.result$
+#   dataDir$ = outputDir$ + "/data"
+#   figDir$ = outputDir$ + "/figures"
+#   logDir$ = outputDir$ + "/log"
+#   @emlPGResolveSentinelPath: logDir$
+#   sentinelPath$ = emlPGResolveSentinelPath.path$
+#   @emlPGEnsureOutputFolder: logDir$, sentinelPath$
+#   if emlPGEnsureOutputFolder.writable = 0
+#       exitScript: "Cannot write to the output folder:", newline$, outputDir$
+#   endif
+#   nocheck createFolder: dataDir$
+#   nocheck createFolder: figDir$
+#   if not folderExists (dataDir$) or not folderExists (figDir$)
+#       exitScript: "Cannot create the output subfolders in:", newline$,
+#       ... outputDir$
+#   endif
+#
+# Never pass an input folder to @emlEnsureOutputFolder.
 #
 # S4D: REUSE OF EXISTING STRUCTURE
 #
 # If the user points to a folder that already contains the expected
-# subdirectories, the script uses them without modification. The
-# createFolder() no-op behavior handles this automatically.
+# subdirectories, the script uses them without modification. The S4C
+# pattern leaves an existing folder as it is.
 #
 # For CSV results files: if an existing results file is detected in
 # data/, the script must ask whether to append or create a new file:
@@ -591,12 +642,8 @@
 #           exitScript: "User quit."
 #       elsif clicked = 3
 #           # Generate non-colliding name (Rule 27)
-#           suffix = 2
-#           base$ = proposedName$ - ".csv"
-#           repeat
-#               csvPath$ = dataDir$ + "/" + base$ + "_" + string$ (suffix) + ".csv"
-#               suffix = suffix + 1
-#           until not fileReadable (csvPath$)
+#           @emlPGGenerateUniquePath: dataDir$ + "/" + proposedName$
+#           csvPath$ = emlPGGenerateUniquePath.result$
 #       endif
 #       # If clicked = 2 (Append), csvPath$ unchanged — will appendFile
 #   endif
@@ -629,6 +676,9 @@
 # a way to halt processing after the current file completes, without
 # killing Praat (which loses all unsaved state and Info window content).
 #
+# The sentinel file is created and checked by its library procedures and
+# never passes through @emlGenerateUniquePath (RULES_CODE.md, Rule 27).
+#
 # S5B: MECHANISM
 #
 # The script creates a sentinel file named STOP.txt in the log/
@@ -639,8 +689,8 @@
 #
 #   RUN
 #   ---
-#   To stop processing after the current file, change the
-#   first line of this file from RUN to STOP and save.
+#   To stop processing after the current file,
+#   change the first line from RUN to STOP and save.
 #   The script checks this file after each file completes.
 #
 # S5C: CHECK PATTERN
@@ -648,35 +698,27 @@
 # At the top of each batch loop iteration, read line 1 and perform a
 # case-insensitive comparison:
 #
-#   procedure checkStopSentinel: .sentinelPath$
-#       .shouldStop = 0
-#       if fileReadable (.sentinelPath$)
-#           .content$ = readFile$ (.sentinelPath$)
-#           .firstLine$ = extractWord$ (.content$, "")
-#           if index_caseInsensitive (.firstLine$, "stop") > 0
-#               .shouldStop = 1
-#           endif
-#       endif
-#   endproc
+#   @emlCheckStopSentinel: .sentinelPath$ (eml-batch-process.txt) does
+#   this and returns .shouldStop.
 #
 # Usage in the batch loop:
 #
 #   for iFile from 1 to nFiles
-#       @checkStopSentinel: sentinelPath$
-#       if checkStopSentinel.shouldStop
+#       @emlPGCheckStopSentinel: sentinelPath$
+#       if emlPGCheckStopSentinel.shouldStop
 #           appendInfoLine: newline$,
 #           ... "=== STOPPED BY USER after ",
 #           ... string$ (iFile - 1), " of ",
 #           ... string$ (nFiles), " files ==="
-#           # Write summary of completed work
-#           @writeBatchSummary
-#           # Reset sentinel for next run
-#           @initSentinel: sentinelPath$
 #           goto BATCH_END
 #       endif
 #       # ... process file ...
 #   endfor
 #   label BATCH_END
+#   # Reset the sentinel for the next run: after a stop and after a normal
+#   # finish, this one call (S5E)
+#   @emlPGInitSentinel: sentinelPath$
+#   # Write the summary of completed work (S8A)
 #
 # S5D: ANNOUNCEMENT
 #
@@ -690,9 +732,11 @@
 #
 # S5E: CLEANUP
 #
-# On normal batch completion (no interrupt), reset the sentinel to RUN
-# so it is ready for the next run. Do NOT delete it — the persistent
-# file is part of the output structure.
+# After the batch loop, reset the sentinel to RUN so it is ready for the
+# next run: one @emlInitSentinel call after the loop's end label, which a
+# normal finish and a stop both reach. Do NOT delete it — the persistent
+# file is part of the output structure. The lint blocks a script that checks
+# the sentinel in a loop and has no @emlInitSentinel call after that loop.
 #
 # SELF-AUDIT must confirm: "Graceful interrupt: STOP sentinel
 # [implemented / offered as opt-in / not applicable]."
@@ -757,13 +801,17 @@
 #
 # Every batch iteration must report to the Info window:
 #
-#   @infoBar: iFile, nFiles, 20
+#   @emlPGInfoBar: iFile, nFiles, 20
 #   appendInfoLine: "  [ ", string$ (iFile), " / ", string$ (nFiles), " ] ",
-#   ... infoBar.result$, "  ", baseName$
+#   ... emlPGInfoBar.result$, "  ", baseName$
 #
 # (infoBar and the Info window characters: S8D.)
 #
 # This gives the user a running count and current file identity.
+#
+# Print this line first in each iteration, before the file is read, so that
+# every warning and status line for a file appears under that file's
+# progress line.
 #
 # S7B: ENHANCED REPORTING (long batches, 20+ files)
 #
@@ -816,24 +864,35 @@
 #
 # Minimum summary content:
 #
-#   @infoSection: "Complete"
-#   @infoLine: "Files processed", string$ (nProcessed)
-#   @infoLine: "Files skipped", string$ (nSkipped)
-#   @infoLine: "Warnings", string$ (nWarnings)
-#   @infoLine: "Output", csvPath$
-#   @infoRule
+#   @emlPGInfoSection: "Complete"
+#   @emlPGInfoLine: "Files processed", string$ (nProcessed)
+#   @emlPGInfoLine: "Files skipped", string$ (nSkipped)
+#   @emlPGInfoLine: "Warnings", string$ (nWarnings)
+#   @emlPGInfoLine: "Output", csvPath$
+#   @emlPGInfoRule
 #
 # (infoSection, infoLine, infoRule: S8D.)
 #
 # S8B: DATA RANGE SUMMARY
 #
 # For analysis scripts, include the range of key measures across all
-# processed files. This gives the researcher an immediate quality check:
+# processed files. This gives the researcher an immediate quality check.
 #
-#   @infoSection: "Measure ranges"
-#   @infoLine: "Mean F0 (Hz)", fixed$ (minMeanF0, 1) + " - " + fixed$ (maxMeanF0, 1)
-#   @infoLine: "Jitter (%)", fixed$ (minJitter, 3) + " - " + fixed$ (maxJitter, 3)
-#   @infoLine: "Shimmer (%)", fixed$ (minShimmer, 3) + " - " + fixed$ (maxShimmer, 3)
+# Keep each measure's per-file values in a vector the size of the batch,
+# started as undefined so a skipped or failed file stays undefined.
+# @emlRemoveUndefined: values# returns .result# without the undefined
+# entries, and @emlRange: values# returns .min and .max:
+#
+#   # before the loop
+#   meanF0# = zero# (nFiles) + undefined
+#   # in the loop, for each measured file
+#   meanF0# [iFile] = meanF0
+#   # in the summary
+#   @emlPGInfoSection: "Measure ranges"
+#   @emlPGRemoveUndefined: meanF0#
+#   @emlPGRange: emlPGRemoveUndefined.result#
+#   @emlPGInfoLine: "Mean F0 (Hz)", fixed$ (emlPGRange.min, 1) + " - " + fixed$ (emlPGRange.max, 1)
+#   # ... the same three lines for each measure ...
 #
 # Outlier values in these ranges immediately alert the researcher to
 # potential data quality issues.
@@ -848,10 +907,14 @@
 #   # to) appendInfoLine, so the log persists after the Info window
 #   # is cleared by the next script run.
 #
-# Alternatively, at script end, capture Info window content:
+# Alternatively, at script end, @emlSaveInfoToFile writes the Info
+# window's text to the log. It goes through @emlGenerateUniquePath, so it
+# never overwrites, and it returns .success and .actualPath$. In the file
+# it folds characters outside ASCII to ASCII equivalents, so an accented
+# file name appears there without its accent:
 #
-#   info$ = info$ ()
-#   writeFile: logPath$, info$
+#   @emlPGSaveInfoToFile: logPath$
+#   logPath$ = emlPGSaveInfoToFile.actualPath$
 #
 # SELF-AUDIT must confirm: "Post-completion summary: [implemented /
 # not applicable]."
@@ -866,7 +929,8 @@
 #   - a header: a rule line, the script's title, date$ (), a rule line
 #   - titled sections, each preceded by a blank line
 #   - label-value lines: two-space indent, label padded to 22 characters,
-#     units in the label ("Pitch floor (Hz)")
+#     units in the label ("Pitch floor (Hz)"); @emlInfoLine puts two spaces
+#     after a label of 22 characters or more
 #   - the S8A summary as the last section, closed by a rule line
 #   - batch progress (S7A) as "[ 12 / 40 ] " + a 20-character bar + name
 #   - pass, fail and warning lines marked with the ok, fail and warn marks
@@ -877,7 +941,24 @@
 # window table uses columns padded with spaces (tabs don't align in the
 # Info window). When the Info window is the only output, rows stay
 # tab-separated, with a header row carrying units, so they paste into a
-# spreadsheet.
+# spreadsheet. Print each padded row with @emlInfoRow: cells$#, widths#.
+# It indents two spaces and pads each cell with @emlPadCell, and a cell
+# past the end of widths# takes the last width.
+# Pad each cell with @emlPadCell: text$, width. It cuts a
+# cell that is too long and always leaves one space before the next
+# column. @emlPadRight: text$, targetLength pads and never cuts, for a
+# column where nothing may be lost. Both return .result$. Numbers in the
+# table go through @emlNumberCell: value, decimals, missing$, which gives
+# missing$ for an undefined value and the @eml_fixed result otherwise
+# (Rule 22).
+#
+#   widths# = { 22, 12 }
+#   @emlPGInfoRow: { "File", "Jitter (%)", "Shimmer (%)" }, widths#
+#   @emlPGNumberCell: jitterLocalPct, 3, "-"
+#   jitterCell$ = emlPGNumberCell.result$
+#   @emlPGNumberCell: shimmerLocalPct, 3, "-"
+#   shimmerCell$ = emlPGNumberCell.result$
+#   @emlPGInfoRow: { fileName$, jitterCell$, shimmerCell$ }, widths#
 #
 # Characters are set once, at the top of the script. When the Info window
 # is mirrored to a file (S8C), use the ASCII set, because the file-output
@@ -894,49 +975,23 @@
 #   infoWarn$ = "⚠"
 #   # ASCII set: "=", "-", "#", ".", "+", "x", "!"
 #
-#   procedure infoRule
-#       .line$ = ""
-#       for .i to infoWidth
-#           .line$ = .line$ + infoRule$
-#       endfor
-#       appendInfoLine: .line$
-#   endproc
+#   Four library procedures in eml-core-utilities.txt print this style:
+#   @emlInfoRule, @emlInfoSection: .title$, @emlInfoLine: .label$, .value$
+#   and @emlInfoBar: .done, .total, .width (returns .result$). They read
+#   infoWidth and the characters set above.
 #
-#   procedure infoSection: .title$
+# Header. vc_printed comes from the version check (S15F): when the check
+# wrote its list, the report goes below it; when it wrote nothing, this line
+# clears the window. Either way the window is cleared once in a run (Rule 22).
+#   if vc_printed = 0
+#       writeInfoLine: ""
+#   else
 #       appendInfoLine: ""
-#       .line$ = "  " + infoDash$ + infoDash$ + " " + .title$ + " "
-#       while length (.line$) < infoWidth
-#           .line$ = .line$ + infoDash$
-#       endwhile
-#       appendInfoLine: .line$
-#   endproc
-#
-#   procedure infoLine: .label$, .value$
-#       .line$ = "  " + .label$
-#       while length (.line$) < 24
-#           .line$ = .line$ + " "
-#       endwhile
-#       appendInfoLine: .line$, .value$
-#   endproc
-#
-#   procedure infoBar: .done, .total, .width
-#       .filled = round (.width * .done / .total)
-#       .result$ = ""
-#       for .i to .width
-#           if .i <= .filled
-#               .result$ = .result$ + infoFull$
-#           else
-#               .result$ = .result$ + infoEmpty$
-#           endif
-#       endfor
-#   endproc
-#
-# Header:
-#   writeInfoLine: ""
-#   @infoRule
+#   endif
+#   @emlPGInfoRule
 #   appendInfoLine: "  ", scriptTitle$
 #   appendInfoLine: "  ", date$ ()
-#   @infoRule
+#   @emlPGInfoRule
 
 # ============================================================================
 # S9 AUTO-GENERATED OUTPUT FILENAMES
@@ -963,25 +1018,35 @@
 #
 # S9C: DATE STAMP EXTRACTION
 #
-# Use the @buildDateStamp procedure (S12C):
+# Use the library procedure @emlBuildDateStamp (S12):
 #
-#   @buildDateStamp
-#   dateStamp$ = buildDateStamp.result$
+#   @emlPGBuildDateStamp
+#   dateStamp$ = emlPGBuildDateStamp.result$
 #   # Result: "2026-02-26"
+#
+# A script that names its output with @emlProposeName (S9D) doesn't need
+# this procedure: @emlProposeName builds the date itself. Copy
+# @emlBuildDateStamp only when a line of the script calls it.
 #
 # S9D: INPUT IDENTIFIER EXTRACTION
 #
-# Use the @proposeName procedure (S12E) which handles both folder-based
+# The library procedure @emlProposeName (S12) handles both folder-based
 # and file-based inputs. For manual extraction:
 #
-# For folder-based batch scripts, extract the folder name:
+# For folder-based batch scripts, extract the folder name. Drop trailing
+# separators first (Rule 26B), and accept both "/" and "\":
 #
-#   # Given: input_folder$ = "/Users/researcher/Study1/Session1"
-#   slashPos = rindex (input_folder$, "/")
-#   if slashPos > 0
-#       folderName$ = right$ (input_folder$, length (input_folder$) - slashPos)
-#   else
-#       folderName$ = input_folder$
+#   # Given: input_folder$ = "/Users/researcher/Study1/Session1/"
+#   folderPath$ = input_folder$
+#   while length (folderPath$) > 1 and (right$ (folderPath$, 1) = "/"
+#   ... or right$ (folderPath$, 1) = "\")
+#       folderPath$ = left$ (folderPath$, length (folderPath$) - 1)
+#   endwhile
+#   slashPos = max (rindex (folderPath$, "/"), rindex (folderPath$, "\"))
+#   folderName$ = right$ (folderPath$, length (folderPath$) - slashPos)
+#   # A root or a bare drive leaves no usable name
+#   if folderName$ = "" or right$ (folderName$, 1) = ":"
+#       folderName$ = "batch"
 #   endif
 #   # folderName$ = "Session1"
 #
@@ -1009,13 +1074,15 @@
 # the scaffold, so present only the filename for editing:
 #
 #   # Script builds the proposed name
-#   @proposeName: scriptID$, input_folder$, "csv"
-#   proposedName$ = proposeName.result$
+#   @emlPGProposeName: scriptID$, input_folder$, "csv"
+#   proposedName$ = emlPGProposeName.result$
 #
-#   # User can edit the filename; directory already chosen
+#   # User can edit the filename; directory already chosen. A sentence:
+#   # field, because the proposed name carries the input folder's name and
+#   # a word: field refuses a name with a space
 #   beginPause: "Output filename"
 #       comment: "Proposed output filename (edit if desired):"
-#       word: "Output filename", proposedName$
+#       sentence: "Output filename", proposedName$
 #   clicked = endPause: "Quit", "OK", 2, 0
 #   if clicked = 1
 #       exitScript: "User quit."
@@ -1027,8 +1094,8 @@
 # When output scaffolding is NOT active (simple scripts), use outfile:
 # with the proposed name as default:
 #
-#   @proposeName: scriptID$, sound_file$, "csv"
-#   outfile: "Save results as", defaultDirectory$ + "/" + proposeName.result$
+#   @emlPGProposeName: scriptID$, sound_file$, "csv"
+#   outfile: "Save results as", defaultDirectory$ + "/" + emlPGProposeName.result$
 #
 # SELF-AUDIT must confirm: "Auto-generated filenames: [implemented for
 # all output files / not applicable]."
@@ -1156,113 +1223,118 @@
 # S12 PROCEDURES LIBRARY
 # ============================================================================
 #
-# The following reusable procedures implement Appendix F patterns.
-# They are EML Graphs procedures in eml-graph-procedures.txt
-# (see EML_PROCEDURE_REGISTRY.md, Graphs: Core).
+# The reusable procedures that implement Appendix F patterns are library
+# procedures. Copy each one through the linter's extract (RULES_RETRIEVAL).
+# The examples in this appendix call the copies by their emlPG names.
+# The list is grouped by need. The library file follows in brackets.
 #
-# S12A: @checkStopSentinel
+# Folders, files and names
+#   @emlCheckInputFolder: .folder$            returns .result$ (stripped)
+#                                             and .exists; creates nothing
+#                                             [eml-batch-process]
+#   @emlEnsureOutputFolder: .folder$, .probePath$
+#                                             creates every missing level;
+#                                             returns .writable; output
+#                                             folders only [eml-batch-process]
+#   @emlStripTrailingSeparators: .path$       returns .result$
+#                                             [eml-batch-process]
+#   @emlLastPathComponent: .path$, .fallback$ returns .result$, the folder
+#                                             or file name [eml-batch-process]
+#   @emlGenerateUniquePath: .path$            returns .result$, a path that
+#                                             doesn't exist yet
+#                                             [eml-core-utilities]
+#   @emlProposeName: .scriptID$, .inputPath$, .extension$
+#                                             returns .result$ (S9B)
+#                                             [eml-core-utilities]
+#   @emlBuildDateStamp                        returns .result$, "YYYY-MM-DD"
+#                                             [eml-batch-process]
 #
-#   procedure checkStopSentinel: .sentinelPath$
-#       .shouldStop = 0
-#       if fileReadable (.sentinelPath$)
-#           .content$ = readFile$ (.sentinelPath$)
-#           .firstLine$ = extractWord$ (.content$, "")
-#           if index_caseInsensitive (.firstLine$, "stop") > 0
-#               .shouldStop = 1
-#           endif
-#       endif
-#   endproc
+# Reading input
+#   @emlReadChecked: .path$, .type$           returns .ok and .id
+#                                             [eml-batch-process]
+#   @emlCheckSourceFile: .path$               a CSV scanned as text before
+#                                             Praat reads it; returns
+#                                             .nIssues and .report$
+#                                             [eml-extract]
+#   @emlValidateTable: .tableId, .requiredColumns$
+#                                             returns .valid and .message$
+#                                             [eml-extract]
+#   @emlValidateNumericColumn: .tableId, .columnName$
+#                                             returns .valid and .message$
+#                                             [eml-extract]
+#   @emlGraphsPitchWindowCheck: .sourceId, .floor
+#                                             returns .tooShort and
+#                                             .message$, for filtered
+#                                             autocorrelation
+#                                             [eml-graphs-form]
 #
-# S12B: @initSentinel
+# Batch control
+#   @emlResolveSentinelPath: .folder$         returns .path$, a STOP file
+#                                             path that is free or the
+#                                             script's own, and .displaced
+#                                             [eml-batch-process]
+#   @emlInitSentinel: .sentinelPath$          [eml-batch-process]
+#   @emlCheckStopSentinel: .sentinelPath$     returns .shouldStop
+#                                             [eml-batch-process]
+#   @emlAddFlag: .flags$, .code$              returns .result$, the flags
+#                                             text with one more code
+#                                             [eml-batch-process]
 #
-#   procedure initSentinel: .sentinelPath$
-#       writeFileLine: .sentinelPath$, "RUN"
-#       appendFileLine: .sentinelPath$, "---"
-#       appendFileLine: .sentinelPath$, "To stop processing after the current file, change the"
-#       appendFileLine: .sentinelPath$, "first line of this file from RUN to STOP and save."
-#       appendFileLine: .sentinelPath$, "The script checks this file after each file completes."
-#   endproc
+# Dialogs and settings
+#   @emlSetSpeakerDefaults: .category         sets formantCeiling (S2B)
+#                                             [eml-core-utilities]
+#   @emlWrapText: .s$, .width                 returns .nLines and .line$ []
+#                                             (S0-WRAP) [eml-output]
+#   @emlTableColumnNames: .tableId            returns .nCols and .name$ []
+#                                             [eml-extract]
+#   @emlKeepChoice: .name$, .fallback         returns .idx (S2C)
+#                                             [eml-extract]
+#   @emlConfigMenu: .raw$, .lo, .hi           returns .v (S3D)
+#                                             [eml-graphs-form]
+#   @emlConfigFlag: .raw$                     returns .v (S3D)
+#                                             [eml-graphs-form]
+#   @emlCommaListToVector: .s$                a comma-separated text field
+#                                             as a string vector; returns
+#                                             .v$# and .n
+#                                             [eml-core-utilities]
 #
-# S12C: @buildDateStamp
+# Info window and log
+#   @emlInfoRule, @emlInfoSection: .title$, @emlInfoLine: .label$, .value$,
+#   @emlInfoBar: .done, .total, .width        the S8D Info window style
+#                                             [eml-core-utilities]
+#   @emlInfoRow: .cells$#, .widths#           prints one table row, each
+#                                             cell padded to its width (S8D)
+#                                             [eml-batch-process]
+#   @emlNumberCell: .value, .decimals, .missing$
+#                                             returns .result$: .missing$
+#                                             for an undefined value, else
+#                                             the number at that many
+#                                             decimals; for a CSV cell too
+#                                             (Rule 22) [eml-batch-process]
+#   @eml_fixed: .value, .decimals             returns .result$, the number
+#                                             at exactly that many decimals
+#                                             (Rule 22) [eml-output]
+#   @emlPadCell: .text$, .width               returns .result$, padded or
+#                                             cut to the width (S8D)
+#                                             [eml-analysis]
+#   @emlPadRight: .text$, .targetLength       returns .result$, padded and
+#                                             never cut (S8D) [eml-output]
+#   @emlFormatP: .pValue                      returns .formatted$ and
+#                                             .bare$ [eml-output]
+#   @emlSaveInfoToFile: .filePath$            returns .success and
+#                                             .actualPath$ (S8C)
+#                                             [eml-output]
 #
-#   procedure buildDateStamp
-#       .vec# = date# ()
-#       .year$ = string$ (.vec#[1])
-#       .month$ = right$ ("0" + string$ (.vec#[2]), 2)
-#       .day$ = right$ ("0" + string$ (.vec#[3]), 2)
-#       .result$ = .year$ + "-" + .month$ + "-" + .day$
-#   endproc
+# Writing a CSV
+#   @eml_csvQuote: .s$                        returns .result$, a text cell
+#                                             in double quotes, inner quotes
+#                                             doubled (Rule 27) [eml-output]
 #
-# S12D: @buildOutputScaffold
-#
-#   procedure buildOutputScaffold: .rootDir$, .makeData, .makeFigures, .makeLog
-#       if .makeData
-#           .dataDir$ = .rootDir$ + "/data"
-#           createFolder (.dataDir$)
-#       else
-#           .dataDir$ = ""
-#       endif
-#       if .makeFigures
-#           .figDir$ = .rootDir$ + "/figures"
-#           createFolder (.figDir$)
-#       else
-#           .figDir$ = ""
-#       endif
-#       if .makeLog
-#           .logDir$ = .rootDir$ + "/log"
-#           createFolder (.logDir$)
-#       else
-#           .logDir$ = ""
-#       endif
-#   endproc
-#
-# S12E: @proposeName
-#
-#   procedure proposeName: .scriptID$, .inputPath$, .extension$
-#       # Extract input identifier (last path component, no extension)
-#       .slashPos = rindex (.inputPath$, "/")
-#       if .slashPos > 0
-#           .component$ = right$ (.inputPath$,
-#           ... length (.inputPath$) - .slashPos)
-#       else
-#           .component$ = .inputPath$
-#       endif
-#       .dotPos = rindex (.component$, ".")
-#       if .dotPos > 1
-#           .identifier$ = left$ (.component$, .dotPos - 1)
-#       else
-#           .identifier$ = .component$
-#       endif
-#       # Build date stamp
-#       @buildDateStamp
-#       # Assemble proposed name
-#       .result$ = .scriptID$ + "_" + .identifier$ + "_"
-#       ... + buildDateStamp.result$ + "." + .extension$
-#   endproc
-#
-# S12F: @nonCollidingPath
-#
-#   procedure nonCollidingPath: .dir$, .proposedName$
-#       .path$ = .dir$ + "/" + .proposedName$
-#       if fileReadable (.path$)
-#           # Extract base and extension
-#           .dotPos = rindex (.proposedName$, ".")
-#           if .dotPos > 1
-#               .base$ = left$ (.proposedName$, .dotPos - 1)
-#               .ext$ = right$ (.proposedName$,
-#               ... length (.proposedName$) - .dotPos + 1)
-#           else
-#               .base$ = .proposedName$
-#               .ext$ = ""
-#           endif
-#           .suffix = 2
-#           repeat
-#               .path$ = .dir$ + "/" + .base$ + "_"
-#               ... + string$ (.suffix) + .ext$
-#               .suffix = .suffix + 1
-#           until not fileReadable (.path$)
-#       endif
-#   endproc
+# Summaries
+#   @emlRemoveUndefined: .data#               returns .result#
+#                                             [eml-core-utilities]
+#   @emlRange: .data#                         returns .min, .max and .range
+#                                             (S8B) [eml-core-descriptive]
 
 ---
 
@@ -1432,19 +1504,27 @@ standards (Rule 33).*
 #
 # EVERY generated script emits the check. There is no case where it is omitted.
 #
-# The floor is Praat 6.4.39 (PRAAT_VERSION_FLOOR.txt). The script carries a
-# LIST of the specific things it uses that need something newer than the floor,
-# each with its own minimum and its own consequence. Not one number — a list,
-# because "this script needs 6.4.62" tells the user nothing about what will
-# happen or why.
+# The floor is Praat 6.6.30 (PRAAT_VERSION_FLOOR.txt). Below it the script
+# does not run. The check shows one fixed sentence, "PraatGen writes scripts
+# for Praat 6.6.30 or later.", the version the user is running and where to
+# update, with one button, Quit. PraatGen checks nothing below the floor, and
+# a command the floor file doesn't list has an unknown minimum there.
 #
-# If the script uses nothing above the floor, the list holds one entry: the
-# floor itself. The check still ships. A user below 6.4.39 must be told.
+# The script also carries a LIST of the things it uses that
+# PRAAT_VERSION_FLOOR.txt records above the floor, each with its own minimum
+# and its own consequence, because "this script needs 7.1" tells the user
+# nothing about what will happen or why. Nothing known above the floor stops
+# a script or changes a number, so the list starts empty.
 #
 # S15B: PLACEMENT
 #
 # Before the first object creation and before the first file write, so a user
 # who quits is left with exactly what they started with.
+#
+# When the script sets Text writing preferences: "UTF-8", that line comes
+# directly before the check (RULES_CODE.md, "Script opening"), so it also
+# covers the check's own preference file. It changes one Praat preference
+# and creates nothing.
 #
 # S15C: WHAT IT REPORTS
 #
@@ -1463,21 +1543,27 @@ standards (Rule 33).*
 #           versions are. This is the dangerous kind and must not be worded
 #           like a warning about a missing feature.
 #
-# NO GENERIC MESSAGE. Never emit "your Praat is old" or "some features may not
-# work". If nothing in this script is affected, say nothing. Every line the
-# user reads must name something in the script in front of them.
+# A STOPS entry that applies refuses the run, as the floor does: the dialog
+# has one button, Quit. "Run anyway" is offered only when every entry that
+# applies is a DIFFERS entry. A user is never offered a run that will stop.
+#
+# NO GENERIC MESSAGE beyond the floor sentence. Never emit "your Praat is old"
+# or "some features may not work". Every entry in the list names something in
+# the script in front of the user.
 #
 # S15D: CONDITION ON THE ARGUMENTS, NOT JUST THE COMMAND (hard)
 #
-# Some entries depend on how the command is called. `Get CPPS` is the worked
-# case: at the 6.4.24 revision, straight tilt lines moved by -0.01 to +0.41 dB
-# while exponential-decay fits moved by more than 3 dB.
+# Some changes depend on how the command is called. `Get CPPS` is the measured
+# case, below the floor: at the 6.4.24 revision, straight tilt lines moved by
+# -0.01 to +0.41 dB while exponential-decay fits moved by more than 3 dB.
 #
-# So an entry is keyed to the call the script actually emits. A script using a
-# straight tilt line and one using exponential decay do not get the same
-# warning, and a script whose settings are unaffected gets no entry at all.
+# So an entry above the floor is keyed to the call the script actually emits,
+# and a script whose settings are unaffected gets no entry for it.
 #
 # S15E: SUPPRESSION IS STAMPED, NOT PERMANENT (hard)
+#
+# The version-check preference is written in place and never passes
+# through @emlGenerateUniquePath (RULES_CODE.md, Rule 27).
 #
 #   config key            silences        only while
 #   --------------------  --------------  --------------------------------
@@ -1488,10 +1574,15 @@ standards (Rule 33).*
 # requirement level dismissed, so a dismissal covers that level and nothing
 # above it:
 #
-#   Dismissed on 6.4.30 for a script needing 6.4.46 -> stores 6446.
-#   They upgrade to 6.6.30; nothing fires, they are past it.
-#   A year later a script needs 7100 and they are still on 6.6.30:
-#     6446 >= 7100 ?  NO  ->  it fires again.
+#   Dismissed on 6.6.30 for a script with one DIFFERS entry needing 7100
+#   -> stores 7100.
+#   They upgrade to 7.1; nothing fires, they are past it.
+#   A year later a script has a DIFFERS entry needing 7200 and they are
+#   still on 7.1:
+#     7100 >= 7200 ?  NO  ->  it fires again.
+#
+# A refusal is never suppressed: the floor and STOPS entries don't read the
+# preference file, and their dialog has no "Check again next time" box.
 #
 # Never write a bare permanent flag.
 #
@@ -1500,30 +1591,39 @@ standards (Rule 33).*
 # Top level, not inside a procedure: no leading-dot names, everything
 # `vc_`-prefixed so it cannot collide with the script it guards.
 #
-#   vc_n = 2
-#   vc_needs# = {6439, 6462}
-#   vc_what$# = {"Get CPPS (exponential-decay tilt line)",
-#       ... "Sound: To TextGrid (speech activity, Silero)"}
-#   vc_kind$# = {"DIFFERS", "STOPS"}
-#   vc_note$# = {"your build reports this measure about 1.8 dB from current",
-#       ... "this command does not exist in your version; the script stops here"}
+#   vc_floor = 6630
+#   vc_floorText$ = "PraatGen writes scripts for Praat 6.6.30 or later."
+#   vc_n = 0
 #   vc_url$ = "https://www.fon.hum.uva.nl/praat/"
 #   vc_prefPath$ = preferencesDirectory$ + "/eml_version_check.txt"
+#   vc_key$ = "suppressed_for_min" + tab$
 #
-#   # highest requirement in the list, for the suppression stamp
-#   vc_max = 0
+#   # what applies to THIS user, and does any of it stop the script?
+#   vc_refuse = 0
+#   if praatVersion < vc_floor
+#       vc_refuse = 1
+#   endif
+#   vc_listed = 0
+#   vc_max = vc_floor
 #   for vc_i to vc_n
 #       if vc_needs# [vc_i] > vc_max
 #           vc_max = vc_needs# [vc_i]
+#       endif
+#       if praatVersion < vc_needs# [vc_i]
+#           vc_listed = vc_listed + 1
+#           if vc_stops# [vc_i] = 1
+#               vc_refuse = 1
+#           endif
 #       endif
 #   endfor
 #
 #   vc_forMin = 0
 #   if fileReadable (vc_prefPath$)
 #       vc_prefTxt$ = readFile$ (vc_prefPath$)
-#       vc_k = index (vc_prefTxt$, "suppressed_for_min" + tab$)
+#       vc_k = index (vc_prefTxt$, vc_key$)
 #       if vc_k > 0
-#           vc_rest$ = mid$ (vc_prefTxt$, vc_k + 19, 20) + newline$
+#           vc_rest$ = mid$ (vc_prefTxt$, vc_k + length (vc_key$),
+#               ... length (vc_prefTxt$)) + newline$
 #           vc_forMin = number (left$ (vc_rest$,
 #               ... index (vc_rest$, newline$) - 1))
 #           if vc_forMin = undefined
@@ -1532,17 +1632,10 @@ standards (Rule 33).*
 #       endif
 #   endif
 #
-#   # how many entries actually apply to THIS user?
-#   vc_hits = 0
-#   for vc_i to vc_n
-#       if praatVersion < vc_needs# [vc_i]
-#           vc_hits = vc_hits + 1
-#       endif
-#   endfor
-#
-#   if vc_hits > 0 and vc_forMin < vc_max
-#       writeInfoLine: "This script uses ", vc_hits,
-#           ... " thing(s) your Praat does not have as this script expects."
+#   vc_printed = 0
+#   if vc_refuse = 1 or (vc_listed > 0 and vc_forMin < vc_max)
+#       vc_printed = 1
+#       writeInfoLine: vc_floorText$
 #       appendInfoLine: "You are running ", praatVersion$, "."
 #       appendInfoLine: ""
 #       for vc_i to vc_n
@@ -1556,27 +1649,35 @@ standards (Rule 33).*
 #       appendInfoLine: "Update here:  ", vc_url$
 #
 #       beginPause: "Praat version"
-#           comment: "This script uses " + string$ (vc_hits) +
-#               ... " thing(s) your Praat handles differently."
+#           comment: vc_floorText$
 #           comment: "You are running " + praatVersion$ + "."
-#           comment: ""
-#           for vc_i to vc_n
-#               if praatVersion < vc_needs# [vc_i]
-#                   comment: "- " + vc_what$# [vc_i] +
-#                       ... "  (needs " + string$ (vc_needs# [vc_i]) + ")"
-#                   comment: "    " + vc_note$# [vc_i]
-#               endif
-#           endfor
+#           if vc_listed > 0
+#               comment: ""
+#               for vc_i to vc_n
+#                   if praatVersion < vc_needs# [vc_i]
+#                       comment: "- " + vc_what$# [vc_i] +
+#                           ... "  (needs " + string$ (vc_needs# [vc_i]) + ")"
+#                       comment: "  " + vc_note$# [vc_i]
+#                   endif
+#               endfor
+#           endif
 #           comment: ""
 #           comment: "Update at:  " + vc_url$
-#           comment: "(the full list is in the Info window, ready to copy)"
-#           boolean: "Check again next time", 1
+#           if vc_listed > 0
+#               comment: "(the full list is in the Info window, ready to copy)"
+#           endif
+#           if vc_refuse = 0
+#               boolean: "Check again next time", 1
+#           endif
+#       if vc_refuse = 1
+#           vc_clicked = endPause: "Quit", 1, 0
+#           exitScript ()
+#       endif
 #       vc_clicked = endPause: "Quit", "Run anyway", 2, 0
 #
 #       if check_again_next_time = 0
 #           writeFileLine: vc_prefPath$, "# EML PraatGen version check"
-#           appendFileLine: vc_prefPath$, "suppressed_for_min", tab$,
-#               ... string$ (vc_max)
+#           appendFileLine: vc_prefPath$, vc_key$, string$ (vc_max)
 #           appendFileLine: vc_prefPath$, "suppressed_at_praat", tab$,
 #               ... string$ (praatVersion)
 #       endif
@@ -1585,32 +1686,59 @@ standards (Rule 33).*
 #       endif
 #   endif
 #
+#   A script that uses something PRAAT_VERSION_FLOOR.txt records above the
+#   floor sets vc_n to the number of such things and, before the block,
+#   the four lists, one element for each. `vc_stops#` holds 1 for a STOPS
+#   entry and 0 for a DIFFERS entry (S15C). The form, with placeholders in
+#   angle brackets (PRAAT_VERSION_FLOOR.txt records nothing above the floor,
+#   so no real entry exists to show):
+#
+#   vc_needs# = {<the minimum as an integer: 7.1.0 is 7100>}
+#   vc_stops# = {<1 or 0>}
+#   vc_what$# = {"<the command or function, as the script calls it>"}
+#   vc_note$# = {"<what happens on the user's version, in the user's terms>"}
+#
 # S15G: NOTES
 #
-#   - `praatVersion` is an integer: major*1000 + minor*100 + patch. 6.4.39 is
-#     6439. `praatVersion$` is the display string.
+#   - `praatVersion` is an integer: major*1000 + minor*100 + patch. 6.6.30 is
+#     6630. `praatVersion$` is the display string.
+#   - The floor lines are the same in every script: `vc_floor` 6630 and
+#     `vc_floorText$` "PraatGen writes scripts for Praat 6.6.30 or later."
+#     The dialog and the Info window open with that sentence.
+#   - With `vc_n = 0` the four lists are never read, so a script with
+#     nothing above the floor doesn't define them.
+#   - Below the floor, or with a STOPS entry that applies, the dialog's one
+#     button is Quit and the script ends with `exitScript ()`, which shows no
+#     second message (Praat 6.4.39 and 6.6.30, 5 Dec 2026).
 #   - A missing or corrupt preference file parses to 0 and therefore WARNS. It
 #     fails loud.
-#   - `vc_note$#` says what happens in the user's terms. For STOPS entries name
-#     the failure ("the script stops here"). For DIFFERS entries give the size
-#     of the disagreement where PRAAT_VERSION_FLOOR.txt provides one.
+#   - For an entry in the list, `vc_note$#` says what happens in the user's
+#     terms. For STOPS entries name the failure ("this command isn't in your
+#     version; the script stops here"). For DIFFERS entries give the size of
+#     the disagreement where PRAAT_VERSION_FLOOR.txt provides one.
 #   - Writing the preference file is the ONE file write permitted before the
 #     gate, and only when the user asked for it.
-#   - Every `comment:` here is short by construction. See S0-WRAP: an over-long
-#     comment wraps but is allocated one line of height, so it overdraws the
-#     entries below it. The entry list is the part most at risk, since its text
-#     is assembled from variables.
+#   - `vc_printed` is 1 when the check wrote its list to the Info window and 0
+#     when it wrote nothing. The script's first Info line after the check reads
+#     it (S8D, Header): `writeInfoLine:` at 0, `appendInfoLine:` at 1. The
+#     window is cleared once in a run, and the list the dialog tells the user
+#     to copy stays above the report.
+#   - Every `comment:` here is 60 characters or fewer (S0-WRAP): write each
+#     `vc_what$#` entry in 44 characters or fewer and each `vc_note$#` entry in
+#     58 or fewer. An over-long comment wraps but is allocated one line of
+#     height, so it overdraws the entries below it. The lint counts both lines
+#     from the lists.
 #   - The list is fixed when the script is generated. A Praat change announced
 #     later will not be in a script written earlier; regeneration is the route
 #     to currency.
 #   - Prefer `"Robust"` over `"Robust slow"` in `Get CPPS`. The latter is
-#     rejected on 6.4.39 and 6.4.46 while working either side of them; see
-#     PRAAT_VERSION_FLOOR.txt §3.
+#     rejected on 6.4.39 and 6.4.46, both below the floor, while working either
+#     side of them; see PRAAT_VERSION_FLOOR.txt §3.
 #
 # Verified Praat 6.6.30, 3 August 2026: decision logic across 11 simulated
 # builds x 4 requirement levels, plus 17 suppression cases. The underlying
 # version facts were measured on seven real builds — 6.4.14, 6.4.20, 6.4.24,
 # 6.4.30, 6.4.39, 6.4.46, 6.6.30.
 #
-# SELF-AUDIT must confirm: "Version check: emitted, <n> entries, highest
+# SELF-AUDIT must confirm: "Version check: emitted, floor 6630, <n> entries, highest
 # minimum <version>." List each entry and its kind.

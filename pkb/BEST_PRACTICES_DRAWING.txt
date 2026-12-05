@@ -120,8 +120,8 @@
 #   Draw inner box
 #   # Nice-number ticks via the EML procedures, per the rule above —
 #   # never bare Marks left:/Marks bottom:
-#   @emlDrawAlignedMarksLeft: yMin, yMax, 5, 0
-#   @emlDrawAlignedMarksBottom: xMin, xMax, 5, 0
+#   @emlPGDrawAlignedMarksLeft: yMin, yMax, 5, 0
+#   @emlPGDrawAlignedMarksBottom: xMin, xMax, 5, 0
 #   Text left: "yes", "Amplitude (dB)"
 #   # Title at a larger size — uses Text special, font state unchanged
 #   Text special: xCenter, "centre", yTitle, "half", "Helvetica", 14, "0", title$
@@ -299,7 +299,7 @@
 # The viewport at save time determines what is captured.
 #
 # CORRECT (using library procedure — preferred):
-#   @emlAssertFullViewport
+#   @emlPGAssertFullViewport
 #   Save as 300-dpi PNG file: outputPath$
 #
 # CORRECT (manual — when library not available):
@@ -351,8 +351,8 @@
 # file names, user input) MUST be sanitized before rendering.
 #
 # The @emlSanitizeLabel procedure handles this:
-#   @emlSanitizeLabel: rawLabel$
-#   safeLabel$ = emlSanitizeLabel.result$
+#   @emlPGSanitizeLabel: rawLabel$
+#   safeLabel$ = emlPGSanitizeLabel.result$
 #
 # Manual escaping (when library not available):
 #   safe$ = replace$ (raw$, "%", "\% ", 0)
@@ -375,8 +375,8 @@
 #   selectObject: soundId
 #   nChannels = Get number of channels
 #   if nChannels > 1
-#       @emlHandleStereo: soundId, fileName$
-#       soundId = emlHandleStereo.resultId
+#       @emlPGHandleStereo: soundId, fileName$
+#       soundId = emlPGHandleStereo.resultId
 #   endif
 #
 # For batch scripts with the pre-selected channel_handling$ option text:
@@ -384,8 +384,8 @@
 #   selectObject: soundId
 #   nChannels = Get number of channels
 #   if nChannels > 1
-#       @emlApplyChannelChoice: soundId, channel_handling$
-#       soundId = emlApplyChannelChoice.resultId
+#       @emlPGApplyChannelChoice: soundId, channel_handling$
+#       soundId = emlPGApplyChannelChoice.resultId
 #   endif
 #
 # See Rule 29 for the full specification.
@@ -403,9 +403,9 @@
 #   lowFreq = Get lowest frequency
 #   highFreq = Get highest frequency
 #   # Compute nice axis range from data
-#   @emlComputeAxisRange: dataMin, dataMax, 10, 0
-#   yMin = emlComputeAxisRange.axisMin
-#   yMax = emlComputeAxisRange.axisMax
+#   @emlPGComputeAxisRange: dataMin, dataMax, 10, 0
+#   yMin = emlPGComputeAxisRange.axisMin
+#   yMax = emlPGComputeAxisRange.axisMax
 #   # Set viewport and axes FIRST
 #   Select inner viewport: ...
 #   Axes: lowFreq, highFreq, yMin, yMax
@@ -415,8 +415,8 @@
 #   Axes: lowFreq, highFreq, yMin, yMax
 #   # Then manual axis marks, nice-number via the procedures
 #   Draw inner box
-#   @emlDrawAlignedMarksBottom: lowFreq, highFreq, 5, 0
-#   @emlDrawAlignedMarksLeft: yMin, yMax, 5, 0
+#   @emlPGDrawAlignedMarksBottom: lowFreq, highFreq, 5, 0
+#   @emlPGDrawAlignedMarksLeft: yMin, yMax, 5, 0
 #
 # Pattern for Ltas:
 #   Same structure as Spectrum above, including the Axes re-assertion after
@@ -428,7 +428,7 @@
 #   # Get dB range from the Ltas itself
 #   minDB = Get minimum: lowFreq, highFreq, "None"
 #   maxDB = Get maximum: lowFreq, highFreq, "None"
-#   @emlComputeAxisRange: minDB, maxDB, 5, 0
+#   @emlPGComputeAxisRange: minDB, maxDB, 5, 0
 #
 # Pattern for PowerCepstrum:
 #   PowerCepstrum uses quefrency (1/frequency) on the x-axis.
@@ -508,8 +508,8 @@
 #
 # For scripts that include the EML library:
 #
-#   @emlSetColorPalette: "color"
-#   Colour: emlSetColorPalette.line$[1]
+#   @emlPGSetColorPalette: "color"
+#   Colour: emlPGSetColorPalette.line$[1]
 #
 # PALETTE OPTIMIZATION (for small group counts):
 # When K < 7, call @emlOptimizePaletteContrast: K after

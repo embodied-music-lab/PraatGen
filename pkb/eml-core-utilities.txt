@@ -1104,5 +1104,199 @@ endproc
 
 
 # ============================================================================
+# PRAATGEN ADDITIONS: UX HELPERS (APPENDIX_F)
+# ============================================================================
+# Provenance: PraatGen additions, 1 December 2026. These six procedures are
+# not in the plugin source yet (UPSTREAM_CORRECTIONS.md).
+
+# ----------------------------------------------------------------------------
+# @emlProposeName
+# Proposes an output file name: scriptID_identifier_YYYY-MM-DD.extension.
+# The identifier is the last component of the input path, without its
+# extension. Trailing separators are dropped first, and both "/" and "\"
+# count as separators. A root or a bare drive gives the identifier "batch".
+# Arguments: .scriptID$, .inputPath$ (a folder or a file), .extension$
+# Outputs: .result$
+# Calls: @emlLastPathComponent (eml-batch-process)
+# ----------------------------------------------------------------------------
+procedure emlProposeName: .scriptID$, .inputPath$, .extension$
+    @emlLastPathComponent: .inputPath$, "batch"
+    .component$ = emlLastPathComponent.result$
+    .dotPos = rindex (.component$, ".")
+    if .dotPos > 1
+        .identifier$ = left$ (.component$, .dotPos - 1)
+    else
+        .identifier$ = .component$
+    endif
+    .result$ = .scriptID$ + "_" + .identifier$ + "_"
+    ... + left$ (date_iso$ (), 10) + "." + .extension$
+endproc
+
+# ----------------------------------------------------------------------------
+# @emlInfoRule
+# Prints a rule line across the Info window (APPENDIX_F S8D).
+# Reads: infoWidth, infoRule$ (set once at the top of the calling script)
+# ----------------------------------------------------------------------------
+procedure emlInfoRule
+    .line$ = ""
+    for .i to infoWidth
+        .line$ = .line$ + infoRule$
+    endfor
+    appendInfoLine: .line$
+endproc
+
+# ----------------------------------------------------------------------------
+# @emlInfoSection
+# Prints a blank line and a titled section line (APPENDIX_F S8D).
+# Arguments: .title$
+# Reads: infoWidth, infoDash$
+# ----------------------------------------------------------------------------
+procedure emlInfoSection: .title$
+    appendInfoLine: ""
+    .line$ = "  " + infoDash$ + infoDash$ + " " + .title$ + " "
+    while length (.line$) < infoWidth
+        .line$ = .line$ + infoDash$
+    endwhile
+    appendInfoLine: .line$
+endproc
+
+# ----------------------------------------------------------------------------
+# @emlInfoLine
+# Prints a label-value line: two-space indent, label padded to 22
+# characters (APPENDIX_F S8D). A label of 22 characters or more is followed
+# by two spaces, so the value never touches it.
+# Arguments: .label$, .value$
+# ----------------------------------------------------------------------------
+procedure emlInfoLine: .label$, .value$
+    .line$ = "  " + .label$
+    while length (.line$) < 24
+        .line$ = .line$ + " "
+    endwhile
+    if length (.label$) >= 22
+        .line$ = .line$ + "  "
+    endif
+    appendInfoLine: .line$, .value$
+endproc
+
+# ----------------------------------------------------------------------------
+# @emlInfoBar
+# Builds a progress bar of .width characters (APPENDIX_F S7A, S8D).
+# Arguments: .done, .total, .width
+# Reads: infoFull$, infoEmpty$
+# Outputs: .result$
+# ----------------------------------------------------------------------------
+procedure emlInfoBar: .done, .total, .width
+    .filled = round (.width * .done / .total)
+    .result$ = ""
+    for .i to .width
+        if .i <= .filled
+            .result$ = .result$ + infoFull$
+        else
+            .result$ = .result$ + infoEmpty$
+        endif
+    endfor
+endproc
+
+# ----------------------------------------------------------------------------
+# @emlSetSpeakerDefaults
+# Sets the formant ceiling from the speaker category (APPENDIX_F S2B).
+# 1 adult female (speech), 2 adult male (speech), 3 child (speech),
+# 4 adult female (singing), 5 adult male (singing), 6 custom (unchanged).
+# Pitch algorithm selection and parameters are governed by APPENDIX_D
+# sections 0 and 1, not by speaker category.
+# Arguments: .category
+# Sets: formantCeiling (the calling script's variable)
+# ----------------------------------------------------------------------------
+procedure emlSetSpeakerDefaults: .category
+    if .category = 1
+        formantCeiling = 5500
+    elsif .category = 2
+        formantCeiling = 5000
+    elsif .category = 3
+        formantCeiling = 8000
+    elsif .category = 4
+        formantCeiling = 5500
+    elsif .category = 5
+        formantCeiling = 5000
+    endif
+endproc
+
+# ============================================================================
+# PRAATGEN ADDITIONS: DEMO WINDOW AND TEXT HELPERS
+# ============================================================================
+# Provenance: PraatGen additions, 1 December 2026. These three procedures are
+# not in the plugin source yet (UPSTREAM_CORRECTIONS.md).
+
+# ----------------------------------------------------------------------------
+# @emlIsVowelPhoneme
+# Tests whether an IPA phoneme label, as eSpeak writes it, is a vowel
+# (BEST_PRACTICES_AUTO_TEXTGRID_ANNOTATION 5.5).
+# Arguments: .phon$
+# Outputs: .result (0 for no vowel symbol; otherwise the position of the
+#          first one)
+# ----------------------------------------------------------------------------
+procedure emlIsVowelPhoneme: .phon$
+    .result = index_regex (.phon$, "[aeiouɑæɒɔəɛɜɪʊʌɐɚᵻːˑ]")
+endproc
+
+# ----------------------------------------------------------------------------
+# @emlDrawDemoButton
+# Draws a labeled button in the Demo window (BEST_PRACTICES_DEMO_WINDOW
+# section 9). Coordinates are in the current Demo window axes.
+# Arguments: .x1, .x2, .y1, .y2, .bgCol$, .borderCol$, .textCol$, .label$
+# Leaves the Demo window colour at .textCol$ and the line width at 1.
+# Source: the oscilloscope script, version 6.
+# ----------------------------------------------------------------------------
+procedure emlDrawDemoButton: .x1, .x2, .y1, .y2,
+    ... .bgCol$, .borderCol$, .textCol$, .label$
+    demo Paint rectangle: .bgCol$, .x1, .x2, .y1, .y2
+    demo Colour: .borderCol$
+    demo Line width: 1
+    demo Draw rectangle: .x1, .x2, .y1, .y2
+    demo Colour: .textCol$
+    .midX = (.x1 + .x2) / 2
+    .midY = (.y1 + .y2) / 2
+    demo Text: .midX, "centre", .midY, "half", .label$
+endproc
+
+# ----------------------------------------------------------------------------
+# @emlDrawWaveformInDemo
+# Draws part of a Sound in a region of the Demo window
+# (BEST_PRACTICES_DEMO_WINDOW section 4). The region is in Demo window
+# units, 0 to 100, in the order left, bottom, right, top (.x1, .y1, .x2,
+# .y2). The vertical range is symmetric about zero with 15% headroom.
+# Arguments: .soundId, .x1, .y1, .x2, .y2, .tStart, .tEnd, .colour$
+# Leaves .soundId selected, and the Demo window at Helvetica 10, black,
+# line width 1, with the full viewport and 0 to 100 axes.
+# Source: the DFT script, version 3.8.
+# ----------------------------------------------------------------------------
+procedure emlDrawWaveformInDemo: .soundId, .x1, .y1, .x2, .y2,
+    ... .tStart, .tEnd, .colour$
+    demo Helvetica
+    demo Font size: 10
+    demo Axes: 0, 100, 0, 100
+
+    demo Select outer viewport: .x1, .x2, .y1, .y2
+
+    selectObject: .soundId
+    .ampMax = Get maximum: .tStart, .tEnd, "Sinc70"
+    .ampMin = Get minimum: .tStart, .tEnd, "Sinc70"
+    .ampBound = max (abs (.ampMax), abs (.ampMin)) * 1.15
+    if .ampBound = 0
+        .ampBound = 1
+    endif
+
+    demo Colour: .colour$
+    demo Line width: 1
+    selectObject: .soundId
+    demo Draw: .tStart, .tEnd, -.ampBound, .ampBound, "no", "Curve"
+
+    demo Line width: 1
+    demo Colour: "Black"
+    demo Select outer viewport: 0, 100, 0, 100
+    demo Axes: 0, 100, 0, 100
+endproc
+
+# ============================================================================
 # END OF CORE UTILITY PROCEDURES
 # ============================================================================

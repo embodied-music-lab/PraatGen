@@ -234,14 +234,14 @@ endproc
 procedure eml_vocabCheck: .verb$, .vocab$, .name$
     @eml_vocabHas: .vocab$, .name$
     if eml_vocabHas.ok = 0
+        # Provenance: PraatGen-only edit, 2 December 2026; not yet in the plugin source.
+        #   The message names only the file the plugin ships.
         exitScript: "Result writer: """ + .name$ + """ is not a "
         ... + .verb$ + " column." + newline$ + newline$
         ... + "Legal " + .verb$ + " columns are:" + newline$
         ... + .vocab$ + newline$ + newline$
         ... + "If this quantity genuinely has no broom name, add it to "
-        ... + "emlVocab" + .verb$ + "$ in eml-result-writer.praat and to the "
-        ... + "parity check in validate/v17_broom_parity.R, in the same "
-        ... + "commit."
+        ... + "emlVocab" + .verb$ + "$ in eml-result-writer.praat."
     endif
 endproc
 

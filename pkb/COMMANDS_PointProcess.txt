@@ -37,9 +37,11 @@
   # ⚠️ VARIANT SELECTION IS NOT COSMETIC. Five jitter and six shimmer
   #   variants exist and are not interchangeable; `local` measures vibrato
   #   rather than stability on a modulated tone. Read APPENDIX_D §3D before
-  #   emitting any of these, and emit local + rap + the ratio by default.
+  #   emitting any of these. When the user asks for local jitter alone,
+  #   suggest rap and the local/rap ratio in the PRE-FLIGHT (§3D).
   #   `ddp` = 3 x `rap` and `dda` = 3 x `apq3` exactly (verified 6.6.30,
-  #   and stated in the Praat manual) — redundant, never report both.
+  #   and stated in the Praat manual). Never leave one out because it can
+  #   be calculated from another measure.
   # ⚠️ NOT COMPARABLE TO MDVP. Praat finds period boundaries by waveform
   #   matching, MDVP by peak-picking, so MDVP's jitter absorbs additive
   #   noise and Praat's does not: on a constant-period signal with 1%

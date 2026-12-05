@@ -30,10 +30,19 @@
 # appropriate application of this code.
 # ============================================================================
 # PKB copy: flattened from plugin_EML_StatsGraphs/scripts/eml-batch-process.praat
-#   Content is verbatim from plugin source; only the License line is
-#   normalized to the repo's GPL-3.0-or-later. Version above is the
+#   Content is from the plugin source; the License line is normalized to
+#   the repo's GPL-3.0-or-later, and each PraatGen edit is marked
+#   "Provenance: PraatGen-only edit" and listed in UPSTREAM_CORRECTIONS.md.
+#   Version above is the
 #   PLUGIN's version and must match it exactly - a mismatch means the
 #   PKB has drifted. PKB sync: 28 November 2026 (PraatGen 3.0.0).
+
+# ============================================================================
+# PITCH TRACKS
+# ============================================================================
+# Pitch track facPitchId: filtered autocorrelation; purpose: vocal-fold vibration frequency; recommended
+# Pitch track rccPitchId: raw cross-correlation; purpose: voice analysis; recommended
+# Provenance: PraatGen-only edit, 3 December 2026; not yet in the plugin source.
 
 # ============================================================================
 # Procedures
@@ -175,63 +184,188 @@ procedure emlResolveSentinelPath: .folder$
 endproc
 
 # ────────────────────────────────────────────────────────────────────────────
-# @emlWarnNearRangeEnd: .lo, .hi, .floor, .ceiling, .what$   →  .fired
+# THE LIMIT GUARDS (APPENDIX_D §7, "GUARD EVERY LIMIT")
 # ────────────────────────────────────────────────────────────────────────────
-# ONE PROCEDURE FOR ALL THREE BOUNDED RANGES, and the reason is arithmetic
-# rather than tidiness. APPENDIX_D §7's rule — "GUARD BOTH ENDS OF EVERY
-# BOUNDED RANGE (hard) … A floor-only guard is half a guard" — has to be
-# applied to three ranges in this module (filtered autocorrelation, raw cross-
-# correlation, the cepstral peak search), which is six comparisons. Written out
-# at each site that is six chances to drop a `<` or to write the ceiling test
-# against the floor, and the appendix's observed failure is precisely a missing
-# half. Written once it is one place to read and one place to break.
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+#   These four procedures replace @emlWarnNearRangeEnd, which tested every
+#   range the same way: within 10% of either end.
 #
-# THE MARGIN IS 10%, WHICH IS THE APPENDIX'S OWN. Its worked example calls a
-# maximum of 322.87 Hz against a 330 Hz ceiling — 97.8% of it — the failure to
-# report, and its sample code is `if maxF0 > 0.9 * ceiling`. The floor test is
-# the mirror: within 10% ABOVE the floor, so `.lo < .floor * 1.1`. Note that
-# these are not symmetric in ratio (0.9 × ceiling versus 1.1 × floor rather
-# than 1/0.9), and the appendix is followed rather than tidied.
+# ONE GUARD PER LIMIT, because the limits do not fail the same way. Filtered
+# autocorrelation is guarded at HALF its pitch top (APPENDIX_D §1A). A raw
+# cross-correlation ceiling is a hard cutoff, so the track itself can only
+# come close to it. A floor is guarded with its own band.
 #
-# WHY IT COUNTS INSTEAD OF INCREMENTING. A procedure cannot touch the caller's
-# nWarnings without naming a global, and a procedure in this file that reached
-# out and changed a counter would be the one thing in it that did. So it
-# returns .fired — 0, 1 or 2 — and the caller adds it. That also makes the
-# arithmetic visible at the call site, which matters because S7C's counter is
-# what the closing summary reports.
+# EACH WARNING NAMES THE LIMIT, PRINTS THE MEASURED VALUE AND GIVES THE REMEDY,
+# in plain English. .setting$ is what the user changes on a re-run: the name of
+# the dialog field the limit is calculated from, or "" where the script sets
+# the limit directly.
 #
-# A RANGE END IS APPROACHED, NOT EXCEEDED, and the wording says so. The value
-# came back inside the range because it could not come back outside one: a
-# tracker asked for 50-800 Hz reports something in 50-800 Hz whatever the voice
-# did. That is why "censored" is the right word and why this warning cannot be
-# derived from the value alone — which is the whole reason the plausibility
-# bands above cannot cover this and a second kind of check is needed.
+# EACH RETURNS .fired AND TOUCHES NO COUNTER. The caller adds .fired to its
+# warning count and sets the row's flag.
 #
-# UNDEFINED IS NOT A NEAR MISS. Measured on Praat 6.6.30, 16 August 2026, both
-# `undefined < 55` and `undefined > 297` are FALSE, so the guards below would
-# be silent even unwritten; they are written because an unvoiced segment is
-# already reported once by the plausibility block and must not be reported
-# twice, and because a build that changed that answer would otherwise turn
-# every silent segment into two warnings.
+# UNDEFINED IS NOT A NEAR MISS. An unvoiced segment has no extremes; the
+# plausibility block has already reported it, and no guard fires on it.
 # ────────────────────────────────────────────────────────────────────────────
-procedure emlWarnNearRangeEnd: .lo, .hi, .floor, .ceiling, .what$
+
+# ────────────────────────────────────────────────────────────────────────────
+# @emlWarnAboveHalfTop: .highest, .pitchTop, .setting$   →  .fired
+# ────────────────────────────────────────────────────────────────────────────
+# Filtered autocorrelation: warns when the highest measured F0 is above half
+# the pitch top. The test is made on the value as printed, to two decimals, so
+# a 500 Hz tone measured as 500.000017 Hz under a 1000 Hz top does not warn.
+# The remedy is a pitch top of twice the highest F0, rounded up to a whole Hz.
+# ────────────────────────────────────────────────────────────────────────────
+procedure emlWarnAboveHalfTop: .highest, .pitchTop, .setting$
     .fired = 0
-    if .lo <> undefined
-        if .lo < .floor * 1.1
-            .line$ = "  WARNING: minimum F0 " + fixed$ (.lo, 2)
-                ... + " Hz is within 10% of the " + fixed$ (.floor, 0)
-                ... + " Hz floor of the " + .what$
-                ... + " — widen the range or treat the result as censored."
+    if .highest <> undefined
+        .shown = number (fixed$ (.highest, 2))
+        if .shown > .pitchTop / 2
+            .neededHighest = ceiling (.shown)
+            .neededTop = 2 * .neededHighest
+            .line$ = "  WARNING: Highest F0 is " + fixed$ (.highest, 2)
+                ... + " Hz, above half the pitch top ("
+                ... + fixed$ (.pitchTop / 2, 0) + " Hz). "
+            if .setting$ = ""
+                .line$ = .line$ + "Re-run with a pitch top of at least "
+                    ... + string$ (.neededTop) + " Hz."
+            else
+                .line$ = .line$ + "Re-run with a " + .setting$
+                    ... + " of at least " + string$ (.neededHighest)
+                    ... + " Hz, which sets the pitch top to "
+                    ... + string$ (.neededTop) + " Hz."
+            endif
+            appendInfoLine: .line$
+            .fired = 1
+        endif
+    endif
+endproc
+
+# ────────────────────────────────────────────────────────────────────────────
+# @emlWarnNearFloor: .lowest, .floor, .band, .analysis$, .setting$   →  .fired
+# ────────────────────────────────────────────────────────────────────────────
+# Warns when the lowest measured F0 is within .band of a pitch floor (0.07 is
+# 7%). .analysis$ is "" for the F0 track, or names the analysis the track
+# feeds ("jitter and shimmer analysis"). .setting$ is "" where the script sets
+# the floor directly. The test is made on the values as printed, to two
+# decimals, so a voice sitting exactly at the clearance does not warn on one
+# file and stay silent on the next.
+# ────────────────────────────────────────────────────────────────────────────
+procedure emlWarnNearFloor: .lowest, .floor, .band, .analysis$, .setting$
+    .fired = 0
+    if .lowest <> undefined
+        .shown = number (fixed$ (.lowest, 2))
+        .edge = number (fixed$ (.floor * (1 + .band), 2))
+        if .shown < .edge
+            if .analysis$ = ""
+                .line$ = "  WARNING: Lowest F0 is " + fixed$ (.lowest, 2)
+                    ... + " Hz, close to the "
+                    ... + string$ (round (.floor * 10) / 10)
+                    ... + " Hz pitch floor. "
+            else
+                .line$ = "  WARNING: Lowest F0 in the " + .analysis$ + " is "
+                    ... + fixed$ (.lowest, 2) + " Hz, close to its "
+                    ... + string$ (round (.floor * 10) / 10) + " Hz floor. "
+            endif
+            if .setting$ = ""
+                .what$ = "pitch floor"
+            else
+                .what$ = .setting$
+            endif
+            .line$ = .line$ + "Check this file, and re-run with a lower "
+                ... + .what$ + " if the voice goes lower."
+            appendInfoLine: .line$
+            .fired = 1
+        endif
+    endif
+endproc
+
+# ────────────────────────────────────────────────────────────────────────────
+# @emlWarnNearCeiling: .highest, .ceiling, .band, .otherHighest, .analysis$,
+#     .measures$, .setting$   →  .fired, .above
+# ────────────────────────────────────────────────────────────────────────────
+# A raw cross-correlation ceiling. The track can't report a value above its
+# ceiling, so on its own it can only come close: .highest within .band of
+# .ceiling (0.10 is 10%). .otherHighest is the highest F0 of a filtered
+# autocorrelation Pitch of the same segment, or undefined when there is none.
+# When that is above the ceiling the voice went past it, .above is 1 and the
+# warning says so.
+# ────────────────────────────────────────────────────────────────────────────
+procedure emlWarnNearCeiling: .highest, .ceiling, .band, .otherHighest, .analysis$, .measures$, .setting$
+    .fired = 0
+    .above = 0
+    if .setting$ = ""
+        .what$ = "pitch ceiling"
+    else
+        .what$ = .setting$
+    endif
+    if .otherHighest <> undefined
+        if .otherHighest > .ceiling
+            .above = 1
+        endif
+    endif
+    if .above = 1
+        .line$ = "  WARNING: The voice went above the " + string$ (.ceiling)
+            ... + " Hz ceiling of the " + .analysis$ + " (highest F0 "
+            ... + fixed$ (.otherHighest, 2) + " Hz), so cycles above it are "
+            ... + "left out of " + .measures$ + ". Re-run with a higher "
+            ... + .what$ + "."
+        appendInfoLine: .line$
+        .fired = 1
+    elsif .highest <> undefined
+        if .highest > .ceiling * (1 - .band)
+            .line$ = "  WARNING: Highest F0 in the " + .analysis$ + " is "
+                ... + fixed$ (.highest, 2) + " Hz, within "
+                ... + fixed$ (.band * 100, 0) + "% of its "
+                ... + string$ (.ceiling) + " Hz ceiling. If the voice goes "
+                ... + "higher anywhere, re-run with a higher " + .what$ + "."
+            appendInfoLine: .line$
+            .fired = 1
+        endif
+    endif
+endproc
+
+# ────────────────────────────────────────────────────────────────────────────
+# @emlWarnNearSearchRange: .lowest, .highest, .floor, .ceiling, .floorBand,
+#     .ceilingBand, .measure$   →  .fired
+# ────────────────────────────────────────────────────────────────────────────
+# A fixed range that belongs to a published or default method and isn't
+# changed: the 60 to 330 Hz peak search of CPPS (APPENDIX_D §5B), and the
+# 75 Hz pitch floor of Harmonicity (§2A), which has no upper end; pass
+# undefined for an end the range doesn't have. Warns for each end the
+# measured F0 is close to or past. .fired is 0, 1 or 2. The remedy is about
+# the result, because the range stays.
+# ────────────────────────────────────────────────────────────────────────────
+procedure emlWarnNearSearchRange: .lowest, .highest, .floor, .ceiling, .floorBand, .ceilingBand, .measure$
+    .fired = 0
+    .remedy$ = " Report " + .measure$ + " for this file separately or exclude it."
+    if .lowest <> undefined
+        .where$ = ""
+        if .lowest < .floor
+            .where$ = "below"
+        elsif .lowest < .floor * (1 + .floorBand)
+            .where$ = "close to"
+        endif
+        if .where$ <> ""
+            .line$ = "  WARNING: Lowest F0 is " + fixed$ (.lowest, 2) + " Hz, "
+                ... + .where$ + " the " + string$ (.floor)
+                ... + " Hz lower end of the range " + .measure$ + " searches."
+                ... + .remedy$
             appendInfoLine: .line$
             .fired = .fired + 1
         endif
     endif
-    if .hi <> undefined
-        if .hi > .ceiling * 0.9
-            .line$ = "  WARNING: maximum F0 " + fixed$ (.hi, 2)
-                ... + " Hz is within 10% of the " + fixed$ (.ceiling, 0)
-                ... + " Hz ceiling of the " + .what$
-                ... + " — widen the range or treat the result as censored."
+    if .highest <> undefined and .ceiling <> undefined
+        .where$ = ""
+        if .highest > .ceiling
+            .where$ = "above"
+        elsif .highest > .ceiling * (1 - .ceilingBand)
+            .where$ = "close to"
+        endif
+        if .where$ <> ""
+            .line$ = "  WARNING: Highest F0 is " + fixed$ (.highest, 2) + " Hz, "
+                ... + .where$ + " the " + string$ (.ceiling)
+                ... + " Hz upper end of the range " + .measure$ + " searches."
+                ... + .remedy$
             appendInfoLine: .line$
             .fired = .fired + 1
         endif
@@ -277,6 +411,13 @@ endproc
 # ────────────────────────────────────────────────────────────────────────────
 # @emlEnsureOutputFolder: .folder$, .probePath$   →  .writable
 # ────────────────────────────────────────────────────────────────────────────
+# OUTPUT FOLDERS ONLY. This procedure creates every missing level of the path
+# and writes the probe file. Given an input folder, it turns a mistyped path
+# into new folders on the user's disk. Check an input folder with
+# @emlCheckInputFolder instead.
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+#   (the four lines above, and the last sentence of this header)
+#
 # THE FOLDER IS MADE, NOT ASSUMED — the same reasoning as @emlSavePanel in
 # stats/eml-output.praat (14 Aug 2026): `folder:` is a freely editable text
 # field with a Browse button beside it, so the user can type a path that does
@@ -310,8 +451,7 @@ endproc
 # nocheck GUARDS EXACTLY ONE COMMAND — the one it prefixes — and is used here
 # so a refusal becomes a message this script can write instead of a Praat abort
 # the user has to interpret. .writable is set BEFORE the nochecks and only
-# raised inside an if, never assigned on the line following one (M4 in
-# audit/static: a failing nocheck can corrupt the next assignment).
+# raised inside an if, so its value never rests on a command that failed.
 # ────────────────────────────────────────────────────────────────────────────
 procedure emlEnsureOutputFolder: .folder$, .probePath$
     .writable = 0
@@ -329,6 +469,161 @@ procedure emlEnsureOutputFolder: .folder$, .probePath$
     if fileReadable (.probePath$)
         .writable = 1
     endif
+endproc
+
+# ────────────────────────────────────────────────────────────────────────────
+# @emlStripTrailingSeparators: .path$   →  .result$
+# ────────────────────────────────────────────────────────────────────────────
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+# Removes trailing "/" and "\" from a folder path. A lone "/" stays. Both
+# separators are matched because a folder typed or picked on Windows arrives
+# with backslashes.
+# ────────────────────────────────────────────────────────────────────────────
+procedure emlStripTrailingSeparators: .path$
+    .result$ = .path$
+    while length (.result$) > 1 and (right$ (.result$, 1) = "/"
+        ... or right$ (.result$, 1) = "\")
+        .result$ = left$ (.result$, length (.result$) - 1)
+    endwhile
+endproc
+
+# ────────────────────────────────────────────────────────────────────────────
+# @emlLastPathComponent: .path$, .fallback$   →  .result$
+# ────────────────────────────────────────────────────────────────────────────
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+# Returns the last component of a path, for use in an output file name.
+# Trailing separators are dropped first, and both "/" and "\" count as
+# separators. A root or a bare drive ("/", "C:\", "C:") has no component of
+# its own and gives .fallback$.
+# Calls: @emlStripTrailingSeparators
+# ────────────────────────────────────────────────────────────────────────────
+procedure emlLastPathComponent: .path$, .fallback$
+    @emlStripTrailingSeparators: .path$
+    .stripped$ = emlStripTrailingSeparators.result$
+    .slashPos = max (rindex (.stripped$, "/"), rindex (.stripped$, "\"))
+    .result$ = right$ (.stripped$, length (.stripped$) - .slashPos)
+    if .result$ = "" or right$ (.result$, 1) = ":"
+        .result$ = .fallback$
+    endif
+endproc
+
+# ────────────────────────────────────────────────────────────────────────────
+# @emlCheckInputFolder: .folder$   →  .result$, .exists
+# ────────────────────────────────────────────────────────────────────────────
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+# Strips trailing separators from an input folder and reports whether the
+# folder exists. .result$ is the stripped path; .exists is 1 or 0.
+#
+# AN INPUT FOLDER IS NEVER CREATED. This procedure creates nothing and writes
+# nothing, which is the difference from @emlEnsureOutputFolder: a mistyped
+# input path must stop the run, and must not become a new folder.
+# Calls: @emlStripTrailingSeparators
+# ────────────────────────────────────────────────────────────────────────────
+procedure emlCheckInputFolder: .folder$
+    @emlStripTrailingSeparators: .folder$
+    .result$ = emlStripTrailingSeparators.result$
+    .exists = 0
+    if .result$ <> ""
+        .exists = folderExists (.result$)
+    endif
+endproc
+
+# ────────────────────────────────────────────────────────────────────────────
+# @emlReadChecked: .path$, .type$   →  .ok, .id
+# ────────────────────────────────────────────────────────────────────────────
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+#   It is the guarded Sound read this script's main body carried inline since
+#   14 August 2026, made a procedure so the TextGrid read can use it too.
+# Reads one file and reports whether the read gave exactly one object of the
+# type the caller names ("Sound", "TextGrid"). .ok is 1 or 0. .id is the new
+# object, left selected, or 0.
+#
+# WHY THE SELECTION IS EMPTIED FIRST. `nocheck` swallows the error but leaves
+# no return value to test, so the outcome has to be read off the Objects
+# window, and that is only unambiguous if nothing was selected going in. The
+# three outcomes then separate cleanly (measured, 6.6.30 and 6.4.39):
+#
+#   read succeeded             1 object selected, and it is of .type$
+#   read failed                0 objects selected
+#   read gave another type     1 object selected, 0 of them of .type$
+#
+# The third is not hypothetical: a TextGrid saved with a .wav extension reads
+# perfectly well. It is removed here rather than left in the Objects window.
+#
+# `Remove` IS ONLY EVER REACHED WITH THE NEW OBJECTS SELECTED, which is why
+# the selection is emptied rather than merely noted. The caller's own
+# selection is gone after the call; select what you need next.
+#
+# The id is taken with selected (): `nocheck x = <command>` does not assign x,
+# even when the command succeeds.
+# ────────────────────────────────────────────────────────────────────────────
+procedure emlReadChecked: .path$, .type$
+    .ok = 0
+    .id = 0
+    selectObject ()
+    nocheck Read from file: .path$
+    if numberOfSelected () = 1
+        if numberOfSelected (.type$) = 1
+            .ok = 1
+            .id = selected (.type$)
+        endif
+    endif
+    if .ok = 0 and numberOfSelected () > 0
+        Remove
+    endif
+endproc
+
+# ────────────────────────────────────────────────────────────────────────────
+# @emlAddFlag: .flags$, .code$   →  .result$
+# ────────────────────────────────────────────────────────────────────────────
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+# Adds one short code to a row's flags text. Codes are joined by ";". No
+# commas: Praat does not quote CSV fields, so a comma in the cell would split
+# it (see @emlAppendFailureRow).
+# ────────────────────────────────────────────────────────────────────────────
+procedure emlAddFlag: .flags$, .code$
+    if .flags$ = ""
+        .result$ = .code$
+    else
+        .result$ = .flags$ + ";" + .code$
+    endif
+endproc
+
+# ────────────────────────────────────────────────────────────────────────────
+# @emlNumberCell: .value, .decimals, .missing$   →  .result$
+# ────────────────────────────────────────────────────────────────────────────
+# Provenance: PraatGen-only edit, 4 December 2026; not yet in the plugin source.
+# One number for a table cell, in a CSV or in the Info window: .missing$ when
+# the value is undefined, otherwise the value at exactly .decimals decimals
+# (@eml_fixed). .missing$ is the form the reader expects: "" for a CSV that R
+# reads, "-" in an Info window table.
+# ────────────────────────────────────────────────────────────────────────────
+procedure emlNumberCell: .value, .decimals, .missing$
+    if .value = undefined
+        .result$ = .missing$
+    else
+        @eml_fixed: .value, .decimals
+        .result$ = eml_fixed.result$
+    endif
+endproc
+
+# ────────────────────────────────────────────────────────────────────────────
+# @emlInfoRow: .cells$#, .widths#   →  prints the row; .result$ holds it
+# ────────────────────────────────────────────────────────────────────────────
+# Provenance: PraatGen-only edit, 4 December 2026; not yet in the plugin source.
+# One row of an Info window table (APPENDIX_F S8D): a two-space indent, then
+# each cell padded or cut to its column width by @emlPadCell. A cell past the
+# end of .widths# takes the last width, so { 22, 12 } is one wide column and
+# any number of 12-character columns.
+# ────────────────────────────────────────────────────────────────────────────
+procedure emlInfoRow: .cells$#, .widths#
+    .result$ = "  "
+    for .i to size (.cells$#)
+        .width = .widths# [min (.i, size (.widths#))]
+        @emlPadCell: .cells$# [.i], .width
+        .result$ = .result$ + emlPadCell.result$
+    endfor
+    appendInfoLine: .result$
 endproc
 
 # ============================================================================
@@ -377,13 +672,24 @@ mean_F0 = 1
 mean_intensity = 1
 jitter = 0
 shimmer = 0
+# Provenance: PraatGen-only edit, 3 December 2026; not yet in the plugin source.
+#   Two more boxes: every jitter measure Praat has besides local, and every
+#   shimmer measure besides local.
+other_jitter = 0
+other_shimmer = 0
 hNR = 0
 cPPS = 0
 highest_expected_F0 = 500
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+lowest_expected_F0 = 85
 use_TextGrids = 0
 textGrid_folder$ = ""
 tier_number = 1
 target_label$ = "V"
+# Provenance: PraatGen-only edit, 2 December 2026; not yet in the plugin source.
+#   The Clear Info box reads this variable, so it keeps its tick when the
+#   dialog comes back after Standard.
+clear_Info_window = 0
 
 # ============================================================================
 # Configuration dialog (with Standard button for analysis parameters)
@@ -414,17 +720,22 @@ repeat
         boolean: "Mean intensity", mean_intensity
         boolean: "Jitter (local)", jitter
         boolean: "Shimmer (local)", shimmer
+        boolean: "Other jitter", other_jitter
+        boolean: "Other shimmer", other_shimmer
         boolean: "HNR", hNR
         boolean: "CPPS", cPPS
         comment: "--- Pitch range ---"
         positive: "Highest expected F0 (Hz)", string$ (highest_expected_F0)
+        # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+        #   The readback variable is lowest_expected_F0, by the same rule as above.
+        positive: "Lowest expected F0 (Hz)", string$ (lowest_expected_F0)
         comment: "--- TextGrid options ---"
         boolean: "Use TextGrids", use_TextGrids
         folder: "TextGrid folder", textGrid_folder$
         natural: "Tier number", string$ (tier_number)
         word: "Target label", target_label$
         comment: ""
-        boolean: "Clear Info window", 0
+        boolean: "Clear Info window", clear_Info_window
     clicked = endPause: "Quit", "Standard", "Run", 3, 0
     if clicked = 1
         exitScript: ""
@@ -434,9 +745,12 @@ repeat
         mean_intensity = 1
         jitter = 0
         shimmer = 0
+        other_jitter = 0
+        other_shimmer = 0
         hNR = 0
         cPPS = 0
         highest_expected_F0 = 500
+        lowest_expected_F0 = 85
     endif
 until clicked <> 2
 
@@ -465,12 +779,13 @@ endif
 # the sound folder" below: a folder typed or picked on Windows arrives with
 # backslashes, so testing only "/" would leave "C:\Users\ian\Results\" intact
 # and produce "C:\Users\ian\Results\/STOP.txt".
-while length (output_folder$) > 1 and (right$ (output_folder$, 1) = "/"
-    ... or right$ (output_folder$, 1) = "\")
-    output_folder$ = left$ (output_folder$, length (output_folder$) - 1)
-endwhile
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+#   Was the same loop inline.
+@emlStripTrailingSeparators: output_folder$
+output_folder$ = emlStripTrailingSeparators.result$
 
 if not mean_F0 and not mean_intensity and not jitter and not shimmer and not hNR and not cPPS
+... and not other_jitter and not other_shimmer
     exitScript: "No measures selected. Please re-run and select at least one measure."
 endif
 
@@ -487,14 +802,52 @@ endif
 # Pre-compute derived analysis parameters
 # ============================================================================
 
-needsRccPitch = jitter or shimmer
-needsPointProcess = jitter or shimmer
+needsRccPitch = jitter or shimmer or other_jitter
+... or other_shimmer
+needsPointProcess = needsRccPitch
 
-# FAC pitch top: canonical 800 (APPENDIX_D S1A), raise only if needed
-facPitchTop = max (2 * highest_expected_F0, 800)
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+# THE PITCH LIMITS, EACH NAMED ONCE (APPENDIX_D S0). A limit is canonical
+# unless one of the appendix's three triggers moves it:
+#   - the pitch top becomes twice Highest expected F0 when that is above half
+#     the canonical top;
+#   - the ceiling becomes Highest expected F0 plus the vibrato headroom when
+#     that is above the canonical ceiling;
+#   - a pitch floor comes down when Lowest expected F0 is within 7% of it or
+#     below it, to the value that Lowest expected F0 clears by 7%. A floor
+#     never goes up. A dialog cannot ask the question the appendix has
+#     PraatGen ask at pre-flight, so this script applies the clearance and
+#     says so in its header.
+# Lowest expected F0 defaults to 85, which clears both floors and leaves them
+# canonical.
+canonicalFacPitchTop = 800
+canonicalFacPitchFloor = 50
+canonicalRccPitchCeiling = 600
+canonicalRccPitchFloor = 75
+canonicalLongestPeriod = 0.02
+canonicalHarmonicityFloor = 75
+canonicalF0PlausibleFloor = 50
+vibratoHeadroom = 1.1
+floorGuardBand = 0.07
+ceilingGuardBand = 0.10
 
-# RCC pitch ceiling: canonical 600 (APPENDIX_D S1B), raise only if needed
-rccPitchCeiling = max (highest_expected_F0 * 1.1, 600)
+facPitchTop = max (2 * highest_expected_F0, canonicalFacPitchTop)
+rccPitchCeiling = max (highest_expected_F0 * vibratoHeadroom,
+    ... canonicalRccPitchCeiling)
+clearedFloor = lowest_expected_F0 / (1 + floorGuardBand)
+facPitchFloor = min (clearedFloor, canonicalFacPitchFloor)
+rccPitchFloor = min (clearedFloor, canonicalRccPitchFloor)
+
+# WHAT ELSE FOLLOWS, AND WHAT NEVER DOES. Get jitter and Get shimmer treat an
+# interval longer than "longest period" as unvoiced, so the canonical 0.02 s
+# drops the periods of a voice below 50 Hz; it follows the cross-correlation
+# floor. A mean F0 below 50 Hz is the expected result when the user has said
+# the voice goes that low, so the lower end of its plausibility range follows
+# the F0 track's own floor. THE HARMONICITY PITCH FLOOR, THE CPPS SETTINGS AND THE
+# INTENSITY FLOOR NEVER MOVE: they are the settings results are compared
+# against. The guards say when a file's F0 is at or past them.
+longestPeriod = max (1 / rccPitchFloor, canonicalLongestPeriod)
+f0PlausibleFloor = min (facPitchFloor, canonicalF0PlausibleFloor)
 
 # ────────────────────────────────────────────────────────────────────────────
 # THE CEPSTRAL PEAK SEARCH WINDOW, MIRRORED — NOT PASSED
@@ -558,20 +911,54 @@ cppsSearchCeiling = 330
 # refuse an 0.08 s segment that a mean-F0-only run measures perfectly well, and
 # a fixed 0.06 s would let that same segment through into a CPPS run.
 minAnalysisDuration = 0
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+#   With a lower floor the window is longer. Measured 1 December 2026, Praat
+#   6.6.30 and 6.4.39, floors 75, 50, 40 and 30 Hz: filtered autocorrelation
+#   needs 3 / floor; raw cross-correlation needs 2 / floor.
+#   The fixed values below are those at the canonical floors.
 if mean_F0
-    minAnalysisDuration = max (minAnalysisDuration, 0.06)
+    minAnalysisDuration = max (minAnalysisDuration, 0.06, 3 / facPitchFloor)
 endif
 if mean_intensity
     minAnalysisDuration = max (minAnalysisDuration, 0.064)
 endif
 if needsRccPitch
-    minAnalysisDuration = max (minAnalysisDuration, 0.03)
+    minAnalysisDuration = max (minAnalysisDuration, 0.03, 2 / rccPitchFloor)
 endif
 if hNR
     minAnalysisDuration = max (minAnalysisDuration, 0.03)
 endif
 if cPPS
     minAnalysisDuration = max (minAnalysisDuration, 0.1)
+endif
+
+# ============================================================================
+# Input folders must already exist
+# ============================================================================
+
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+# AN INPUT FOLDER IS CHECKED, NEVER CREATED. Without this, a mistyped sound
+# folder stops at the file list below with Praat's own "Cannot open folder"
+# error, and a mistyped TextGrid folder makes every file a "No TextGrid" skip
+# with nothing that says the folder itself was wrong. Nothing exists yet at
+# this point, so there is nothing to remove before stopping.
+@emlCheckInputFolder: sound_folder$
+sound_folder$ = emlCheckInputFolder.result$
+if emlCheckInputFolder.exists = 0
+    exitScript: "The sound folder does not exist:" + newline$
+        ... + sound_folder$ + newline$ + newline$
+        ... + "Check the spelling of the path. No audio has been read and "
+        ... + "nothing has been written."
+endif
+if use_TextGrids
+    @emlCheckInputFolder: textGrid_folder$
+    textGrid_folder$ = emlCheckInputFolder.result$
+    if emlCheckInputFolder.exists = 0
+        exitScript: "The TextGrid folder does not exist:" + newline$
+            ... + textGrid_folder$ + newline$ + newline$
+            ... + "Check the spelling of the path. No audio has been read and "
+            ... + "nothing has been written."
+    endif
 endif
 
 # ============================================================================
@@ -669,6 +1056,9 @@ if start_from_file > end_at_file
         ... + "End at file (" + string$ (end_at_file) + "), so no files would "
         ... + "be processed. Please re-run and swap them."
 endif
+# Provenance: PraatGen-only edit, 2 December 2026; not yet in the plugin source.
+#   The number of files this run was asked for. The STOP line reports it.
+nFilesInRange = end_at_file - start_from_file + 1
 
 # ============================================================================
 # Build table columns (dynamic based on selected measures)
@@ -687,7 +1077,13 @@ endif
 # which in a spreadsheet is off the screen — and a status nobody scrolls to is
 # not a status. Existing readers name their columns (read.csv, Get value:), so
 # the position costs them nothing.
-colNames$ = "file status"
+#
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+# `flags` SITS BESIDE `status` FOR THE SAME REASON. It holds one short code for
+# each warning printed for the row, joined by ";", and is empty on a row that
+# drew none. The Info window scrolls away; the CSV is what is read a week
+# later, and without this column nothing in it says which rows to check.
+colNames$ = "file status flags"
 if use_TextGrids
     colNames$ = colNames$ + " interval_label interval_start interval_end"
 endif
@@ -700,8 +1096,16 @@ endif
 if jitter
     colNames$ = colNames$ + " jitter_local"
 endif
+if other_jitter
+    colNames$ = colNames$ + " jitter_local_absolute jitter_rap jitter_ppq5"
+    ... + " jitter_ddp"
+endif
 if shimmer
     colNames$ = colNames$ + " shimmer_local"
+endif
+if other_shimmer
+    colNames$ = colNames$ + " shimmer_local_dB shimmer_apq3 shimmer_apq5"
+    ... + " shimmer_apq11 shimmer_dda"
 endif
 if hNR
     colNames$ = colNames$ + " HNR_dB"
@@ -738,22 +1142,10 @@ currentRow = 0
 # A path that ends in a separator has no component of its own, so trailing
 # separators are dropped first; a bare root ("/" or "C:\") leaves nothing
 # usable and falls back to a fixed prefix.
-pathTail$ = sound_folder$
-while length (pathTail$) > 1 and (right$ (pathTail$, 1) = "/"
-    ... or right$ (pathTail$, 1) = "\")
-    pathTail$ = left$ (pathTail$, length (pathTail$) - 1)
-endwhile
-
-slashPos = max (rindex (pathTail$, "/"), rindex (pathTail$, "\"))
-if slashPos > 0
-    folderName$ = right$ (pathTail$, length (pathTail$) - slashPos)
-else
-    folderName$ = pathTail$
-endif
-
-if folderName$ = "" or right$ (folderName$, 1) = ":"
-    folderName$ = "batch"
-endif
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+#   Was the same steps inline.
+@emlLastPathComponent: sound_folder$, "batch"
+folderName$ = emlLastPathComponent.result$
 
 @emlBuildDateStamp
 proposedCsv$ = folderName$ + "_results_" + emlBuildDateStamp.result$ + ".csv"
@@ -837,6 +1229,17 @@ endif
 # BEFORE THE FIRST FILE IS READ, so acting on it costs nothing. Printed with
 # the summary it would arrive after the batch that could have been run
 # correctly.
+# Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+#   The header says so when a pitch floor was lowered.
+if facPitchFloor < canonicalFacPitchFloor or rccPitchFloor < canonicalRccPitchFloor
+    line$ = "NOTE: Lowest expected F0 is " + string$ (lowest_expected_F0)
+        ... + " Hz. Pitch floors used: "
+        ... + string$ (round (facPitchFloor * 10) / 10) + " Hz for F0 and "
+        ... + string$ (round (rccPitchFloor * 10) / 10)
+        ... + " Hz for jitter and shimmer, so that value clears each floor"
+        ... + " by 7%."
+    appendInfoLine: line$
+endif
 if cPPS and not mean_F0 and not needsRccPitch
     appendInfoLine: "NOTE: CPPS is selected and no pitch measure is, so no"
     appendInfoLine: "pitch track is created. The check that warns when a voice"
@@ -870,7 +1273,7 @@ for iFile from start_from_file to end_at_file
     @emlCheckStopSentinel: sentinelPath$
     if emlCheckStopSentinel.shouldStop
         line$ = "=== STOPPED BY USER after " + string$ (nProcessed)
-            ... + " of " + string$ (nFiles) + " files ==="
+            ... + " of " + string$ (nFilesInRange) + " files ==="
         appendInfoLine: newline$, line$
         @emlInitSentinel: sentinelPath$
         goto BATCH_END
@@ -896,8 +1299,7 @@ for iFile from start_from_file to end_at_file
     #
     # BEFORE THE READ, for the same reason the base name is: a file that cannot
     # be read prints "FAILED: …" indented under its own progress line, so the
-    # Info window and the CSV agree about which file it was. Printed after the
-    # read, as until 14 August 2026, a failure appeared with no heading at all.
+    # Info window and the CSV agree about which file it was.
     line$ = "[" + string$ (iFile) + "/" + string$ (end_at_file) + "] "
         ... + baseName$
     appendInfoLine: line$
@@ -918,42 +1320,14 @@ for iFile from start_from_file to end_at_file
     # analysed before it. That is the failure this guard exists for, and the
     # row is the other half of it: the run must also say WHICH file.
     #
-    # WHY THE SELECTION IS EMPTIED FIRST. `nocheck` swallows the error but
-    # leaves no return value to test, so the outcome has to be read off the
-    # Objects window — and that is only unambiguous if nothing was selected
-    # going in. After `minusObject: fileListId` the three outcomes separate
-    # cleanly (all measured, same session):
-    #
-    #   read succeeded          1 object selected, and it is a Sound
-    #   read failed             0 objects selected
-    #   read gave a non-Sound   1 object selected, 0 of them Sounds
-    #
-    # The third is not hypothetical: a TextGrid saved with a .wav extension
-    # reads perfectly well and is not something this script can analyse. It is
-    # removed here rather than left in the Objects window to accumulate.
-    #
-    # `Remove` IS ONLY EVER REACHED WITH EXACTLY THE NEW OBJECT SELECTED, which
-    # is why the selection is emptied rather than merely noted. A bare `Remove`
-    # under the old selection would have deleted the file list itself and taken
-    # the rest of the batch with it.
-    #
-    # readOk IS SET BEFORE THE nocheck AND ONLY RAISED INSIDE AN if — the same
-    # rule @emlEnsureOutputFolder follows, and for the same reason (M4 in
-    # audit/static: an assignment on the line after a failing nocheck cannot be
-    # trusted). Measured, 6.6.30: `nocheck x = <command>` does not assign x even
-    # when the command SUCCEEDS, so the id is taken with selected () instead.
-    minusObject: fileListId
-    readOk = 0
-    nocheck Read from file: filePath$
-    if numberOfSelected () = 1 and numberOfSelected ("Sound") = 1
-        readOk = 1
-    endif
-    if readOk = 1
-        soundId = selected ("Sound")
+    # THE READ ITSELF IS @emlReadChecked, whose header says why the selection
+    # is emptied first and how the three outcomes are told apart.
+    # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+    #   Was the same guarded read inline.
+    @emlReadChecked: filePath$, "Sound"
+    if emlReadChecked.ok = 1
+        soundId = emlReadChecked.id
     else
-        if numberOfSelected () > 0
-            Remove
-        endif
         line$ = "  FAILED: " + fileName$ + " could not be read as a Sound "
             ... + "— skipping this file."
         appendInfoLine: line$
@@ -979,6 +1353,9 @@ for iFile from start_from_file to end_at_file
         elsif channel_handling$ = "Mix to mono"
             derivedId = Convert to mono
         else
+            # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+            #   The three objects that exist here are removed before stopping.
+            removeObject: soundId, resultsId, fileListId
             exitScript: "Unknown channel handling: " + channel_handling$
         endif
         removeObject: soundId
@@ -995,10 +1372,33 @@ for iFile from start_from_file to end_at_file
             appendInfoLine: line$
             nSkipped = nSkipped + 1
             nWarnings = nWarnings + 1
+            # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+            # THE SKIP LEAVES A ROW. A reader of the CSV alone could not tell a
+            # sound file skipped here from one that was never in the folder.
+            currentRow = currentRow + 1
+            @emlAppendFailureRow: resultsId, currentRow, baseName$,
+                ... "SKIPPED: no TextGrid"
             removeObject: soundId
             goto NEXT_FILE
         endif
-        gridId = Read from file: gridPath$
+        # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+        # THE TEXTGRID READ IS GUARDED LIKE THE SOUND READ. A corrupt TextGrid
+        # passes fileReadable () and then stopped the batch at a bare read, with
+        # no CSV, because the CSV is written after the loop.
+        @emlReadChecked: gridPath$, "TextGrid"
+        if emlReadChecked.ok = 0
+            line$ = "  FAILED: " + baseName$ + ".TextGrid could not be read "
+                ... + "as a TextGrid — skipping this file."
+            appendInfoLine: line$
+            nFailed = nFailed + 1
+            nWarnings = nWarnings + 1
+            currentRow = currentRow + 1
+            @emlAppendFailureRow: resultsId, currentRow, baseName$,
+                ... "FAILED: TextGrid unreadable"
+            removeObject: soundId
+            goto NEXT_FILE
+        endif
+        gridId = emlReadChecked.id
 
         # THE TIER IS CHECKED BEFORE IT IS QUERIED, and this is a data-loss
         # guard, not a tidiness one. `Tier number` is a `natural:` field, so
@@ -1034,6 +1434,11 @@ for iFile from start_from_file to end_at_file
             appendInfoLine: line$
             nSkipped = nSkipped + 1
             nWarnings = nWarnings + 1
+            # Provenance: PraatGen-only edit, 2 December 2026; not yet in the plugin source.
+            #   This skip leaves a row, like the missing-TextGrid skip above.
+            currentRow = currentRow + 1
+            @emlAppendFailureRow: resultsId, currentRow, baseName$,
+                ... "SKIPPED: tier not found"
             removeObject: gridId, soundId
             goto NEXT_FILE
         endif
@@ -1045,6 +1450,11 @@ for iFile from start_from_file to end_at_file
             appendInfoLine: line$
             nSkipped = nSkipped + 1
             nWarnings = nWarnings + 1
+            # Provenance: PraatGen-only edit, 2 December 2026; not yet in the plugin source.
+            #   This skip leaves a row, like the missing-TextGrid skip above.
+            currentRow = currentRow + 1
+            @emlAppendFailureRow: resultsId, currentRow, baseName$,
+                ... "SKIPPED: point tier"
             removeObject: gridId, soundId
             goto NEXT_FILE
         endif
@@ -1070,6 +1480,11 @@ for iFile from start_from_file to end_at_file
             appendInfoLine: line$
             nSkipped = nSkipped + 1
             nWarnings = nWarnings + 1
+            # Provenance: PraatGen-only edit, 2 December 2026; not yet in the plugin source.
+            #   This skip leaves a row, like the missing-TextGrid skip above.
+            currentRow = currentRow + 1
+            @emlAppendFailureRow: resultsId, currentRow, baseName$,
+                ... "SKIPPED: no target label"
             removeObject: gridId, soundId
             goto NEXT_FILE
         endif
@@ -1079,9 +1494,40 @@ for iFile from start_from_file to end_at_file
 
     # --- Segment loop ---
     for iSeg from 1 to nSegments
+        # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+        #   Each warning printed for this segment adds one code (@emlAddFlag).
+        rowFlags$ = ""
 
         # Get analysis sound
         if use_TextGrids
+            # Provenance: PraatGen-only edit, 2 December 2026; not yet in the plugin source.
+            # AN INTERVAL OUTSIDE THE SOUND GETS A FAILED ROW. `Extract part:`
+            # never stops: outside the sound it pads with silence, and the
+            # measures would be taken partly from that silence (Praat 6.4.39,
+            # 6.6.30 and 7.0.02, 2 Dec 2026). The interval columns say which
+            # interval was refused. No analysis object exists yet, so there is
+            # nothing to remove.
+            selectObject: soundId
+            soundStart = Get start time
+            soundEnd = Get end time
+            if segStart[iSeg] < soundStart or segEnd[iSeg] > soundEnd
+                line$ = "  FAILED: segment " + string$ (iSeg)
+                    ... + " lies outside the recording — not analysed."
+                appendInfoLine: line$
+                nFailed = nFailed + 1
+                nWarnings = nWarnings + 1
+                currentRow = currentRow + 1
+                @emlAppendFailureRow: resultsId, currentRow, baseName$,
+                    ... "FAILED: interval outside the sound"
+                selectObject: resultsId
+                Set string value: currentRow, "interval_label",
+                    ... segLabel$[iSeg]
+                Set numeric value: currentRow, "interval_start",
+                    ... segStart[iSeg]
+                Set numeric value: currentRow, "interval_end",
+                    ... segEnd[iSeg]
+                goto NEXT_SEGMENT
+            endif
             selectObject: soundId
             segId = Extract part: segStart[iSeg], segEnd[iSeg],
                 ... "rectangular", 1, "no"
@@ -1137,7 +1583,7 @@ for iFile from start_from_file to end_at_file
         if mean_F0
             selectObject: segId
             facPitchId = noprogress To Pitch (filtered autocorrelation):
-                ... 0.0, 50, facPitchTop, 15, "no", 0.03, 0.09,
+                ... 0.0, facPitchFloor, facPitchTop, 15, "no", 0.03, 0.09,
                 ... 0.5, 0.055, 0.35, 0.14
             selectObject: facPitchId
             meanF0Val = Get mean: 0, 0, "Hertz"
@@ -1168,12 +1614,12 @@ for iFile from start_from_file to end_at_file
         if needsRccPitch
             selectObject: segId
             rccPitchId = noprogress To Pitch (raw cross-correlation):
-                ... 0.0, 75, rccPitchCeiling, 15, "no", 0.03,
+                ... 0.0, rccPitchFloor, rccPitchCeiling, 15, "no", 0.03,
                 ... 0.45, 0.01, 0.35, 0.14
             # THE SECOND TRACK HAS A DIFFERENT FLOOR, AND THAT IS THE WHOLE
             # REASON IT IS READ SEPARATELY. Filtered autocorrelation searches
             # from 50 Hz; raw cross-correlation searches from 75. A bass at
-            # 80 Hz is comfortably inside the first and within 10% of the
+            # 80 Hz is comfortably inside the first and close to the
             # floor of the second — so his mean F0 is sound while the
             # PointProcess his jitter and shimmer are measured from is built
             # on a track that could not look below 75 Hz. Guarding only the
@@ -1193,21 +1639,50 @@ for iFile from start_from_file to end_at_file
         # --- Jitter (APPENDIX_D S3B) ---
         if jitter
             selectObject: ppId
-            jitterVal = Get jitter (local): 0, 0, 0.0001, 0.02, 1.3
+            jitterVal = Get jitter (local): 0, 0, 0.0001, longestPeriod, 1.3
         endif
 
         # --- Shimmer (APPENDIX_D S3C, requires PointProcess + Sound) ---
         if shimmer
             selectObject: ppId
             plusObject: segId
-            shimmerVal = Get shimmer (local): 0, 0, 0.0001, 0.02,
+            shimmerVal = Get shimmer (local): 0, 0, 0.0001, longestPeriod,
+                ... 1.3, 1.6
+        endif
+
+        # Provenance: PraatGen-only edit, 3 December 2026; not yet in the plugin source.
+        # --- The other jitter measures (same settings, APPENDIX_D S3B) ---
+        if other_jitter
+            selectObject: ppId
+            jitterAbsVal = Get jitter (local, absolute): 0, 0, 0.0001,
+                ... longestPeriod, 1.3
+            jitterRapVal = Get jitter (rap): 0, 0, 0.0001, longestPeriod, 1.3
+            jitterPpq5Val = Get jitter (ppq5): 0, 0, 0.0001, longestPeriod, 1.3
+            jitterDdpVal = Get jitter (ddp): 0, 0, 0.0001, longestPeriod, 1.3
+        endif
+
+        # --- The other shimmer measures (same settings, APPENDIX_D S3C) ---
+        if other_shimmer
+            selectObject: ppId
+            plusObject: segId
+            shimmerDbVal = Get shimmer (local_dB): 0, 0, 0.0001,
+                ... longestPeriod, 1.3, 1.6
+            shimmerApq3Val = Get shimmer (apq3): 0, 0, 0.0001, longestPeriod,
+                ... 1.3, 1.6
+            shimmerApq5Val = Get shimmer (apq5): 0, 0, 0.0001, longestPeriod,
+                ... 1.3, 1.6
+            shimmerApq11Val = Get shimmer (apq11): 0, 0, 0.0001,
+                ... longestPeriod, 1.3, 1.6
+            shimmerDdaVal = Get shimmer (dda): 0, 0, 0.0001, longestPeriod,
                 ... 1.3, 1.6
         endif
 
         # --- Mean intensity (APPENDIX_D S6) ---
         if mean_intensity
             selectObject: segId
-            intId = noprogress To Intensity: 100, 0.0, "yes"
+            # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+            #   Was intId = noprogress To Intensity. The command opens no progress window.
+            intId = To Intensity: 100, 0.0, "yes"
             selectObject: intId
             intVal = Get mean: 0, 0, "dB"
         endif
@@ -1224,12 +1699,28 @@ for iFile from start_from_file to end_at_file
         # --- CPPS (APPENDIX_D S5, Maryn et al. parameters) ---
         if cPPS
             selectObject: segId
-            cepId = noprogress To PowerCepstrogram: 60, 0.002,
-                ... 5000, 50
-            selectObject: cepId
-            cppsVal = Get CPPS: "no", 0.01, 0.001, 60, 330, 0.05,
-                ... "parabolic", 0.001, 0, "Straight",
-                ... "Robust"
+            # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+            #   Was cepId = noprogress To PowerCepstrogram. The command opens no progress window.
+            # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+            # A SEGMENT OF DIGITAL SILENCE NEVER REACHES Get CPPS. With every
+            # sample exactly zero, Get CPPS with the Robust fit ends Praat
+            # 6.6.30 on an assertion failure that nocheck does not catch, and
+            # the batch is lost with no CSV. Praat 6.4.39 returns 0, which
+            # the 0-25 dB check below passes as a real value. A muted take is
+            # enough. The value is left undefined instead, and the check
+            # below then prints its warning and sets its flag.
+            segPeak = Get absolute extremum: 0, 0, "None"
+            cepId = 0
+            if segPeak = 0
+                cppsVal = undefined
+            else
+                cepId = To PowerCepstrogram: 60, 0.002,
+                    ... 5000, 50
+                selectObject: cepId
+                cppsVal = Get CPPS: "no", 0.01, 0.001, 60, 330, 0.05,
+                    ... "parabolic", 0.001, 0, "Straight",
+                    ... "Robust"
+            endif
         endif
 
         # ========================================================
@@ -1257,16 +1748,22 @@ for iFile from start_from_file to end_at_file
 
         if mean_F0
             if meanF0Val <> undefined
-                if meanF0Val < 50 or meanF0Val > 1000
+                if meanF0Val < f0PlausibleFloor or meanF0Val > 1000
                     line$ = "  WARNING: Mean F0 = "
                         ... + fixed$ (meanF0Val, 1)
-                        ... + " Hz — outside range (50-1000)."
+                        ... + " Hz — outside range ("
+                        ... + string$ (round (f0PlausibleFloor * 10) / 10)
+                        ... + "-1000)."
                     appendInfoLine: line$
                     nWarnings = nWarnings + 1
+                    @emlAddFlag: rowFlags$, "mean_F0_out_of_range"
+                    rowFlags$ = emlAddFlag.result$
                 endif
             else
                 appendInfoLine: "  WARNING: Mean F0 returned undefined."
                 nWarnings = nWarnings + 1
+                @emlAddFlag: rowFlags$, "mean_F0_undefined"
+                rowFlags$ = emlAddFlag.result$
             endif
         endif
 
@@ -1278,10 +1775,14 @@ for iFile from start_from_file to end_at_file
                         ... + " — unusually high (> 5%)."
                     appendInfoLine: line$
                     nWarnings = nWarnings + 1
+                    @emlAddFlag: rowFlags$, "jitter_high"
+                    rowFlags$ = emlAddFlag.result$
                 endif
             else
                 appendInfoLine: "  WARNING: Jitter returned undefined."
                 nWarnings = nWarnings + 1
+                @emlAddFlag: rowFlags$, "jitter_undefined"
+                rowFlags$ = emlAddFlag.result$
             endif
         endif
 
@@ -1293,10 +1794,14 @@ for iFile from start_from_file to end_at_file
                         ... + " — unusually high (> 15%)."
                     appendInfoLine: line$
                     nWarnings = nWarnings + 1
+                    @emlAddFlag: rowFlags$, "shimmer_high"
+                    rowFlags$ = emlAddFlag.result$
                 endif
             else
                 appendInfoLine: "  WARNING: Shimmer returned undefined."
                 nWarnings = nWarnings + 1
+                @emlAddFlag: rowFlags$, "shimmer_undefined"
+                rowFlags$ = emlAddFlag.result$
             endif
         endif
 
@@ -1308,10 +1813,14 @@ for iFile from start_from_file to end_at_file
                         ... + " dB — outside range (-20 to 40)."
                     appendInfoLine: line$
                     nWarnings = nWarnings + 1
+                    @emlAddFlag: rowFlags$, "HNR_out_of_range"
+                    rowFlags$ = emlAddFlag.result$
                 endif
             else
                 appendInfoLine: "  WARNING: HNR returned undefined."
                 nWarnings = nWarnings + 1
+                @emlAddFlag: rowFlags$, "HNR_undefined"
+                rowFlags$ = emlAddFlag.result$
             endif
         endif
 
@@ -1323,10 +1832,14 @@ for iFile from start_from_file to end_at_file
                         ... + " dB — outside range (0 to 25)."
                     appendInfoLine: line$
                     nWarnings = nWarnings + 1
+                    @emlAddFlag: rowFlags$, "CPPS_out_of_range"
+                    rowFlags$ = emlAddFlag.result$
                 endif
             else
                 appendInfoLine: "  WARNING: CPPS returned undefined."
                 nWarnings = nWarnings + 1
+                @emlAddFlag: rowFlags$, "CPPS_undefined"
+                rowFlags$ = emlAddFlag.result$
             endif
         endif
 
@@ -1339,207 +1852,117 @@ for iFile from start_from_file to end_at_file
                         ... + " dB — outside range (20 to 120)."
                     appendInfoLine: line$
                     nWarnings = nWarnings + 1
+                    @emlAddFlag: rowFlags$, "mean_intensity_out_of_range"
+                    rowFlags$ = emlAddFlag.result$
                 endif
             else
                 appendInfoLine: "  WARNING: Mean intensity returned undefined."
                 nWarnings = nWarnings + 1
+                @emlAddFlag: rowFlags$, "mean_intensity_undefined"
+                rowFlags$ = emlAddFlag.result$
             endif
         endif
 
         # ========================================================
-        # Bounded analysis ranges, both ends (APPENDIX_D S7, hard)
+        # Limit guards (APPENDIX_D S7, hard)
         # ========================================================
+        # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+        #   Replaces the three @emlWarnNearRangeEnd calls and the stated-range
+        #   warning.
+        #
+        # A PLAUSIBILITY BAND AND AN ANALYSIS LIMIT ARE NOT THE SAME THING. A
+        # value can sit well inside its plausibility band and still be at the
+        # edge of what the analysis could follow. The guards below compare
+        # each track's extremes with that track's own limits.
+        #
+        # THE STATED RANGE NEEDS NO CHECK OF ITS OWN. The pitch top and the
+        # ceiling are calculated from Highest expected F0. Whenever a measured
+        # F0 above the stated value would change either limit, it is also
+        # above half the pitch top, and that guard gives the remedy.
 
-        # A PLAUSIBILITY BAND AND AN ANALYSIS RANGE ARE NOT THE SAME THING,
-        # and until this block existed only the first kind was guarded. The
-        # six checks above ask whether a RESULT is believable — is 1400 Hz a
-        # credible mean F0. This one asks something the result cannot answer:
-        # whether the SEARCH that produced it was wide enough to have found
-        # the answer at all. A pitch tracker asked to look between 50 and
-        # 1000 Hz does not report failure when the voice sits at 48; it
-        # reports 50-something, in band, in the CSV, indistinguishable from a
-        # measurement. The number is censored, not wrong, and nothing about
-        # its value says so.
-        #
-        # APPENDIX_D §7 states the rule as "GUARD BOTH ENDS OF EVERY BOUNDED
-        # RANGE (hard)" and gives the observed failure verbatim: a script
-        # warned when minimum F0 came within 10% of the pitch floor and had
-        # no equivalent at the top, and a real recording measured 322.87 Hz
-        # against a cepstral search ceiling of 330 — 98% of it — in silence.
-        # The 10% margin and the "widen the range or treat the result as
-        # censored" reading are the appendix's, not this file's.
-        #
-        # THREE BOUNDED RANGES LIVE IN THIS MODULE, and they do not coincide:
-        #
-        #   filtered autocorrelation   50 .. facPitchTop      mean F0
-        #   raw cross-correlation      75 .. rccPitchCeiling  jitter, shimmer
-        #   cepstral peak search       60 .. 330              CPPS
-        #
-        # The floors are 50, 75 and 60 Hz — three different numbers, so a
-        # single guard against the lowest of them would pass a segment that
-        # two of the three could not measure. The RCC floor is the one that
-        # bites in practice: an 80 Hz bass is 60% above the FAC floor and 7%
-        # above the RCC floor, so his mean F0 is trustworthy and the
-        # PointProcess underneath his jitter and shimmer is not.
-        #
-        # EVERY RANGE THAT EXISTS IS GUARDED AGAINST ITS OWN LIMITS, and the
-        # first draft of this block did not do that. It picked ONE track to
-        # speak for the segment — filtered autocorrelation when it existed —
-        # and guarded the 50 Hz FAC floor with it. On the very corpus written
-        # to test it, a 78 Hz take with all six measures ticked produced no
-        # warning at all: 78 clears the FAC floor by 56%, and the raw-cross-
-        # correlation track underneath its jitter and shimmer, which cannot
-        # look below 75, was never asked. A guard that inspects the widest of
-        # several ranges reports on the one least likely to bite.
-        #
-        # So each track answers for itself below, and the ONE PLACE a single
-        # representative F0 is genuinely needed — the CPPS search window and
-        # the stated-value comparison, neither of which has a track of its
-        # own — takes FAC when it exists, because F0 tracking is the purpose
-        # APPENDIX_D §1A appoints FAC to, and RCC when it is all there is.
-        # Neither existing is not a silent no-op: the header printed a NOTE
-        # before a single file was read, because a guard that quietly does not
-        # run is this block's own failure mode arriving one level up.
-        #
-        # NOTHING HERE TOUCHES A NUMBER. Every branch below appends to the
-        # Info window and increments nWarnings. No Table cell, no column, no
-        # exported value moves; a corpus re-analysed after this block was
-        # added yields the identical CSV, and that is checked rather than
-        # asserted (harness/batch, seven drives, CSVs byte-compared).
-        #
-        # THEY COUNT AS WARNINGS (S7C) for the same reason the plausibility
-        # checks do: the summary's "Warnings:" line is what a user reads, and
-        # a warning the summary does not count is a warning that scrolled
-        # past during a four-hour run.
-        #
-        # UNDEFINED IS GUARDED EXPLICITLY. Measured on Praat 6.6.30,
-        # 16 August 2026: on a fully unvoiced segment both queries return
-        # undefined, and BOTH `undefined < 55` and `undefined > 297` evaluate
-        # FALSE — so an unguarded comparison here would be silent rather than
-        # wrong. The `<> undefined` is kept anyway, because relying on that is
-        # relying on a detail of one build.
-        #
-        # THERE IS NO else BRANCH REPORTING THE UNDEFINED CASE, and that is
-        # the one deliberate departure from Rule 30 in this file. An unvoiced
-        # segment is ALREADY reported, once, by the mean-F0 check above; a
-        # second line saying the same thing in different words would double
-        # every unvoiced segment's contribution to the warning count and make
-        # the summary's number mean less, not more.
-        # THE WIDEST TRACK AVAILABLE IS THE ONE THAT ANSWERS, and this is the
-        # second correction this block needed. Filtered autocorrelation
-        # searches from 50 Hz, raw cross-correlation from 75; a track cannot
-        # report a value outside its own range, so the RCC track's minimum is
-        # PINNED AT 75 by construction and a guard reading it can only fire in
-        # the 75-82.5 Hz sliver.
-        #
-        # WHAT THAT COSTS, ON THIS PROJECT'S OWN FIXTURES. harness/batch's
-        # F_warn corpus carries a 60 Hz take with all six measures ticked.
-        # 60 Hz is comfortably below the raw-cross-correlation floor, so its
-        # jitter and shimmer come off a PointProcess built on a track that
-        # could not see the voice at all — and the RCC guard reading RCC's own
-        # clamped minimum said nothing, because RCC reported 75-plus like it
-        # always will. The guard was silent about exactly the file it was
-        # written for.
-        #
-        # So the representative estimate is established FIRST and the RCC
-        # range is guarded against IT. FAC is preferred because APPENDIX_D §1A
-        # appoints it to F0 tracking and because it is the wider window; RCC
-        # answers only when it is the only track there is, and in that case
-        # its own clamp is a limit this module cannot see past without
-        # creating a pitch object nobody asked for. The FAC range keeps its
-        # own extremes because 50 Hz is the lowest floor here, so nothing
-        # wider exists to check it with.
+        # --- The F0 track (filtered autocorrelation) ---
+        if mean_F0
+            @emlWarnAboveHalfTop: facMaxF0, facPitchTop, "highest expected F0"
+            if emlWarnAboveHalfTop.fired
+                nWarnings = nWarnings + 1
+                @emlAddFlag: rowFlags$, "above_half_pitch_top"
+                rowFlags$ = emlAddFlag.result$
+            endif
+            @emlWarnNearFloor: facMinF0, facPitchFloor, floorGuardBand, "",
+                ... "lowest expected F0"
+            if emlWarnNearFloor.fired
+                nWarnings = nWarnings + 1
+                @emlAddFlag: rowFlags$, "near_pitch_floor"
+                rowFlags$ = emlAddFlag.result$
+            endif
+        endif
+
+        # --- The jitter and shimmer track (raw cross-correlation) ---
+        # THIS TRACK'S OWN EXTREMES ARE TESTED AGAINST ITS OWN LIMITS. A bass
+        # at 80 Hz is comfortably inside the F0 track's range and close to
+        # the floor of this one. The F0 track's highest value is passed in
+        # as well, when there is one, because it is the only thing that can
+        # show the voice went above this track's ceiling.
+        if needsRccPitch
+            otherHighest = undefined
+            if mean_F0
+                otherHighest = facMaxF0
+            endif
+            @emlWarnNearCeiling: rccMaxF0, rccPitchCeiling, ceilingGuardBand,
+                ... otherHighest, "jitter and shimmer analysis",
+                ... "jitter and shimmer", "highest expected F0"
+            if emlWarnNearCeiling.fired
+                nWarnings = nWarnings + 1
+                if emlWarnNearCeiling.above
+                    @emlAddFlag: rowFlags$, "above_jitter_shimmer_ceiling"
+                else
+                    @emlAddFlag: rowFlags$, "near_jitter_shimmer_ceiling"
+                endif
+                rowFlags$ = emlAddFlag.result$
+            endif
+            @emlWarnNearFloor: rccMinF0, rccPitchFloor, floorGuardBand,
+                ... "jitter and shimmer analysis", "lowest expected F0"
+            if emlWarnNearFloor.fired
+                nWarnings = nWarnings + 1
+                @emlAddFlag: rowFlags$, "near_jitter_shimmer_floor"
+                rowFlags$ = emlAddFlag.result$
+            endif
+        endif
+
+        # --- The two settings that never move: CPPS and Harmonicity ---
+        # The CPPS peak search (60 to 330 Hz, APPENDIX_D S5B) and the
+        # Harmonicity pitch floor (75 Hz, S2A) stay as published, whatever
+        # the voice does, so results stay comparable. What the script can do
+        # is say when a file's F0 is at or past one of them. The F0 comes
+        # from the F0 track when there is one, and from the jitter and
+        # shimmer track otherwise. With neither, nothing has measured F0 and
+        # there is nothing to compare.
         rangeF0Min = undefined
         rangeF0Max = undefined
-        rangeSource$ = ""
         if mean_F0
             rangeF0Min = facMinF0
             rangeF0Max = facMaxF0
-            rangeSource$ = "filtered autocorrelation"
         elsif needsRccPitch
             rangeF0Min = rccMinF0
             rangeF0Max = rccMaxF0
-            rangeSource$ = "raw cross-correlation"
         endif
-
-        if mean_F0
-            @emlWarnNearRangeEnd: facMinF0, facMaxF0, 50, facPitchTop,
-                ... "filtered-autocorrelation pitch range"
-            nWarnings = nWarnings + emlWarnNearRangeEnd.fired
+        if hNR
+            @emlWarnNearSearchRange: rangeF0Min, undefined,
+                ... canonicalHarmonicityFloor, undefined, floorGuardBand,
+                ... ceilingGuardBand, "HNR"
+            nWarnings = nWarnings + emlWarnNearSearchRange.fired
+            if emlWarnNearSearchRange.fired > 0
+                @emlAddFlag: rowFlags$, "near_hnr_floor"
+                rowFlags$ = emlAddFlag.result$
+            endif
         endif
-        if needsRccPitch
-            @emlWarnNearRangeEnd: rangeF0Min, rangeF0Max, 75, rccPitchCeiling,
-                ... "raw-cross-correlation pitch range"
-            nWarnings = nWarnings + emlWarnNearRangeEnd.fired
-        endif
-
-        # THE CEPSTRAL PEAK SEARCH WINDOW, WHICH IS NOT THE PITCH RANGE. It
-        # is fixed at 60-330 Hz by the Maryn parameter set and does NOT widen
-        # with highest_expected_F0, so a soprano study whose pitch range the
-        # user correctly stated as 900 Hz still has its CPPS computed from a
-        # search that stops at 330. That is the §7 worked example exactly,
-        # and it is the case where the CPPS column can be quietly wrong while
-        # every other column on the row is right.
-        if cPPS and rangeSource$ <> ""
-            @emlWarnNearRangeEnd: rangeF0Min, rangeF0Max, cppsSearchFloor,
-                ... cppsSearchCeiling, "CPPS peak search window"
-            nWarnings = nWarnings + emlWarnNearRangeEnd.fired
-        endif
-
-        # ========================================================
-        # The stated range against the measurement (APPENDIX_D S7)
-        # ========================================================
-
-        # "CHECK THE USER'S STATED RANGE AGAINST THE MEASUREMENT (hard)".
-        # Highest expected F0 is the only acoustic parameter this dialog asks
-        # for, and it is not a label: it DERIVES both pitch ranges, twenty
-        # lines above —
-        #
-        #     facPitchTop     = max (2 * highest_expected_F0, 800)
-        #     rccPitchCeiling = max (1.1 * highest_expected_F0, 600)
-        #
-        # — so a wrong statement is not a wrong annotation, it propagates
-        # into every pitch, every PointProcess, and therefore into jitter and
-        # shimmer as well as F0. A user who types 300 for a corpus that
-        # reaches 450 gets the canonical 800/600 floors, which happen to
-        # cover it, and never learns the statement was wrong; the same user
-        # with a corpus reaching 1100 gets a ceiling of 800 and octave-halved
-        # F0 in an unknown share of rows, with nothing in the CSV to say
-        # which. The appendix's observed failure is the mild version of this:
-        # stated below 300, measured 322.87, nothing flagged.
-        #
-        # THE MESSAGE NAMES THE DERIVED PARAMETERS, because the appendix asks
-        # for exactly that — "state which parameters were derived from the
-        # stated value, and let the user decide whether to re-run". A warning
-        # that says only "your estimate was low" leaves the user to work out
-        # what it cost.
-        #
-        # ONE DIRECTION, NOT TWO, and this is a judgement rather than a
-        # reading of the appendix. Measured ABOVE stated is a defect: the
-        # search may have been too narrow. Measured far BELOW stated is
-        # ordinary — one quiet take in a corpus of sopranos — and warning on
-        # it would fire on most rows of most well-configured runs, which is
-        # how a warning column becomes something users filter out. An
-        # overstatement only ever WIDENS these two ranges, and a range too
-        # wide degrades pitch tracking gradually rather than censoring it.
-        # Warning on an overstatement too would be one `elsif`, and the
-        # threshold for it is a judgement this module does not make.
-        if rangeSource$ <> ""
-            if rangeF0Max <> undefined
-                if rangeF0Max > highest_expected_F0
-                    line$ = "  WARNING: measured F0 reached "
-                        ... + fixed$ (rangeF0Max, 2) + " Hz, above the stated "
-                        ... + "highest expected F0 of "
-                        ... + fixed$ (highest_expected_F0, 0) + " Hz."
-                    appendInfoLine: line$
-                    line$ = "           That value set the pitch top ("
-                        ... + fixed$ (facPitchTop, 0) + " Hz) and the pitch "
-                        ... + "ceiling (" + fixed$ (rccPitchCeiling, 0)
-                        ... + " Hz) — re-run with a higher estimate if this "
-                        ... + "corpus goes higher than stated."
-                    appendInfoLine: line$
-                    nWarnings = nWarnings + 1
-                endif
+        if cPPS
+            @emlWarnNearSearchRange: rangeF0Min, rangeF0Max, cppsSearchFloor,
+                ... cppsSearchCeiling, floorGuardBand, ceilingGuardBand, "CPPS"
+            nWarnings = nWarnings + emlWarnNearSearchRange.fired
+            if emlWarnNearSearchRange.fired > 0
+                @emlAddFlag: rowFlags$, "near_cpps_window_end"
+                rowFlags$ = emlAddFlag.result$
             endif
         endif
 
@@ -1556,6 +1979,8 @@ for iFile from start_from_file to end_at_file
         # is set here, on the row that carries real measures, so that "ok" can
         # never be inherited: every row is stamped by the branch that made it.
         Set string value: currentRow, "status", "ok"
+        # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
+        Set string value: currentRow, "flags", rowFlags$
 
         if use_TextGrids
             Set string value: currentRow, "interval_label",
@@ -1575,8 +2000,21 @@ for iFile from start_from_file to end_at_file
         if jitter
             Set numeric value: currentRow, "jitter_local", jitterVal
         endif
+        if other_jitter
+            Set numeric value: currentRow, "jitter_local_absolute", jitterAbsVal
+            Set numeric value: currentRow, "jitter_rap", jitterRapVal
+            Set numeric value: currentRow, "jitter_ppq5", jitterPpq5Val
+            Set numeric value: currentRow, "jitter_ddp", jitterDdpVal
+        endif
         if shimmer
             Set numeric value: currentRow, "shimmer_local", shimmerVal
+        endif
+        if other_shimmer
+            Set numeric value: currentRow, "shimmer_local_dB", shimmerDbVal
+            Set numeric value: currentRow, "shimmer_apq3", shimmerApq3Val
+            Set numeric value: currentRow, "shimmer_apq5", shimmerApq5Val
+            Set numeric value: currentRow, "shimmer_apq11", shimmerApq11Val
+            Set numeric value: currentRow, "shimmer_dda", shimmerDdaVal
         endif
         if hNR
             Set numeric value: currentRow, "HNR_dB", hnrVal
@@ -1605,14 +2043,17 @@ for iFile from start_from_file to end_at_file
             removeObject: harmId
         endif
         if cPPS
-            removeObject: cepId
+            if cepId <> 0
+                removeObject: cepId
+            endif
         endif
         if use_TextGrids
             removeObject: segId
         endif
 
-        # The too-short guard above jumps here: the segment got its failed row
-        # and created no analysis objects, so there is nothing to clean up.
+        # The too-short guard and the outside-the-sound guard above jump here:
+        # the segment got its failed row and created no analysis objects, so
+        # there is nothing to clean up.
         label NEXT_SEGMENT
     endfor
 

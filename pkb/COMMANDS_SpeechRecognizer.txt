@@ -39,16 +39,19 @@
 #      recognizerId = Create SpeechRecognizer: "ggml-base.en.bin", "English"
 #    Provenance: Empirical debugging, 25 March 2026.
 #
-# 3. nocheck MUST NOT BE USED ON CREATION
-#    nocheck on Create SpeechRecognizer causes silent failure — no object
-#    created, no error raised, interpreter variable state may be corrupted.
+# 3. CHECK THE MODEL PATH BEFORE CREATION; DON'T RELY ON nocheck
+#    `nocheck` goes in front of a command, never in front of an assignment.
+#    `nocheck x = Command` runs nothing and reports no error, even when the
+#    command would succeed (Praat 6.6.30). To guard a command, write
+#    `nocheck Command` and read the outcome from the Objects list or the
+#    disk.
 #    Use fileReadable() to check model path before calling:
 #      modelPath$ = preferencesDirectory$ + "/models/whispercpp/" + model$
 #      if not fileReadable (modelPath$)
 #          # fall back to manual pathway
 #      endif
-#    Provenance: Empirical debugging, 25 March 2026. See also master prompt
-#    memory entry on nocheck interpreter corruption.
+#    Provenance: Empirical debugging, 25 March 2026; probes of 30 Nov and
+#    1 Dec 2026.
 #
 # 4. Recognize sound WRITES TO INFO WINDOW
 #    Every call to Recognize sound clears and overwrites the Info window.
@@ -114,7 +117,7 @@
   # Output: writes transcript text to Info window (capture via info$())
   # Side effect: clears Info window before writing
   # Does NOT create any new objects
-  # Does NOT support nocheck (untested, avoid per Note 3)
+  # nocheck is untested on this command; avoid it (Note 3).
 
 ---
 

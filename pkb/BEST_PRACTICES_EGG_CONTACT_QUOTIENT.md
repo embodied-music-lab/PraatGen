@@ -6,7 +6,7 @@
 **Status:** Empirically validated against synthetic signals with analytically known crossings, graded-SNR variants, and a real stereo audio+EGG recording.
 **Revised:** 30 July 2026. Method selection (§5) is a PRE-FLIGHT discussion, not a dialog field, and the SNR figures are guidance to reason from rather than thresholds to branch on: dEGG is the default, and in the 10–20 dB band dEGG and hybrid-at-0.43 are taken together and compared. `Derivative` is the default differentiator (§3). Sub-10 dB signals are refused on signal quality. There is no de-noising path (§4).
 
-**Maintainers:** version history for this file, including what was removed and why, is in `PRAATGEN_CHANGELOG.md`. Nothing about the library's own development belongs in a reply to the user.
+**Maintainers:** version history for this file, including what was removed and why, is in the PraatGen repository's changelog. Nothing about the library's own development belongs in a reply to the user.
 
 For command syntax, arity, return types, and failure modes: see `COMMANDS_Electroglottogram.txt`.
 

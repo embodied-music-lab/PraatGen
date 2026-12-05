@@ -178,8 +178,10 @@
 #   # registers commands, it does not define procedures.
 #
 # CANNOT use variables in include paths:
-#   include 'preferencesDirectory$'/myFile.praat    # WRONG — parse error
-#   include ../procedures/myFile.praat              # RIGHT — literal path
+#   # WRONG — parse error
+#   include 'preferencesDirectory$'/myFile.praat
+#   # RIGHT — literal path
+#   include ../procedures/myFile.praat
 #
 # For procedure files that need to be shared across plugins, the
 # including script must know the relative path at parse time. There
@@ -261,6 +263,11 @@
 # Measured on 6.6.30: the included copy won and the script's own definition
 # was ignored. A text check over the plugin sources rejecting emlPG makes
 # the reservation hold; a convention alone does not.
+#
+# RESERVED PREFIX: emlAltPG
+# A plugin must never define a procedure whose name begins with emlAltPG.
+# PraatGen gives that prefix to a library procedure that a generated script
+# has changed.
 
 # ============================================================================
 # §9  PACKAGING AND THE INSTALL FOLDER NAME

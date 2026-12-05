@@ -39,7 +39,10 @@ Positive whole number; form errors if user enters ≤ 0.
 
     word: "Variable name", "default"
 
-Single word; reads only to first space.
+Single word. In a pause dialog Praat refuses a value that has a space
+("should be a single ink-word and cannot contain a space") until the user
+removes it; a value passed as an argument is taken whole. Use `sentence:`
+for a file or folder name. Verified 6.6.30 and 6.4.39, 4 Dec 2026.
 
     sentence: "Variable name", "default"
 
@@ -248,12 +251,18 @@ clicked receives the 1-based index of the button the user clicked.
 
 ### Example with conditional fields
 
+    # Formant (burg) settings, APPENDIX_D section 4B
+    defaultFormantCeiling = 5500
+    defaultNumberOfFormants = 5
+    defaultWindowLength = 0.025
+    defaultPreEmphasisFrom = 50
+
     beginPause: "Formant settings"
-        positive: "Formant ceiling (Hz)", "5500"
-        natural: "Number of formants", "5"
+        positive: "Formant ceiling (Hz)", defaultFormantCeiling
+        natural: "Number of formants", defaultNumberOfFormants
         if advancedMode
-            positive: "Window length (s)", "0.025"
-            positive: "Pre-emphasis from (Hz)", "50"
+            positive: "Window length (s)", defaultWindowLength
+            positive: "Preemphasis from (Hz)", defaultPreEmphasisFrom
         endif
     clicked = endPause: "Quit", "Analyze", 2, 0
 
@@ -263,15 +272,16 @@ Procedure calls execute normally inside an open beginPause/endPause
 block. Field declarations (comment:, boolean:, optionmenu:, etc.)
 inside the called procedure are injected into the active dialog.
 
-Verified: 13 April 2026 (Praat 6.4.62, macOS).
-
-    procedure myFields
-        comment: "Test"
-    endproc
+Verified: 13 April 2026 (Praat 6.4.62, macOS), and 1 December 2026 with
+the library procedure in this example (Praat 6.6.30, Linux).
 
     beginPause: ""
-        @myFields
-    endPause: "Continue", 1, 0
+        @emlPGWrapperCommonFields
+    clicked = endPause: "Continue", 1, 0
+
+`@emlWrapperCommonFields` (`eml-output.txt`) declares a comment line and two
+boolean fields. The dialog shows them, and after `endPause` the script has
+`clear_Info_window` and `annotate_results_with_explanations`.
 
 Variable derivation follows Rule 20 as normal — field variables are
 available in the calling scope after endPause returns.
@@ -280,7 +290,7 @@ available in the calling scope after endPause returns.
 
     beginPause: "Compare k Groups"
         # ... wrapper-specific fields ...
-        @emlWrapperCommonFields
+        @emlPGWrapperCommonFields
     clicked = endPause: "Quit", "Run", 2, 0
 
 The procedure body must contain only commands valid inside a beginPause

@@ -134,6 +134,14 @@
   # Verified: Save as 300-dpi PNG file: "/path/to/file.png"
   Save as 600-dpi PNG file: file path$
   # Verified: Save as 600-dpi PNG file: "/path/to/file.png"
+  Save as PDF file: file path$
+  # Verified: Save as PDF file: "/path/to/file.pdf"
+  # macOS and Linux only. Praat's source (6.6.30) adds this command to the
+  # Picture window on those two systems and not on Windows. A script that
+  # must run on every system saves a PNG.
+  # Provenance: wrote a PDF in the windowed builds of
+  # Praat 6.4.39, 6.6.30 and 7.0.02 (Linux) and 6.6.30 (macOS), 2 Dec 2026.
+  # The barren build runs the command without an error and writes no file.
   Save as praat picture file: file path$
   # Verified: Save as praat picture file: outputPath$
   # Note: Saves Picture window contents as .prapic file. Can be reopened
@@ -206,6 +214,38 @@
   # Performance: 0.15–0.18ms per call for 40×40 PNG.
   # Stretches PNG to fill the specified world-coordinate rectangle.
   # Provenance: Alpha compositing benchmark, 19 Mar 2026
+
+  # Functions, arrows, arcs and ellipses
+  Draw function: fromX, toX, numberOfHorizontalSteps, formula$
+  # Verified: Draw function: 0, 100, 200, "50 + 30 * sin (x / 8)"
+  # Draws y as a function of x. The formula uses x.
+  Draw arrow: fromX, fromY, toX, toY
+  # Verified: Draw arrow: 10, 10, 60, 40
+  Draw two-way arrow: fromX, fromY, toX, toY
+  # Verified: Draw two-way arrow: 10, 60, 60, 90
+  Draw arc: centreX, centreY, radius, fromAngle, toAngle
+  # Verified: Draw arc: 50, 50, 20, 0, 135
+  # The radius is in x-axis units. The angles are in degrees.
+  Draw ellipse: fromX, toX, fromY, toY
+  # Verified: Draw ellipse: 20, 80, 30, 70
+  Paint ellipse: colour$, fromX, toX, fromY, toY
+  # Verified: Paint ellipse: "Blue", 20, 80, 30, 70
+  # Provenance: each ran in the Picture window (Linux) and, with `demo`,
+  # in the Demo window (Linux and macOS).
+  # Praat 6.4.39, 6.6.30 and 7.0.02 (Linux) and 6.6.30 (macOS), 2 Dec 2026.
+
+  # Text placed by the viewport, and text in a box
+  Viewport text: horizontalAlignment$, verticalAlignment$, rotation, text$
+  # Verified: Viewport text: "Centre", "Top", 0, "viewport text"
+  Rectangle text (wrap & truncate): fromX, toX, horizontalAlignment$, fromY, toY, verticalAlignment$, text$
+  # Verified: Rectangle text (wrap & truncate): 10, 60, "left", 20, 60, "top", "wrap this long line"
+  Rectangle text (maximal fit): fromX, toX, horizontalAlignment$, minHMarginTextHeights, minHMarginMM, fromY, toY, verticalAlignment$, minVMarginTextHeights, minVMarginMM, text$
+  # Verified: Rectangle text (maximal fit): 10, 60, "left", 0, 0, 20, 60, "top", 0, 0, "fit"
+  # COMMANDS_DemoWindow.txt Section 5B describes the two Rectangle text
+  # commands.
+  # Provenance: each ran in the Picture window (Linux) and, with `demo`,
+  # in the Demo window (Linux and macOS).
+  # Praat 6.4.39, 6.6.30 and 7.0.02 (Linux) and 6.6.30 (macOS), 2 Dec 2026.
 
   # Rounded rectangles
   Paint rounded rectangle: colour$, fromX, toX, fromY, toY, radius
@@ -290,6 +330,34 @@
   # Timing: 1500 dots — Paint circle 0.177s, sprites 0.173s, Photo 0.374s.
   # Architecture decision: sprites for per-point alpha, Photo rejected.
   # Provenance: Timing benchmark + visual comparison, 21 Mar 2026
+
+---
+
+## Polygon object (filled shapes with any outline)
+
+  # A Polygon fills a shape given by its vertices, in the Picture window
+  # and, with `demo`, in the Demo window. COMMANDS_DemoWindow.txt Section 7
+  # shows the whole pattern.
+
+  Create simple Polygon: name$, vertices$
+  # Returns: Polygon
+  # Verified: Create simple Polygon: "shape", "20 20 45 80 85 60 70 15"
+  # `vertices$` is one string of x and y values in axis units, separated
+  # by spaces: x1 y1 x2 y2 and so on.
+  # Provenance: Praat 6.4.39, 6.6.30 and 7.0.02 (Linux) and 6.6.30 (macOS), 2 Dec 2026.
+
+## Object type: Polygon
+
+  Paint: colour$, xmin, xmax, ymin, ymax
+  # Verified: Paint: "Green", 0, 100, 0, 100
+  # The four numbers are this command's OWN axis ranges. It does not read
+  # the current Axes:. Pass the ranges of the current Axes: and the shape
+  # lands where Paint rectangle: and Draw line: put the same coordinates.
+  # With 0, 0, 0, 0 Praat scales the polygon's own extent to fill the
+  # whole viewport.
+  # Provenance: pixel comparison with Paint rectangle: strips in the Demo
+  # window.
+  # Praat 6.4.39, 6.6.30 and 7.0.02 (Linux) and 6.6.30 (macOS), 2 Dec 2026.
 
 ---
 

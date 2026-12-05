@@ -93,7 +93,7 @@
 #                  |            |                             | interprets
 #                  |            |                             | bounds as dB.
 # -----------------------------------------------------------------------
-# PowerCepstrum    | dB         | Get peak: 60, 333.3,       | TRAP: Matrix
+# PowerCepstrum    | dB         | Get peak: 60, 330,         | TRAP: Matrix
 #                  |            |   "parabolic"               | conversion
 #                  |            | Then derive bounds from      | returns raw
 #                  |            | peak value (see §1A below)  | power, not dB.
@@ -119,7 +119,7 @@
 # Get peak: returns the peak value in dB. Derive axis bounds from
 # this anchor:
 #
-#   .cepPeak = Get peak: 60, 333.3, "parabolic"
+#   .cepPeak = Get peak: 60, 330, "parabolic"
 #   .cYLo = 0
 #   .cYHi = ceiling ((.cepPeak + 40) / 20) * 20
 #   if .cYHi < 60
@@ -217,14 +217,14 @@
 #       # --- Setup ---
 #       Erase all
 #       Select outer viewport: 0, confFigW, 0, confFigH
-#       @emlSetAdaptiveTheme: confFigW, confFigH
+#       @emlPGSetAdaptiveTheme: confFigW, confFigH
 #
 #       # --- Query bounds ---
 #       selectObject: .objectId
 #       [measure-specific bound queries per §1]
-#       @emlComputeAxisRange: .dataMin, .dataMax, .roundTo, 0
-#       .yLo = emlComputeAxisRange.axisMin
-#       .yHi = emlComputeAxisRange.axisMax
+#       @emlPGComputeAxisRange: .dataMin, .dataMax, .roundTo, 0
+#       .yLo = emlPGComputeAxisRange.axisMin
+#       .yHi = emlPGComputeAxisRange.axisMax
 #
 #       # --- Axes (NO Select inner viewport) ---
 #       Axes: .xLo, .xHi, .yLo, .yHi
@@ -239,28 +239,28 @@
 #       Axes: .xLo, .xHi, .yLo, .yHi
 #
 #       # --- Overlays (reference lines, markers) ---
-#       Colour: emlSetColorPalette.line$[1]
+#       Colour: emlPGSetColorPalette.line$[1]
 #       Draw line: .xLo, .meanValue, .xHi, .meanValue
 #
 #       # --- Title ---
-#       @emlSanitizeLabel: .base$ + " " + .token$
-#       .title$ = emlSanitizeLabel.result$ + " — [Measure]"
+#       @emlPGSanitizeLabel: .base$ + " " + .token$
+#       .title$ = emlPGSanitizeLabel.result$ + " — [Measure]"
 #
 #       # --- Axes, ticks, labels, title (FULL dimensions) ---
-#       @emlDrawAxes: .xLo, .xHi, .yLo, .yHi,
+#       @emlPGDrawAxes: .xLo, .xHi, .yLo, .yHi,
 #           ... "[X-axis label]", "[Y-axis label]", .title$,
 #           ... confFigW, confFigH
 #
 #       # --- Legend (on top of axes — filled background) ---
 #       legendN = [number of entries]
-#       legendColor$[1] = emlSetColorPalette.line$[1]
+#       legendColor$[1] = emlPGSetColorPalette.line$[1]
 #       legendLabel$[1] = "mean=" + fixed$ (.meanValue, 1)
 #       [... additional entries ...]
-#       @emlDrawLegend: .xLo, .xHi, .yLo, .yHi, "top-left",
-#           ... emlSetAdaptiveTheme.bodySize - 1
+#       @emlPGDrawLegend: .xLo, .xHi, .yLo, .yHi, "top-left",
+#           ... emlPGSetAdaptiveTheme.bodySize - 1
 #
 #       # --- Save ---
-#       @emlAssertFullViewport: confFigW, confFigH
+#       @emlPGAssertFullViewport: confFigW, confFigH
 #       .savePath$ = .dir$ + "/" + .base$ + "_" + .token$
 #           ... + "_[measure].png"
 #       Save as 300-dpi PNG file: .savePath$
@@ -335,9 +335,9 @@
 #
 # Algorithm (@emlComputeAxisRange from eml-graph-procedures.txt):
 #
-#   @emlComputeAxisRange: .dataMin, .dataMax, .roundTo, 0
-#   .yLo = emlComputeAxisRange.axisMin
-#   .yHi = emlComputeAxisRange.axisMax
+#   @emlPGComputeAxisRange: .dataMin, .dataMax, .roundTo, 0
+#   .yLo = emlPGComputeAxisRange.axisMin
+#   .yHi = emlPGComputeAxisRange.axisMax
 #
 # The 4th argument (.isPercentage) is 0 for all confidence figures.
 #
@@ -374,8 +374,8 @@
 #
 # Use @emlSanitizeLabel from eml-graph-procedures.txt:
 #
-#   @emlSanitizeLabel: .base$ + " " + .token$
-#   .title$ = emlSanitizeLabel.result$ + " — F0"
+#   @emlPGSanitizeLabel: .base$ + " " + .token$
+#   .title$ = emlPGSanitizeLabel.result$ + " — F0"
 #
 # Note: v2.3 used @sanitizeLabel_conf (inline duplicate). v2.4
 # replaces it with the canonical @emlSanitizeLabel.
@@ -549,12 +549,12 @@
 #
 # Reference colors by palette index, never by color name.
 #
-#   @emlSetColorPalette: "color"
-#   emlSetColorPalette.line$[1]    # palette line 1
-#   emlSetColorPalette.line$[2]    # palette line 2
-#   emlSetColorPalette.line$[3]    # palette line 3
-#   emlSetColorPalette.line$[4]    # palette line 4
-#   emlSetColorPalette.line$[6]    # palette line 6
+#   @emlPGSetColorPalette: "color"
+#   emlPGSetColorPalette.line$[1]    # palette line 1
+#   emlPGSetColorPalette.line$[2]    # palette line 2
+#   emlPGSetColorPalette.line$[3]    # palette line 3
+#   emlPGSetColorPalette.line$[4]    # palette line 4
+#   emlPGSetColorPalette.line$[6]    # palette line 6
 #
 # The spec refers to "palette line N" throughout. No color names
 # appear in any panel specification.
@@ -793,7 +793,7 @@
 #   Black, solid, line width 1.
 #
 # Axis query chain:
-#   Get peak: 60, 333.3, "parabolic" → returns peak dB.
+#   Get peak: 60, 330, "parabolic" → returns peak dB.
 #   yLo = 0
 #   yHi = ceiling ((peakDB + 40) / 20) * 20
 #   if yHi < 60: yHi = 60
@@ -801,7 +801,7 @@
 #
 # Overlays (4):
 #   1. Trend line — Draw trend line: 0, 0.05, yLo, yHi,
-#      0.001, 0.05, "Straight", "Robust"
+#      0.001, 0, "Straight", "Robust"
 #      Palette line 1, solid, line width 2.
 #
 #   2. Measurement dashed lines (grey, "{0.4, 0.4, 0.4}"):
@@ -817,13 +817,14 @@
 #   4. Y-axis marks at the two dB values — One mark left: at
 #      peakDB and trendAtPeak, with numeric labels.
 #
-# Key queries for measurement lines:
-#   peakQuefrency = Get quefrency of peak: 60, 333.3, "parabolic"
-#   peakDB = Get peak: 60, 333.3, "parabolic"
+# Key queries for measurement lines (the peak search range and the trend
+# line are those of the Get CPPS: call, APPENDIX_D §5B):
+#   peakQuefrency = Get quefrency of peak: 60, 330, "parabolic"
+#   peakDB = Get peak: 60, 330, "parabolic"
 #   trendAtPeak = Get trend line value: peakQuefrency,
-#       0.001, 0.05, "Straight", "Robust"
+#       0.001, 0, "Straight", "Robust"
 #   sliceProminence = Get peak prominence: 60, 330, "parabolic",
-#       0.001, 0.05, "Straight", "Robust"
+#       0.001, 0, "Straight", "Robust"
 #
 # Draw order:
 #   Cepstrum curve → reassert → trend line → reassert →
@@ -1215,7 +1216,7 @@
 # must skip the Save command. Guard pattern:
 #
 #   if .dir$ <> ""
-#       @emlAssertFullViewport: confFigW, confFigH
+#       @emlPGAssertFullViewport: confFigW, confFigH
 #       Save as 300-dpi PNG file: .savePath$
 #   endif
 

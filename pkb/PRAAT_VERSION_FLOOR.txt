@@ -1,62 +1,37 @@
 # PRAAT VERSION FLOOR AND POST-FLOOR FEATURES
 # Part of EML PraatGen GPL-3.0-or-later — Ian Howell, Embodied Music Lab
 #
-# Version: 2.0
-# Date: 3 August 2026
+# Version: 3.0
+# Date: 5 December 2026
 # Sources: MEASURED. Seven Praat builds — 6.4.14, 6.4.20, 6.4.24, 6.4.30,
 #          6.4.39, 6.4.46, 6.6.30 — downloaded and run against identical
-#          fixtures, 3 August 2026. Praat's release notes were the starting
-#          list; every entry below was then confirmed or corrected by
-#          execution. Where the notes and the builds disagree, the builds win
-#          and the disagreement is recorded.
+#          fixtures, 3 August 2026, and Praat 7.0 against 6.6.30, 17 August
+#          2026. Praat's release notes were the starting list; every entry
+#          marked [M] was then confirmed or corrected by execution. Where
+#          the notes and the builds disagree, the builds win and the
+#          disagreement is recorded.
 #
 # ============================================================================
-# THE FLOOR: PRAAT 6.4.39
+# THE FLOOR: PRAAT 6.6.30
 # ============================================================================
 #
-# Generated scripts target Praat 6.4.39 or newer.
+# Generated scripts target Praat 6.6.30 or newer.
 #
-# The floor is set by the cepstral measures. 6.4.39 is the FIRST build whose
-# CPPS values match current ones. Measured, Maryn/AVQI parameter set:
+# 6.6.30 is the build PraatGen's scripts, reference files and library
+# procedures are written and checked on, and the build Sandbox Mode installs.
+# Nothing known above it stops a script or changes a number: Praat 7.0 returns
+# the same values on the floor probe (§4B).
 #
-#       6.4.14  18.615235
-#       6.4.20  18.615235
-#       6.4.24  17.244598      revision 1 of the tilt-line fit
-#       6.4.30  17.244598
-#   ->  6.4.39  18.994932      revision 2 — from here, current
-#       6.4.46  18.994932
-#       6.6.30  19.037906      +0.043 dB from the floor: negligible
-#
-# Below 6.4.39 a user is 1.75 dB away from what a current Praat reports on the
-# same recording with the same settings. At or above it, they are within
-# 0.05 dB. That is the boundary worth defending.
-#
-# NOT 6.4.24, which is where the FIRST of the two revisions landed. A script
-# run on 6.4.24 still disagrees with current by 1.75 dB, so a floor there
-# would declare "supported" a build whose numbers do not compare.
-#
-# NOT 6.4.15, the floor through v1.1, which was set on the belief that
-# `To Pitch (filtered autocorrelation)` took a different parameter set below
-# it. Measured, that is not so:
-#
-#     6.4.14   To Pitch (filtered autocorrelation): 1,2,...,15
-#              -> "Command requires only 11 arguments, not the 15 given."
-#     6.6.30   same call, same message
-#
-# Identical arity. The canonical 11-argument call runs on 6.4.14 and returns
-# 149.999960 Hz where 6.6.30 returns 150.000009 Hz — the eighth significant
-# figure, on a fixture chosen to be hostile (pitch top 350, where "top"
-# low-passes from 175 Hz up and a flat "ceiling" would not). 6.4.15 renamed
-# the concept and changed what the third argument means internally; it did not
-# change the call or, measurably, the answer.
+# Everything in §1 to §4 of this file lies below the floor. It is kept because
+# inherited scripts, archived data and cross-lab comparisons reach below the
+# floor.
 #
 # WHAT TO DO: see APPENDIX_F_UX_STANDARDS.txt §S15. EVERY script emits a
-# version check before doing any work, listing the specific things THAT script
-# uses that the running Praat is below. It WARNS and offers to continue. It
-# never refuses.
+# version check before doing any work. Below the floor it shows "PraatGen
+# writes scripts for Praat 6.6.30 or later." and the script does not run.
 #
 # ============================================================================
-# 1. SILENT NUMERICAL CHANGES — THE DANGEROUS CLASS
+# 1. SILENT NUMERICAL CHANGES BELOW THE FLOOR — THE DANGEROUS CLASS
 # ============================================================================
 #
 # These commands exist on both sides of the boundary and RETURN DIFFERENT
@@ -90,14 +65,13 @@
 #   exponential-decay fits move by more than 3 dB. The raw cepstrum peak moves
 #   0.04 dB across the same boundary; peak prominence moves 3.91 dB.
 #
-#   Both revisions are BELOW the floor, so a script running at or above 6.4.39
-#   is clear of them. They stay documented because inherited scripts, archived
-#   data and cross-lab comparisons all reach back past the floor.
+#   Both revisions are BELOW the floor, so a script running at or above 6.6.30
+#   is clear of them. From 6.4.39 up, CPPS is within 0.05 dB of 6.6.30, and
+#   7.0 matches 6.6.30.
 #
-#   CONSEQUENCE FOR THE VERSION CHECK: a CPPS entry must be conditioned on the
-#   tilt line and fit method the script actually emits. A script using a
-#   straight tilt line has different exposure from one using exponential decay,
-#   and warning both identically is wrong in one direction or the other.
+#   CONSEQUENCE BELOW THE FLOOR: what an older build returns depends on the
+#   tilt line and fit method of the call. A straight tilt line and an
+#   exponential-decay tilt line don't move by the same amount.
 #
 #   PRAAT'S RELEASE NOTES NAME ONLY 6.4.39 ("Calibrated cepstral peak
 #   prominence measurement"). The 6.4.24 revision was announced as formant
@@ -121,6 +95,8 @@
 # MEASURED across the seven builds; "first seen" is the earliest build tested
 # that has it, so the true introduction may be one release earlier.
 #
+#   Every row is at or below the floor. None makes a version-check entry.
+#
 #   min. version   feature                              evidence
 #   -------------  -----------------------------------  ---------------------
 #   > 6.4.39       lowerCase$  upperCase$               absent 6.4.39,
@@ -133,7 +109,7 @@
 #                  runSubprocess/runSystem async        present 6.6.30 [M]
 #                  (release notes say 6.4.58)
 #
-#   BELOW THE FLOOR — no longer triggers, kept for inherited scripts:
+#   Older still:
 #     6.4.18  padLeft$ padRight$ truncateLeft$ truncateRight$
 #             padOrTruncate*$        absent 6.4.14, present 6.4.20 [M]
 #     6.4.24  tensor subtraction and unary minus
@@ -149,9 +125,8 @@
 #   > 6.4.46   `Get CPPS` fit method "Robust slow"
 #              MEASURED [M]: accepted on 6.4.14, 6.4.24 and 6.6.30; REJECTED
 #              on 6.4.39 and 6.4.46. The option vocabulary is not monotonic —
-#              a value can be valid, then invalid, then valid again. This is
-#              inside the supported range and no release note predicts it.
-#              A script emitting "Robust slow" stops on 6.4.39 and 6.4.46.
+#              a value can be valid, then invalid, then valid again. No
+#              release note predicts it. Both builds are below the floor.
 #              Prefer "Robust", which was accepted on every build tested.
 #
 #   6.4.50     Transcribe interval          — speech recognition, Whisper.cpp
@@ -159,7 +134,7 @@
 #   6.4.63     speaker diarization in Transcribe interval
 #   6.4.66     standalone diarization
 #
-#   BELOW THE FLOOR — no longer triggers:
+#   Older still:
 #     6.4.26  Rectangle text (maximal fit); OTGrammar tabulate commands
 #     6.4.28  Read TextGrid from ESPS label file; Insert picture from file
 #     6.4.29  TIMIT and Buckeye adjacent-annotation readers
@@ -175,7 +150,7 @@
 #   6.4.59   nested scripts with pause windows and/or the Demo window
 #   6.4.60   pause window / exitScript interaction
 #
-#   BELOW THE FLOOR — no longer triggers:
+#   Older still:
 #     6.4.20  Pause forms accept "yes"/"off" as boolean defaults
 #     6.4.28  demoKey$() recognises Escape
 #     6.4.34  demoShow() on GTK 3 (Linux)
@@ -187,8 +162,8 @@
 # ============================================================================
 #
 # Measured 17 August 2026, Praat 7.0 (4 August 2026) against 6.6.30.
-# The floor does NOT move. Nothing here stops a script or changes a number;
-# these are environment facts, recorded so they are not rediscovered.
+# Nothing here stops a script or changes a number; these are environment
+# facts, recorded so they are not rediscovered.
 #
 # NO NUMERICAL CHANGE. The floor probe returns identical values on both:
 #   CPPS 12.114037 dB, Formant F1 161.676520 / F2 456.216348, LPC 191 frames.
@@ -228,8 +203,9 @@
 #
 #   Sound: To PowerCepstrogram — the command is old and stable. Only the tilt
 #       fit downstream of it changed; see §1.
-#   To Pitch (filtered autocorrelation), 11 arguments — same arity and
-#       effectively the same answer from 6.4.14 up. See THE FLOOR above.
+#   To Pitch (filtered autocorrelation), 11 arguments — same arity from
+#       6.4.14 up ("Command requires only 11 arguments, not the 15 given" on
+#       6.4.14 and on 6.6.30) and effectively the same answer. See §1.
 #   To FormantPath (burg), Pitch: List values in all frames,
 #       Select outer viewport beyond 12 inches.
 #
@@ -243,8 +219,8 @@
 # The release notes are a starting list, not a coverage claim. Demonstrated:
 # the 6.4.24 revision to the cepstral tilt fit moved CPPS by up to 3.2 dB and
 # was announced as a set of *formant* fixes, with no mention of cepstral
-# measures. And "Robust slow" (§3) breaks inside the supported range with no
-# note at all. Both were found by running builds.
+# measures. And "Robust slow" (§3) is rejected on two builds between builds
+# that accept it, with no note at all. Both were found by running builds.
 #
 # NOT YET MEASURED, listed so the gap is visible:
 #   Sound: To LPC multi-channel averaging (announced 6.4.47)

@@ -70,7 +70,8 @@ BEST_PRACTICES_DEMO_WINDOW.md
 #
 #   # WRONG — display list grows unbounded
 #   repeat
-#       demo Paint rectangle: bg$, 0, 100, panelBot, panelTop  # accumulates!
+#       # accumulates!
+#       demo Paint rectangle: bg$, 0, 100, panelBot, panelTop
 #       # [draw updated content]
 #       demoShow ()
 #   until [done]
@@ -95,8 +96,10 @@ BEST_PRACTICES_DEMO_WINDOW.md
 #   asynchronous Play
 #
 #   # Animation loop
-#   stopwatch                    # reset timer
-#   totalElapsed = resumeElapsed # 0 for first play, >0 after resume
+#   # reset timer
+#   stopwatch
+#   # 0 for first play, >0 after resume
+#   totalElapsed = resumeElapsed
 #
 #   repeat
 #       frameDelta = stopwatch
@@ -138,7 +141,7 @@ BEST_PRACTICES_DEMO_WINDOW.md
 #       while iCurrent < nSteps and stepTime#[iCurrent] < totalElapsed
 #           iCurrent = iCurrent + 1
 #       endwhile
-#       @drawFrame: iCurrent
+#       # Draw step iCurrent here with demo commands
 #       demoShow ()
 #   until iCurrent >= nSteps
 #
@@ -148,13 +151,14 @@ BEST_PRACTICES_DEMO_WINDOW.md
 # For animations that should take a fixed duration regardless of content
 # (e.g., DFT frequency sweep), use adaptive batching:
 #
-#   binsPerFrame = ceiling (nTotalSteps / 150)   # target ~150 frames
+#   # target ~150 frames
+#   binsPerFrame = ceiling (nTotalSteps / 150)
 #   sleepTime = 0.08
 #   displayStep = 0
 #   while displayStep < nTotalSteps
 #       displayStep = min (displayStep + binsPerFrame, nTotalSteps)
 #       demo Erase all
-#       @drawFrame: displayStep
+#       # Draw the display up to displayStep here with demo commands
 #       demoShow ()
 #       sleep (sleepTime)
 #   endwhile
@@ -200,7 +204,8 @@ BEST_PRACTICES_DEMO_WINDOW.md
 #   ampMin = Get minimum: startTime, endTime, "Sinc70"
 #   ampBound = max (abs (ampMax), abs (ampMin)) * 1.15
 #   if ampBound = 0
-#       ampBound = 1    # guard against silent segments
+#       # guard against silent segments
+#       ampBound = 1
 #   endif
 #
 # VIEWPORT RESTORATION IS MANDATORY:
@@ -209,36 +214,14 @@ BEST_PRACTICES_DEMO_WINDOW.md
 # subsequent text, rectangles, and click detection use the wrong
 # coordinates.
 #
-# REUSABLE PROCEDURE (from DFT v3.8, lines 2145–2175):
+# REUSABLE PROCEDURE: @emlDrawWaveformInDemo (eml-core-utilities.txt).
+# Copy it and call the copy:
 #
-#   procedure drawWaveformInDemo: .soundId, .x1, .y1, .x2, .y2,
-#       ... .tStart, .tEnd, .colour$
-#       # Three-line reset
-#       demo Helvetica
-#       demo Font size: 10
-#       demo Axes: 0, 100, 0, 100
+#   @emlPGDrawWaveformInDemo: soundId, 5, 55, 95, 95, 0, duration, "Blue"
 #
-#       demo Select outer viewport: .x1, .x2, .y1, .y2
-#
-#       selectObject: .soundId
-#       .ampMax = Get maximum: .tStart, .tEnd, "Sinc70"
-#       .ampMin = Get minimum: .tStart, .tEnd, "Sinc70"
-#       .ampBound = max (abs (.ampMax), abs (.ampMin)) * 1.15
-#       if .ampBound = 0
-#           .ampBound = 1
-#       endif
-#
-#       demo Colour: .colour$
-#       demo Line width: 1
-#       selectObject: .soundId
-#       demo Draw: .tStart, .tEnd, -.ampBound, .ampBound, "no", "Curve"
-#
-#       # Restore
-#       demo Line width: 1
-#       demo Colour: "Black"
-#       demo Select outer viewport: 0, 100, 0, 100
-#       demo Axes: 0, 100, 0, 100
-#   endproc
+# Arguments: .soundId, .x1, .y1, .x2, .y2, .tStart, .tEnd, .colour$. It does
+# the three-line reset, selects the region, scales the vertical range to
+# the sound with 15% headroom, draws, and restores the full viewport.
 #
 # NOTE: Viewport parameters are in 0–100 demo units, NOT inches.
 # Parameter order: (left, right, bottom, top) — Y-up. This differs
@@ -259,7 +242,8 @@ BEST_PRACTICES_DEMO_WINDOW.md
 # PHASE 1 — PRE-COMPUTATION (before animation loop):
 #
 #   nFrames = [number of animation frames]
-#   nSamplePoints = 100    # samples per normalized frame
+#   # samples per normalized frame
+#   nSamplePoints = 100
 #   waveforms## = zero## (nFrames, nSamplePoints)
 #
 #   for iFrame from 1 to nFrames
@@ -287,7 +271,8 @@ BEST_PRACTICES_DEMO_WINDOW.md
 # PHASE 3 — PER-FRAME UPDATE (inside animation loop):
 #
 #   # Load this frame's waveform from the matrix into the display Sound
-#   formulaRow = iCurrent    # MUST be a main-body variable (see below)
+#   # MUST be a main-body variable (see below)
+#   formulaRow = iCurrent
 #   selectObject: displayId
 #   Formula: ~waveforms##[formulaRow, col]
 #
@@ -350,7 +335,7 @@ BEST_PRACTICES_DEMO_WINDOW.md
 #
 #   # Pre-compute (once)
 #   selectObject: soundId
-#   ppId = To PointProcess (periodic, cc): 75, 500
+#   ppId = noprogress To PointProcess (periodic, cc): 75, 500
 #   selectObject: ppId
 #   triggerTierId = Up to PitchTier: 100
 #   removeObject: ppId
@@ -441,19 +426,13 @@ BEST_PRACTICES_DEMO_WINDOW.md
 # §9  BUTTON RENDERING AND CLICK DETECTION
 # ============================================================================
 #
-# RENDERING (reusable procedure from oscilloscope v6):
+# RENDERING: @emlDrawDemoButton (eml-core-utilities.txt). Copy it and call
+# the copy:
 #
-#   procedure drawButton: .x1, .x2, .y1, .y2,
-#       ... .bgCol$, .borderCol$, .textCol$, .label$
-#       demo Paint rectangle: .bgCol$, .x1, .x2, .y1, .y2
-#       demo Colour: .borderCol$
-#       demo Line width: 1
-#       demo Draw rectangle: .x1, .x2, .y1, .y2
-#       demo Colour: .textCol$
-#       .midX = (.x1 + .x2) / 2
-#       .midY = (.y1 + .y2) / 2
-#       demo Text: .midX, "centre", .midY, "half", .label$
-#   endproc
+#   @emlPGDrawDemoButton: btnX1, btnX2, btnY1, btnY2,
+#   ... "Grey", "Black", "Black", "Play"
+#
+# Arguments: .x1, .x2, .y1, .y2, .bgCol$, .borderCol$, .textCol$, .label$.
 #
 # CLICK DETECTION — two options:
 #
@@ -543,16 +522,18 @@ BEST_PRACTICES_DEMO_WINDOW.md
 #   endif
 #
 # STOP PLAYBACK:
-# Praat has no native stop command. Interrupt by playing a 1ms silent
-# sound:
+# `Stop playing sound` stops a sound started with `asynchronous Play`. It
+# takes no arguments and needs no selection:
 #
-#   procedure stopPlayback
-#       .silentId = Create Sound from formula: "emlSilent",
-#           ... 1, 0, 0.001, 44100, ~0
-#       selectObject: .silentId
-#       Play                     # synchronous — interrupts async playback
-#       removeObject: .silentId
-#   endproc
+#   Stop playing sound
+#
+# The Escape key doesn't stop the sound while a script waits for input in
+# the Demo window. The script receives it as key code 27 and calls the
+# command itself:
+#
+#   if demoKeyPressed () and unicode (demoKey$ ()) = 27
+#       Stop playing sound
+#   endif
 #
 # RESUME AFTER PAUSE:
 # Extract remaining audio and play from the pause point:
@@ -567,11 +548,29 @@ BEST_PRACTICES_DEMO_WINDOW.md
 # Source: oscilloscope v6 (lines 180–186, 276–288, 320–323).
 
 # ============================================================================
-# §12  AREA SHADING VIA VERTICAL STRIP SCANLINE
+# §12  AREA SHADING
 # ============================================================================
 #
-# Praat has no native "fill area under curve" command. Approximate with
-# N vertical strip rectangles:
+# FOR A SOUND, `Paint where` fills the area between the curve and a level,
+# wherever its formula holds. Two calls shade the positive and the
+# negative parts in two colours:
+#
+#   selectObject: .dataId
+#   demo Paint where: posColor$, xStart, xEnd, yMin, yMax, 0, "no", "self > 0"
+#   demo Paint where: negColor$, xStart, xEnd, yMin, yMax, 0, "no", "self < 0"
+#
+# The arguments are the colour, the time range, the vertical range, the
+# level to fill from, garnish, and the formula (COMMANDS_Sound.txt).
+# Verified in the Demo window:
+# Praat 6.4.39, 6.6.30 and 7.0.02 (Linux) and 6.6.30 (macOS), 2 Dec 2026.
+#
+# Draw the curve on top of the shading:
+#   selectObject: .dataId
+#   demo Draw: xStart, xEnd, yMin, yMax, "no", "Curve"
+#
+# WITH STRIPS: the same shading can be built from N vertical
+# `Paint rectangle:` strips. Use this when the values are not in a Sound;
+# the line that reads the value changes with the data:
 #
 #   .nStrips = 100
 #   .stripWidth = (xEnd - xStart) / .nStrips
@@ -592,14 +591,7 @@ BEST_PRACTICES_DEMO_WINDOW.md
 #       endif
 #   endfor
 #
-# Draw the curve on top of the shading:
-#   selectObject: .dataId
-#   demo Draw: xStart, xEnd, yMin, yMax, "no", "Curve"
-#
-# This is the same scanline principle used for polygon fills
-# (COMMANDS_DemoWindow.txt §7) applied to continuous functions.
-#
-# Source: DFT v3.8 (lines 1141–1166).
+# Source for the strips: DFT v3.8 (lines 1141–1166).
 
 # ============================================================================
 # §13  SPLIT-PANEL LAYOUT
@@ -659,7 +651,7 @@ BEST_PRACTICES_DEMO_WINDOW.md
 # in the acoustic waveform.
 #
 #   selectObject: segmentId
-#   ppId = To PointProcess (periodic, cc): ppFloor, pitchCeiling
+#   ppId = noprogress To PointProcess (periodic, cc): ppFloor, pitchCeiling
 #   selectObject: ppId
 #   nPulses = Get number of points
 #   period = 1 / fundamentalHz
@@ -686,12 +678,12 @@ BEST_PRACTICES_DEMO_WINDOW.md
 # Two critical performance rules for Demo window scripts (and batch
 # scripts generally):
 #
-# RULE 1: noprogress before analysis commands in loops.
-# Prepend `noprogress` to all analysis commands executed inside loops:
+# RULE 1: noprogress before every command that opens a progress window.
+# The RULES_CODE house rule lists those commands. Inside a loop it
+# matters most:
 #
 #   noprogress To Pitch (filtered autocorrelation): 0, 50, ...
 #   noprogress To Harmonicity (cc): 0.01, 75, 0.1, 1.0
-#   noprogress To Sound (derivative): 5000, 100, 0
 #   noprogress To PointProcess (periodic, peaks): 50, 500, "yes", "no"
 #
 # Effects: suppresses progress bar window, dramatically improves speed

@@ -58,15 +58,12 @@
 # v1.1 changes (from v1.0):
 #   - Section 6 revised: key buffer drain pattern added as safe
 #     alternative to click-only detection during animation
-#   - New Section 7: Arbitrary filled shapes — documents Polygon
-#     coordinate bug and scanline rasterization workaround
 #   - Section 8 (formerly 7): added anti-pattern note for manual
 #     point-by-point data plotting; prefer Table Sort rows: for
 #     painter's algorithm depth sorting
 #   - New Section 11: Animation stability — pre-computed global
 #     screen bounds pattern
-#   - Section 14 (Known Bugs) updated with Polygon bug and
-#     refined keyboard crash entry
+#   - Section 14 (Known Bugs): refined keyboard crash entry
 
 # ============================================================================
 # SECTION 1: THE `demo` KEYWORD
@@ -90,6 +87,12 @@
 #   demo Draw rounded rectangle: 30, 70, 16, 24, 3
 #   demo Draw circle: 50, 50, 10
 #   demo Paint circle: "red", 50, 50, 10
+#   demo Draw ellipse: 20, 80, 30, 70
+#   demo Paint ellipse: "blue", 20, 80, 30, 70
+#   demo Draw arrow: 10, 10, 60, 40
+#   demo Draw two-way arrow: 10, 60, 60, 90
+#   demo Draw arc: 50, 50, 20, 0, 135
+#   demo Draw function: 0, 100, 200, "50 + 30 * sin (x / 8)"
 #   demo Draw inner box
 #   demo Marks left: 5, "yes", "yes", "no"
 #   demo Select outer viewport: 0, 100, 50, 100
@@ -162,7 +165,8 @@
 # | Origin (0,0)           | Top left                | Bottom left            |
 # | Y direction            | Increases downward      | Increases upward       |
 # | Created by             | Always open             | First `demo` command   |
-# | Save to file           | Save as PNG/PDF/EPS     | No save command        |
+# | Save to file           | Save as PNG/PDF/EPS     | Save Demo window as    |
+# |                        |                         | PDF file: (Section 15) |
 # | User interaction       | None                    | Click/key input        |
 # | Graphics buffering     | Immediate               | Deferred (use demoShow)|
 # | Command prefix         | (none)                  | `demo`                 |
@@ -496,7 +500,8 @@
 #       demo Axes: 0, 100, 0, 100
 #       # ... draw frame content ...
 #       demoShow ()
-#       sleep (0.033)       # ~30 fps
+#       # ~30 fps
+#       sleep (0.033)
 #       # NO demoPeekInput() here — it crashes or silently drops events
 #   endfor
 #
@@ -540,11 +545,11 @@
 #       if demoKeyPressed ()
 #           .key$ = demoKey$ ()
 #           if .key$ = "r" or .key$ = "R"
-#               @runAnimation
+#               # Run the animation again here: the same loop as above
 #           endif
 #       elsif demoClicked ()
 #           if demoClickedIn (.replayX1, .replayX2, .replayY1, .replayY2)
-#               @runAnimation
+#               # Run the animation again here: the same loop as above
 #           endif
 #       endif
 #   endwhile
@@ -571,91 +576,50 @@
 # sleep + demoPeekInput keyboard dead code confirmed 21 April 2026.
 
 # ============================================================================
-# SECTION 7: ARBITRARY FILLED SHAPES — POLYGON BUG AND WORKAROUND
+# SECTION 7: ARBITRARY FILLED SHAPES — POLYGON Paint
 # ============================================================================
 #
-# ** This section applies to BOTH the Demo window and the Picture window.
-# The bug is in Praat's Polygon rendering, not specific to the Demo
-# window, but it is most commonly encountered in Demo window development
-# where custom shapes (buttons, faces, regions) are routine. **
+# ** This section applies to BOTH the Demo window and the Picture window. **
 #
-# PROBLEM — POLYGON Paint: IGNORES Axes: COORDINATE SYSTEM:
-# Praat's Polygon object type provides `Create Polygon from values:`
-# and a `Paint:` command. However, when a Polygon is painted in either
-# the Picture window or the Demo window, it does NOT respect the
-# current `Axes:` coordinate mapping. The Polygon's vertex coordinates
-# are mapped to some internal coordinate system, producing mispositioned
-# and/or misscaled output regardless of the Axes: settings.
+# A Polygon object fills a shape with any outline. Create it from its
+# vertices, paint it, and remove it:
 #
-# This makes Polygon objects UNUSABLE for positioned fills in both
-# the Picture window and the Demo window.
+#   polygonId = Create simple Polygon: "shape", "20 20 45 80 85 60 70 15"
+#   selectObject: polygonId
+#   demo Paint: "Green", 0, 100, 0, 100
+#   removeObject: polygonId
 #
-# FAILED APPROACHES (do not attempt):
-#   - Create Polygon from values: + Polygon Paint:
-#   - Adjusting Polygon coordinates to compensate for Axes: mismatch
-#   - Using Select inner viewport: to work around the mapping
+# The vertices are one string of x and y values in axis units, separated
+# by spaces: x1 y1 x2 y2 and so on. Build the string from the script's
+# own numbers with string$ ().
 #
-# WORKING SOLUTION — SCANLINE RASTERIZATION WITH Paint rectangle:
-# Decompose any arbitrary filled shape into horizontal (or vertical)
-# strips and fill each strip with `Paint rectangle:`. This is the same
-# strategy used by `@emlDrawViolin` in eml-graph-procedures.txt and by
-# `@fillQuad` / `@demoFillQuad` in the 3D Scatter Plot.
+# THE FOUR NUMBERS OF Paint: ARE ITS OWN AXIS RANGES:
+# `Paint: colour$, xmin, xmax, ymin, ymax` does not read the current
+# `Axes:`. It maps the polygon with the four ranges it is given. Pass the
+# ranges of the current `Axes:`, and the shape lands where
+# `Paint rectangle:` and `Draw line:` put the same coordinates:
 #
-# `Paint rectangle:` correctly respects the Axes: coordinate system
-# in both the Picture window and the Demo window.
+#   demo Axes: 0, 100, 0, 100
+#   demo Paint: "Green", 0, 100, 0, 100
 #
-# General pattern for filling a quadrilateral (4 vertices):
+# With 0, 0, 0, 0 Praat scales the polygon's own extent to fill the whole
+# viewport, so the shape is in the wrong place at the wrong size.
 #
-#   procedure fillQuad: .ax, .ay, .bx, .by, .cx, .cy, .dx, .dy, .color$
-#       # Find vertical extent
-#       .yLo = min (.ay, min (.by, min (.cy, .dy)))
-#       .yHi = max (.ay, max (.by, max (.cy, .dy)))
-#       .nSteps = 50
-#       .yStep = (.yHi - .yLo) / .nSteps
+# Verified: a quadrilateral painted this way covers the same pixels as
+# 600 `Paint rectangle:` strips, to within one pixel at the edges, in
+# three axis setups in the Demo window.
+# Praat 6.4.39, 6.6.30 and 7.0.02 (Linux) and 6.6.30 (macOS), 2 Dec 2026.
+# COMMANDS_PictureWindow.txt lists both commands.
 #
-#       for .s from 0 to .nSteps - 1
-#           .yMid = .yLo + (.s + 0.5) * .yStep
-#           .yBot = .yLo + .s * .yStep
-#           .yTop = .yBot + .yStep
+# CIRCLES AND ELLIPSES:
+# `Paint circle:` and `Paint ellipse:` follow `Axes:` and are the direct
+# commands for those shapes.
 #
-#           # Find leftmost and rightmost edge intersections at .yMid
-#           # (requires an edge-intersection helper like @xAtY)
-#           # ... compute .xLeft, .xRight ...
-#
-#           Paint rectangle: .color$, .xLeft, .xRight, .yBot, .yTop
-#       endfor
-#   endproc
-#
-# For the Demo window variant, prefix all drawing commands with `demo`:
-#
-#   demo Paint rectangle: .color$, .xLeft, .xRight, .yBot, .yTop
-#
-# PERFORMANCE NOTES:
-#   - 50 scanline steps per face is sufficient for smooth appearance
-#     in static rendering. Reduce to 30–40 for animation.
-#   - Three filled faces at 50 steps each = ~150 Paint rectangle calls,
-#     which is fast enough for both static and animated contexts.
-#   - For circles/ellipses, the same scanline approach works — compute
-#     left/right edge from the equation at each y-step. However,
-#     `Paint circle:` and `demo Paint circle:` DO respect Axes: and
-#     are preferred for circular shapes.
-#
-# COMMANDS THAT CORRECTLY RESPECT Axes::
-#   Paint rectangle: ✓
-#   Paint circle: ✓
-#   Paint rounded rectangle: ✓ (confirmed in Demo window)
-#   Draw line: ✓
-#   Draw rectangle: ✓
-#   Draw circle: ✓
-#   Text: ✓
-#
-# COMMANDS THAT DO NOT RESPECT Axes::
-#   Polygon Paint: ✗ (mispositioned/misscaled)
-#
-# Provenance: Polygon bug discovered and workaround confirmed in
-# 3D Scatter Plot development (Feb 2026). Scanline approach used
-# successfully for three-face box rendering at 40–50 steps per face
-# in both static and animated modes.
+# SHAPES BUILT FROM STRIPS:
+# `@emlDrawViolin` in eml-graph-procedures.txt paints its body as thin
+# `Paint rectangle:` slices, because it computes the width of every slice
+# anyway. That method is correct too. Use a Polygon when the outline is a
+# list of vertices.
 
 # ============================================================================
 # SECTION 8: DRAWING PRAAT OBJECTS IN THE DEMO WINDOW
@@ -718,17 +682,19 @@
 # The `asynchronous` keyword lets the script continue while the sound
 # plays in the background. Available since Praat 5.3.79.
 #
-# STOP PLAYBACK WORKAROUND:
-# Praat provides no native "stop playback" command. The workaround is
-# to play a 1ms silent sound, which interrupts the previous playback:
+# STOP PLAYBACK:
+# `Stop playing sound` stops a sound started with `asynchronous Play`. It
+# takes no arguments and needs no selection (COMMANDS_Universal.txt):
 #
-#   procedure stopPlayback
-#       .silentId = Create Sound from formula: "emlSilent",
-#       ... 1, 0, 0.001, 44100, "0"
-#       selectObject: .silentId
-#       Play
-#       removeObject: .silentId
-#   endproc
+#   Stop playing sound
+#
+# The Escape key doesn't stop the sound while a script waits for input in
+# the Demo window. The script receives it as key code 27 and calls the
+# command itself:
+#
+#   if demoKeyPressed () and unicode (demoKey$ ()) = 27
+#       Stop playing sound
+#   endif
 
 # ============================================================================
 # SECTION 10: WINDOW LIFECYCLE AND GRACEFUL EXIT
@@ -782,7 +748,8 @@
 #   .globalYMin = 1e30
 #   .globalYMax = -1e30
 #
-#   .scanStep = 15    # degrees — coarser than animation step is fine
+#   # degrees — coarser than animation step is fine
+#   .scanStep = 15
 #   for .scanDeg from 0 to 359
 #       .scanRad = .scanDeg * pi / 180
 #       # Project all extreme points (e.g., 8 box corners) at this angle
@@ -833,8 +800,11 @@
 # Manual word-wrap procedures are still needed for paragraph text.
 #
 # VERTICAL SPACE BUDGET:
-# After reserving header (~15 units) and navigation bar (~15 units),
-# usable content area is approximately 67 vertical units.
+# After reserving header (~15 units) and navigation bar (~15 units), 70
+# vertical units lie between the two dividers. Text that stays whole inside
+# that area has about 67 units between its first and last line centers at
+# font size 11, where one line is about 2.4 units tall (2.39 on Praat 7.0.02
+# on a Mac display, 2.28 on Praat 6.6.30 on a 1920 × 1080 display).
 #
 # Approximate element sizes:
 #   Title:            ~6 units
@@ -909,9 +879,6 @@
 # |   Paint rectangle (Section 4)      |          |   (Section 4)           |
 # | Keyboard crash during animation    | Critical | No input during         |
 # |   — demoPeekInput re-entrance      |          |   animation (Section 6) |
-# | Polygon Paint: ignores Axes:       | Critical | Scanline rasterization  |
-# |   coordinate system (Section 7)    |          |  with Paint rectangle:  |
-# |   — affects Picture window too     |          |  (Section 7)            |
 # | Text alignment varies by font size | Fixed    | demo Text special:      |
 # |   (Section 5)                      |          |   (Section 5)           |
 # | No programmatic window close       | Minor    | Informative final screen|
@@ -929,10 +896,26 @@
 # | Nested scripts with Demo window    | Fixed    | Fixed in Praat 6.4.59   |
 #
 # SAVING DEMO WINDOW CONTENTS:
-# The Demo window has NO save command. To capture contents as an image:
-#   A) OS screenshot tools
-#   B) Replicate drawing in Picture window (without `demo`) and save
-#   C) Insert picture from file... (for embedding bitmaps — limited)
+# `Save Demo window as PDF file:` saves what the Demo window shows. It
+# takes the file path and is written without the `demo` prefix:
+#
+#   demoShow ()
+#   Save Demo window as PDF file: outputFolder$ + "/figure.pdf"
+#
+# Verified: Save Demo window as PDF file: "/path/to/figure.pdf"
+# Provenance: wrote a PDF from a script in the windowed builds of
+# Praat 6.4.39, 6.6.30 and 7.0.02 (Linux) and 6.6.30 (macOS), 2 Dec 2026.
+# The command is in the Praat menu under Goodies.
+#
+# PNG: `demo Save as 300-dpi PNG file:` runs and writes a file, and the
+# image is entirely white, with none of the drawing (Praat 6.4.39, 6.6.30
+# and 7.0.02 on Linux, 6.6.30 on macOS; not run on Windows). Don't use it.
+# On Windows, PDF saving is not established either: the PDF writer in
+# Praat's source (6.6.30) has code for Linux and macOS only, and the
+# command has not been run on Windows.
+# A script that must run on every system repeats the drawing in the
+# Picture window (without `demo`) and saves a PNG there
+# (COMMANDS_PictureWindow.txt).
 
 # ============================================================================
 # SECTION 16: RETRIEVAL PROTOCOL INTEGRATION
@@ -964,7 +947,7 @@
 #     - Three-line reset in all drawing procedures (and animation frames)
 #     - Viewport restoration after every `demo Select outer viewport:`
 #     - Animation input: no demoPeekInput during animation (Section 6)
-#     - No Polygon Paint: — use scanline rasterization for filled shapes
+#     - Polygon Paint: given the ranges of the current Axes: (Section 7)
 #     - Graceful exit path from every page
 #     - Axes: 0, 100, 0, 100 restored before click detection
 #     - Pre-computed global bounds if animating changing geometry

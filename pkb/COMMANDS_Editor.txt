@@ -85,12 +85,15 @@
 #   # CORRECT (TextGridEditor):
 #   selectObject: soundId, gridId
 #   View & Edit
-#   editor: gridId                 # target the TextGrid
-#       Mute channels: "1 2 3"     # Sound command — works fine
+#   # target the TextGrid
+#   editor: gridId
+#       # Sound command — works fine
+#       Mute channels: "1 2 3"
 #   endeditor
 #
 #   # WRONG (TextGridEditor):
-#   editor: soundId                # HANGS — no editor under Sound
+#   # HANGS — no editor under Sound
+#   editor: soundId
 #
 # Both Sound-area commands (Mute channels, Sound scaling) and
 # TextGrid-area commands work from the same editor: gridId block.
@@ -153,11 +156,9 @@
   #     editor: gridId
   #         nocheck Close
   #     endeditor
-  # This is one of the rare safe uses of `nocheck` — it guards against a
-  # specific known-recoverable state, not arbitrary failure. Standard
-  # `nocheck` cautions (House Rules, COMMANDS_Universal.txt errata) still
-  # apply: do not use `nocheck` for diagnostic branching, and do not chain
-  # multiple `nocheck` commands.
+  # This use of `nocheck` guards against a specific known-recoverable
+  # state, not arbitrary failure. The house rule on `nocheck` applies
+  # (RULES_CODE; COMMANDS_Universal.txt).
   # Provenance: RespTrack annotation workflow, 13 March 2026.
 
 ## Time / View menu — query visible part
@@ -538,9 +539,9 @@
   #   voiced_unvoiced_cost: 0–1                             default: 0.14
   #
   # NOTE: "top" is NOT the same as "ceiling". The filtered methods
-  # use a Gaussian low-pass filter that attenuates candidates
-  # above top/2. Set top much higher than the expected F0 range.
-  # See APPENDIX_D §1A for singing voice considerations.
+  # use a Gaussian low-pass filter that weakens candidates gradually
+  # below the top. The highest expected F0 must be at or below half the
+  # top (APPENDIX_D §1A).
   #
   # Example:
   #   Pitch settings (filtered autocorrelation): 50, 800, "Hertz",
@@ -941,8 +942,10 @@
 #
 # RECOMMENDED PATTERN for scripting:
 #   editor: soundId
-#       Show analyses: "no", "yes", "no", "no", "no"   # exact state
-#       Pitch settings (filtered autocorrelation): ...  # set params
+#       # exact state
+#       Show analyses: "no", "yes", "no", "no", "no"
+#       # set params
+#       Pitch settings (filtered autocorrelation): ...
 #       Move cursor to: 0.5
 #       pitch = Get pitch
 #   endeditor
@@ -978,7 +981,8 @@
 #
 # SOUND SCALING (set display range):
 #
-#   editor: soundId    # or gridId in TextGridEditor
+#   # or gridId in TextGridEditor
+#   editor: soundId
 #       Sound scaling: "fixed range", 2.0, -5.0, 5.0
 #   endeditor
 #
