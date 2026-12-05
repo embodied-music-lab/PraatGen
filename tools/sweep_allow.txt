@@ -10,3 +10,7 @@ BEST_PRACTICES_DRAWING.txt	#   Font size: 10
 # on any Picture command. It is a syntax demonstration, not a style
 # recommendation, and Marks left: is a real Praat command.
 COMMANDS_DemoWindow.txt	#   demo Marks left: 5, "yes", "yes", "no"
+
+# Rule 27's own example. The field is the result of @eml_csvQuote, so it is
+# quoted; the sweep can't tell a quoted result from a bare string variable.
+RULES_CODE.md	row$ = emlPG_csvQuote.result$ + "," + string$ (durationSeconds)

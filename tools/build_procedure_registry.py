@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Regenerate pkb/EML_PROCEDURE_REGISTRY.md from the EML library sources.
+"""Regenerate pkb/EML_PROCEDURE_REGISTRY.md and pkb/EML_PROCEDURE_INDEX.md from the
+EML library sources. The registry has one row per procedure and is searched by
+name. The index lists every procedure name by section and is read in full.
 
 Usage (from work/):
     python3 tools/build_procedure_registry.py                  # read pkb/eml-*.txt
@@ -27,6 +29,31 @@ import sys
 WORK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKB = os.path.join(WORK, "pkb")
 OUT = os.path.join(PKB, "EML_PROCEDURE_REGISTRY.md")
+INDEX_OUT = os.path.join(PKB, "EML_PROCEDURE_INDEX.md")
+
+INDEX_PREAMBLE = """# EML Stats & Graphs — Procedure Index
+
+Generated: {date} | Built by `tools/build_procedure_registry.py`
+
+# Part of EML PraatGen GPL-3.0-or-later — Ian Howell, Embodied Music Lab
+
+Read this file in full. It names every procedure in the EML library,
+grouped as `EML_PROCEDURE_REGISTRY.md` groups them, and holds names only.
+
+- For a procedure's purpose, parameters and source file, search
+  `EML_PROCEDURE_REGISTRY.md` for its exact name. Never read the registry in
+  full.
+- The registry's Parameters column lists inputs only. Take a return variable
+  from the `Outputs:` line of the procedure's own header, which the linter's
+  `--procedure` extract prints.
+- Get a procedure's source from the linter's `--procedure` extract, and copy
+  it into the script. Generated code never uses `include`
+  (`RULES_RETRIEVAL.md`, Retrieval Protocol step 12).
+- A name that starts `eml_` is a helper outside the Stats & Graphs plugin's
+  scripting interface, and the registry's Scope column calls it internal.
+  That distinction belongs to the plugin. Copy any procedure listed here,
+  of either kind.
+"""
 
 # (pkb stem, section title, plugin-tree path, subdir in a plugin checkout or None)
 SECTIONS = [
@@ -191,6 +218,110 @@ def purpose_from_body(lines, i):
     return finish(words)
 
 
+# Purposes for the procedures whose header the two readers above can't shape (a signature line
+# with nothing after it, a header shared by several procedures, no header at all). Each line was
+# written from the procedure's own header and body in the library file. A procedure whose header
+# does parse never reaches this table.
+PURPOSE_OVERRIDES = {
+    'eml_strictOneCell': 'Strictness verdict for one literal value, by the same probe as @eml_strictNumericColumn; leaves nothing selected',
+    'emlColumnIndex': 'Position of a column name in the most recent @emlTableColumnNames result, or 0 when it is absent',
+    'emlKeepChoice': "The index to reseed an option menu with: the user's earlier choice when it still resolves, otherwise the fallback",
+    'emlPublishAbsentMatrix': 'A k by k matrix with every cell undefined, for a quantity this run did not compute',
+    'emlAsciiFold': 'Fold one string to plain ASCII on its way to a file: named substitutions, accents removed, anything else becomes ?',
+    'emlCSVInit': 'Reset the long-format results collector (table, analysis, term, term_type, field, value) before an analysis',
+    'emlCSVRewind': 'Go back to the row count @emlCSVMark recorded, discarding the rows added since',
+    'eml_csvAppend': 'Append one quoted row to the long-format results collector',
+    'emlExportResultFiles': 'Write the result files of the analysis just run: tidy, glance and augment when it declared results, otherwise the one long-format file',
+    'emlWrapperCommonFields': 'The two dialog fields every statistics wrapper shares, added inside a beginPause: Clear Info window, Annotate results with explanations',
+    'eml_auditTorColumnLabels': 'Classify the column labels of a TableOfReal or Matrix, read from the source object',
+    'emlWrapperInit': 'Start a statistics wrapper from the selection: one Table, or one TableOfReal or Matrix converted to a Table, with at least .minCols columns',
+    'emlWizardExplainSkewness': 'Plain-language reading of a skewness value',
+    'emlWrapText': 'Word-wrap a string to a width, keeping a label = value unit whole; returns .nLines and .line$ []',
+    'emlReportNote': "Wrap a note to the report's body width and print it indented",
+    'emlStudentizedRangeQ': 'Upper-tail probability of the studentized range, P(Q > q), for k means and df error degrees of freedom',
+    'emlPearsonCorrelation': 'Pearson correlation of two vectors: .r, .t, .df, .p',
+    'emlTidyStr': 'One text cell in the current tidy row',
+    'emlGlanceStr': 'One text cell in the glance row',
+    'emlAugmentNum': 'One numeric cell in an augment row',
+    'eml_rwQuote': 'RFC 4180 quoting for a result-writer cell: quoted only when it holds a comma, a quote or a newline',
+    'emlResultStageExtra': 'Freeze the current tidy collector as an extra frame, written beside the others under .suffix$',
+    'emlResultWrite': 'Write the tidy, glance and augment collectors that have content, as <base>_tidy.csv and so on',
+    'emlRecordInit': "Establish the script recorder's globals; safe to call at any time",
+    'emlRecordMetaSet': "Set one key in the recording session's key and value store",
+    'emlRecordOrphanCheck': 'Report whether the recording buffer has been removed from the Objects window',
+    'emlRecordBegin': 'Start a recording session',
+    'emlRecordDrawStep': 'Record one draw call as a step',
+    'emlRecordCreateStep': 'Record a Table coming into existence as a step',
+    'emlRecordCaptureEnv': 'Capture the settings a draw reads from globals, for the recorded step',
+    'emlRecordCapturePage': 'Capture which page the figure went on, and where on it',
+    'emlRecordCaptureSeriesPens': 'Capture the line styles and the second-axis request in force',
+    'emlRecordCaptureStats': 'Capture the statistics settings that no call carries',
+    'emlRecordCaptureAnnotations': 'Capture the bracket and annotation state for the recorded step',
+    'emlRecordStep': 'Add one step to the recording buffer',
+    'emlRecordRewind': 'Go back to the step count @emlRecordMark recorded',
+    'emlRecordMakeFolder': 'Create a folder and every missing level above it',
+    'emlRecordStripStamp': 'Remove one trailing _YYYYMMDD_HHMMSS stamp from a name',
+    'emlRecordReplaySave': "Save a replayed recording's outputs with no dialog",
+    'emlRecordReplayRead': 'Read the file a recording was made from, with no dialog',
+    'emlRecordReplayName': 'Rename the object just read to the name the recording used',
+    'emlReportTwoGroupComparison': 'Print the full two-group comparison report',
+    'emlReportAnovaComparison': 'Print the one-way ANOVA report, with Tukey pairs when asked',
+    'emlReportKWComparison': 'Print the Kruskal-Wallis report, with Dunn pairs when asked',
+    'emlReportCorrelationAnalysis': 'Print the correlation report',
+    'emlReportPairedComparison': 'Print the paired comparison report',
+    'emlReportTwoWayAnova': 'Print the two-way ANOVA report',
+    'emlReportTwoWaySimpleEffects': 'Print the simple-effects section of the two-way report',
+    'emlReportTwoWayPostHoc': 'Print the post hoc section of the two-way report for one factor',
+    'eml_normalityPress': 'Initialize the normality collector once for each press of Run, so results accumulate across columns',
+    'eml_completeCaseDisclosure': 'The sentence that says how many rows a complete-case analysis dropped',
+    'emlDeclareTwoGroupEffects': 'Declare the effect sizes of a two-group comparison to the result writer',
+    'emlDeclareTwoWayEffects': 'Declare the effect sizes of a two-way ANOVA to the result writer',
+    'emlDeclarePairedEffects': 'Declare the effect sizes of a paired comparison to the result writer',
+    'emlCSVAddDescriptiveRow': 'Add one descriptives row to the long-format results collector',
+    'emlDeclareCategoricalResult': 'Declare a chi-square test of independence to the result writer',
+    'emlDeclareProportionResult': 'Declare a proportion with its Wilson score interval to the result writer',
+    'emlLookupLabelOverride': 'Look up the display label registered for a column name: .found, .result$',
+    'emlDrawAnnotation': 'Render a free-positioned text box with optional background fill',
+    'emlDrawAnnotations': 'Draw all pending annotations',
+    'emlComparisonFromMenu': 'Translate one row of the comparison menu into test type, adjustment and post hoc choice',
+    'emlAdjustMethodName': 'The p-adjustment key (bonferroni, holm or bh) for a menu index',
+    'emlCheckStopSentinel': 'Report whether the STOP sentinel file asks the batch to stop: .shouldStop',
+    'emlInitSentinel': 'Write the STOP sentinel file in its RUN state, with the instructions for stopping',
+    'emlEnsureOutputFolder': 'Create every missing level of an output folder and prove it writable with a probe file: .writable. Output folders only',
+    'emlStripTrailingSeparators': 'Remove trailing / and \\ from a folder path',
+    'emlLastPathComponent': 'The last component of a path, for use in an output file name',
+    'emlReadChecked': 'Guarded read of one file: .ok and .id; a failed or wrong-type read leaves nothing behind',
+    'emlAddFlag': "Add one short code to a row's flags text",
+    'emlEggCycleGuard': 'Check that a cycle falls between .floor and .ceiling before To TextGrid (closed glottis) or To AmplitudeTier (levels), which crash Praat otherwise: .safe',
+}
+
+
+# Purposes that replace what the header reader finds. These procedures carry their
+# description inside the body, or under a long section header, so the reader returns a
+# section title or a run of header prose. Written from the procedure's source.
+PURPOSE_REPLACEMENTS = {
+    "emlPadRight": "Pad text with trailing spaces to a target length; longer text comes back unchanged",
+    "emlPadCell": "Pad or cut text to a fixed column width, always leaving one separating space",
+    "emlClearInfo": "Clear the Info window",
+    "emlReportDescriptiveHeader": "Print the column header row of the descriptive statistics table: Group, N, Mean, SD, Median",
+    "emlReportAPA": "Format one APA 7th edition result string from a test statistic, its degrees of freedom, the p-value and an effect size",
+    "emlRunRegressionAnalysis": "Simple regression of one Table column on another in one call, by ordinary least squares or Theil-Sen",
+    "eml_fixed": "Format a number with exactly the asked count of decimals; corrects fixed$ (), which adds decimals to a value near zero and prints zero as a bare 0",
+    "emlDrawF0Contour": "Draws a publication-quality F0 contour from a Pitch object",
+    "emlNumberCell": "One number for a table cell: the stand-in text when the value is undefined, otherwise the value at exactly the asked decimals",
+    "emlInfoRow": "Print one row of an Info window table, each cell padded or cut to its column width (APPENDIX_F S8D)",
+    "eml_csvQuote": "Quote one CSV cell: a text cell in double quotes with inner quotes doubled, the text unchanged; a cell that is a number stays bare (Rule 27)",
+    "emlRunDescriptiveAnalysis": "Descriptive statistics of a Table column in one call, overall and per group, with the full report",
+    "emlRunNormalityAnalysis": "Normality check of a Table column in one call: skewness, kurtosis and Shapiro-Wilk, with one recommendation",
+    "emlRunTwoGroupAnalysis": "Two-group comparison from a Table in one call: t-test, Mann-Whitney U or both, with effect sizes and the full report",
+    "emlRunPairedAnalysis": "Paired comparison of two Table columns in one call: paired t-test, Wilcoxon signed-rank or both, with the full report",
+    "emlRunAnovaAnalysis": "One-way ANOVA from a Table in one call, with optional Tukey HSD, the equal-spread check and the full report",
+    "emlRunKruskalWallisAnalysis": "Kruskal-Wallis test from a Table in one call, with optional Dunn's test and the full report",
+    "emlRunCorrelationAnalysis": "Correlation of two Table columns in one call: Pearson, Spearman or both, with the full report",
+    "emlRunTwoWayAnalysis": "Two-way ANOVA from a Table in one call, with adjusted pairwise comparisons and the full report",
+}
+
+
 def parse_file(path):
     lines = read_lines(path)
     procs = []
@@ -205,6 +336,9 @@ def parse_file(path):
         purpose = purpose_from_header(name, header_block(lines, i))
         if not purpose:
             purpose = purpose_from_body(lines, i)
+        if not purpose:
+            purpose = PURPOSE_OVERRIDES.get(name, "")
+        purpose = PURPOSE_REPLACEMENTS.get(name, purpose)
         procs.append({
             "name": name,
             "purpose": purpose or "(see source header)",
@@ -258,6 +392,10 @@ Generated: {date} | Source: plugin_EML_StatsGraphs (stats, graphs, scripts) + vi
 > variable from this table or from a snippet elsewhere in the PKB — Retrieval Protocol step 11 (`RULES_RETRIEVAL.md`)
 > applies: the source file governs.
 
+> **The `Scope` column is the Stats & Graphs plugin's own.** `internal` marks a
+> name that starts `eml_`, which sits outside that plugin's scripting
+> interface. PraatGen copies a procedure of either scope.
+
 > **Version discipline.** Each `**File:**` version below is the PLUGIN's version,
 > copied verbatim into the PKB file header. PKB version == plugin version, always.
 > A mismatch means the PKB has drifted and must be re-synced from source — that
@@ -281,6 +419,7 @@ All entries above are backed by source shipped in the PKB.
 
 def build(src):
     parts = []
+    index = []
     total = pub = internal = files = 0
     seen = {}
     for stem, title, plugin_path, subdir in SECTIONS:
@@ -309,30 +448,41 @@ def build(src):
             parts.append("")
         if stem in SECTION_NOTES:
             parts.append(SECTION_NOTES[stem] + "\n")
+        names = [p["name"] for p in procs]
+        if names:
+            index.append("## %s (%d)\n%s\n" % (title, len(names), ", ".join(names)))
     date = datetime.date.today().strftime("%-d %B %Y")
     text = PREAMBLE.format(date=date) + "\n" + "\n".join(parts) + "\n" + TAIL.format(
         total=total, pub=pub, internal=internal, files=files)
-    return text, dict(procedures=total, public=pub, internal=internal, files=files)
+    index_text = INDEX_PREAMBLE.format(date=date) + "\n" + "\n".join(index) + "\n**Total: %d procedures.**\n" % total
+    return text, index_text, dict(procedures=total, public=pub, internal=internal, files=files)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", help="plugin tree (folder with stats/, graphs/, scripts/); default: pkb/eml-*.txt")
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--index-out", default=INDEX_OUT)
     ap.add_argument("--check", action="store_true", help="compare with the existing file; ignore the date line")
     a = ap.parse_args()
-    text, counts = build(a.src)
+    text, index_text, counts = build(a.src)
     if a.check:
-        old = open(a.out, encoding="utf-8").read() if os.path.exists(a.out) else ""
         strip = lambda t: re.sub(r"^Generated: .*$", "", t, flags=re.M)
-        if strip(old) != strip(text):
-            print("registry is stale")
-            return 1
-        print("registry is current")
-        return 0
+        stale = 0
+        for label, path, new in (("registry", a.out, text), ("index", a.index_out, index_text)):
+            old = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+            if strip(old) != strip(new):
+                print(label + " is stale")
+                stale = 1
+            else:
+                print(label + " is current")
+        return stale
     with open(a.out, "w", encoding="utf-8") as fh:
         fh.write(text)
     print("wrote %s" % a.out)
+    with open(a.index_out, "w", encoding="utf-8") as fh:
+        fh.write(index_text)
+    print("wrote %s" % a.index_out)
     print("procedures=%(procedures)d public=%(public)d internal=%(internal)d files=%(files)d" % counts)
     return 0
 

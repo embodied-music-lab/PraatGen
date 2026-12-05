@@ -3,6 +3,14 @@
 
 Usage:  python3 praatgen_lint.py SCRIPT.praat [PLAN.md] [PKB_FOLDER]
         python3 praatgen_lint.py --procedure NAME [NAME ...]
+        python3 praatgen_lint.py --procedures-for SCRIPT.praat
+        python3 praatgen_lint.py --audit AUDIT.md [--review-start]
+
+--audit checks a SELF-AUDIT file: every item of the SELF-AUDIT template is
+there, a folder listing with file times and the script's name comes before
+the first item, and the lint output is in the file. With --review-start it
+also requires the section "Listing at review start", holding the audit
+file's own row.
 
 --procedure prints EML library procedures ready to paste at the end of a
 script: each named procedure and every library procedure it calls or whose
@@ -10,6 +18,10 @@ variables it reads, with its header comment, renamed to the emlPG prefix and
 otherwise verbatim. NAME may
 carry @, the eml prefix or the emlPG prefix. Exit status 1 names any NAME the
 library doesn't have.
+
+--procedures-for prints the same text for exactly the library procedures
+SCRIPT.praat calls, and the procedures those call or read, so the pasted
+copies hold no procedure the script never calls.
 
 With PKB_FOLDER, the command reference files are read from that folder.
 Without it, the index embedded at the end of this file is used (the PKB copy,
@@ -24,25 +36,35 @@ may include a sibling file by bare name, and only names that are EML library
 procedures count as unrenamed library copies.
 
 Each finding is BLOCKING or NOTE, with its script line. Resolve every
-BLOCKING finding before the script ships; a NOTE names what to check. The
+BLOCKING finding before the script ships; a NOTE names what to check, and
+the SELF-AUDIT answers each one (CHECKPOINTS step 3). The
 first output line is a summary; each check follows, with its findings or
 "no findings"; the last line is a one-line tally per severity.
 
 Checks:
   Command references   Every command call against the COMMANDS_*.txt files
                        and the two catalogue part files (outcomes below).
+                       The command is read after noprogress, nocheck, nowarn,
+                       demo and asynchronous, in any order, and after an
+                       assignment, including x += Command.
   Plan coverage        Every command called is a row of the command plan
                        (Rule 17); every row has a Source.
   Task coverage        The plan quotes the task under "Task as given" and has
                        a Requested | Produced by table; every row names what
                        produces it, or "dropped:" with the user's words.
+  Plan features        A feature the plan's UX FEATURES block turns on is in
+                       the script: graceful interrupt (a stop-file check),
+                       dry-run mode (a preview) and the post-completion
+                       summary.
   Form numeric defaults  real/positive/integer/natural (and vector) fields in
                        form ... endform have a quoted default (Rule 18).
   Non-ASCII text       Non-ASCII in a string on a line that writes a file
                        blocks; elsewhere it is a note, except inside a
                        library copy that matches its source. Writing
                        info$ () to a file is a note: that text comes from
-                       procedures this check does not follow.
+                       procedures this check does not follow. A string on
+                       an Info window line is not reported when no line
+                       writes info$ () to a file, since it can't reach one.
   Plugin includes      include only from a relative folder named *_lib, or
                        a sibling file by bare name inside a plugin.
   Library prefix       eml library procedures are copied as emlPG<Name> (or
@@ -51,17 +73,58 @@ Checks:
   Procedure calls      Every @name call has a procedure definition, and every
                        emlPG<Name>.variable read names a procedure the script
                        defines.
+  Unused procedures    A procedure the file defines and no line in it calls.
+                       A library copy blocks; the script's own procedure, or
+                       any procedure in a plugin, is a note. A file inside a
+                       *_lib folder is left out.
+  Own procedures       Each procedure the script defines for itself (Rule 34).
+                       One whose body is a library procedure's body, under
+                       another name, blocks: copy the library procedure. A
+                       note names up to three library procedures whose names
+                       match the procedure's name, out of those the rules,
+                       appendices and procedure guide name. A
+                       note also marks a procedure that wraps fixed$ (), one
+                       that writes a number or a stand-in for an undefined
+                       one, one that pads cells in a loop to build a row, a
+                       line that writes info$ () to a file, a line that
+                       quotes a CSV text field by hand, and a line that pads
+                       text one space at a time, each with the library
+                       procedure the rules name for it.
   Library copies       Every emlPG (or plugin-register) copy, in the script
                        or an included file, matches its EML library source
                        line for line, apart from the prefix on procedure
                        names and on reads of their variables.
+  Changed library procedures
+                       A procedure under the emlAltPG prefix is a library
+                       procedure the script has changed. The library must
+                       have the original. It is listed in the report as
+                       changed and is not compared with the library; every
+                       other check treats it as the script's own code.
   Reserved names       No assignment, loop variable or procedure parameter
                        named e, pi or undefined.
   Old syntax           No do ( / do$ ( / call / select / plus / minus / echo /
                        printline / fileappend, no "Command... arguments"
                        form, and no free-standing 'variable' interpolation
                        outside a string ('name' inside a string is allowed).
-  Pause dialogs        endPause: ends with 0, the cancel-button index.
+                       The line "select all" is current syntax and passes.
+  Comments             No comment after code on the same line, with ; or with
+                       # (Rule 7). Verified library copies are left out.
+  Pause dialogs        endPause: ends with 0, the cancel-button index. A
+                       comment: line of the script's own blocks when the
+                       text the check can count is more than 60 characters
+                       (APPENDIX_F S0-WRAP). It counts string literals, the
+                       longest element of a vector the script sets from a
+                       literal list, and one character for any other
+                       string$ (). Verified library copies are left out.
+  Stop sentinel        A script that calls a *CheckStopSentinel procedure
+                       inside a loop calls an *InitSentinel procedure after
+                       that loop, so the file reads RUN after a normal
+                       finish and after a stop (APPENDIX_F S5E).
+  Field labels         Every form: and beginPause: field label gives a
+                       variable name a script can read: a letter, then
+                       letters, digits and underscores (Rule 20,
+                       Referenceability). A hyphen, slash or apostrophe
+                       before the parenthesis blocks.
   Hardcoded paths      No absolute path, file:// URL or UNC path in a string.
   Overwrite guard      A script that writes files checks fileReadable or
                        calls a *UniquePath* procedure. A note.
@@ -72,6 +135,38 @@ Checks:
                        quotes doubled. Text the check can't trace to one of
                        those sources isn't checked.
   Nested queries       No query command inside an expression (Rule 5E).
+  Pitch tracks         Every Pitch object the script creates has a "# Pitch
+                       track" line after the header that names the command's
+                       method. No such line sits inside the header (above
+                       its Version, ATTRIBUTION or RESEARCH USE DISCLOSURE
+                       line). Every line names a variable a To Pitch
+                       command assigns, is in the command plan, and says
+                       recommended only for a pairing APPENDIX_D section 1
+                       recommends (Rule 22B). A note when a track supplies
+                       a PointProcess without a voice analysis line, or
+                       when a frequency value from a track declared only
+                       for voice analysis is written to a file, a Table or
+                       the Info window. The check follows a value only
+                       while its own variable, or a plain copy of it, is on
+                       the line that writes it. It doesn't follow included
+                       files, and it never judges a user's choice line.
+  Perturbation pitch track  A script that measures jitter or shimmer also
+                       builds a filtered autocorrelation Pitch, which its
+                       sustained-tone check reads (APPENDIX_D section 3D).
+  Progress windows     A note when a command the noprogress house rule lists
+                       as opening a progress window has no noprogress, and
+                       when noprogress is on a command the rule lists as
+                       opening none. noprogress in front of an assignment
+                       blocks: Praat stops the script there. Commands the
+                       rule lists in neither list raise nothing.
+  Words before a command  noprogress, nocheck, nowarn, demo and asynchronous
+                       where Praat stops or skips the line: in front of an
+                       assignment (nocheck there skips the line without a
+                       message), and asynchronous directly after the
+                       assignment sign. Also the commands that fail after
+                       demo: the two Mouse selects commands (Praat stops),
+                       and Save as PDF file and the two Save as PNG file
+                       commands (the file is blank).
   Functions            Every function call is spelled as
                        APPENDIX_B_FUNCTIONS.txt spells it.
   Test list            With NAME_testlist.md beside the script (SANDBOX), every
@@ -107,6 +202,16 @@ and COMMANDS_Editor.txt apply whatever the selection is.
                   blocks when it matches none.
   NOT FOUND       No reference file lists the name. Blocks.
 A blocked call is cleared by a Praat manual citation or Paste Commands output.
+Script inventory. After the checks the linter prints what the script holds,
+one row each: loops, pause dialogs, procedures defined, file writes, objects
+created, removal lines, created variables that no removal line names, and
+numbers typed into command arguments (0 and 1 left out). Each row gives its
+count, then every script line. The SELF-AUDIT takes its counts and its "no",
+"every" and "all" claims about the script from these rows. A row counts what
+is written: an ID copied to another variable and removed under that name,
+or removed inside a procedure that takes it as a parameter, still shows under
+its first name.
+
 Exit status: 1 when any finding blocks, 0 otherwise, 2 on a usage error.
 """
 import bisect
@@ -122,6 +227,25 @@ QUERY = tuple(w + ' ' for w in QUERY_WORDS)
 # possibly indexed (a# [2]).
 ASSIGN = re.compile(r"^[.\w]+(?:'[.\w]+[$#]?'[.\w]*)*[$#]*\s*(?:\[[^\]]*\]\s*)?=\s*(?!=)")
 PREFIXES = ('noprogress ', 'nocheck ', 'nowarn ')
+# Every word Praat accepts in front of a command, in any order and any number
+# (sys/praat_script.cpp): the three above, demo and asynchronous.
+LEAD_INS = PREFIXES + ('demo ', 'asynchronous ')
+# x += Command, and -=, *=, /=: Praat runs the command and uses its result.
+COMPOUND = re.compile(r"^[.\w]+(?:'[.\w]+[$#]?'[.\w]*)*[$#]*\s*(?:\[[^\]]*\]\s*)?[-+*/]=\s*")
+# Commands that fail when demo stands in front of them. Praat's source gives
+# each a separate branch for the Demo window (sys/praat_picture.cpp).
+DEMO_MOUSE = 'Praat stops with "Mouse commands are not available inside pictures."'
+DEMO_SAVE = ('the file it writes is blank; save the Demo window with "Save Demo '
+             'window as PDF file:" (COMMANDS_DemoWindow.txt Section 15)')
+DEMO_BLOCKED = {'Mouse selects inner viewport': DEMO_MOUSE,
+                'Mouse selects outer viewport': DEMO_MOUSE,
+                'Save as PDF file': DEMO_SAVE,
+                'Save as 300-dpi PNG file': DEMO_SAVE,
+                'Save as 600-dpi PNG file': DEMO_SAVE}
+ASYNC_ONLY = ('asynchronous goes only in front of a command whose result is not '
+              'assigned')
+ASYNC_ASSIGNED = ('asynchronous directly after the assignment sign stops the script: '
+                  'Praat reads the rest as a formula; ' + ASYNC_ONLY)
 NON_ARG_FIELDS = {'COMMENT'}
 
 # Reference files (COMMANDS_<name>.txt) and catalogue sections whose commands
@@ -160,6 +284,7 @@ ABS_PATH = re.compile(r'(?:^|[\s=])(/Users\b|/home/|/Volumes/|/tmp/|/mnt/|'
 # Forms recognized only at the start of a string: UNC path, C:folder.
 ABS_PATH_START = re.compile(r'^(\\\\|[A-Za-z]:[A-Za-z])')
 LIB_PREFIX = 'emlPG'
+ALT_PREFIX = 'emlAltPG'
 BODY_WIDTH = 70
 LIST_WIDTH = 6
 
@@ -292,20 +417,38 @@ def read_lines(path):
     return out
 
 
+def lead_ins(body):
+    """(the lead-in words at the start of body, the rest of body)."""
+    found, again = [], True
+    while again:
+        again = False
+        for p in LEAD_INS:
+            if body.startswith(p):
+                found.append(p.strip())
+                body = body[len(p):].lstrip()
+                again = True
+    return found, body
+
+
 def strip_prefixes(body):
-    for p in PREFIXES:
-        if body.startswith(p):
-            body = body[len(p):]
-    return body
+    return lead_ins(body)[1]
+
+
+def assignment(text):
+    """(assignment target or None, the text after the sign). x += Command
+    counts as an assignment when a command follows the sign."""
+    m = ASSIGN.match(text)
+    if m:
+        return text[:m.end()].split('=')[0].strip(), text[m.end():]
+    c = COMPOUND.match(text)
+    if c and re.match(r'[A-Z]', strip_prefixes(text[c.end():])):
+        return re.sub(r'\s*[-+*/]=\s*$', '', text[:c.end()]), text[c.end():]
+    return None, text
 
 
 def statement(text):
     """(assignment target or None, statement body without target/prefixes)."""
-    m = ASSIGN.match(text)
-    target, body = None, text
-    if m:
-        target = text[:m.end()].split('=')[0].strip()
-        body = text[m.end():]
+    target, body = assignment(text)
     return target, strip_prefixes(body)
 
 
@@ -758,10 +901,19 @@ def check_commands(rows, curated, catalogue):
         cur_all = curated.get(name, [])
         cat_all = catalogue.get(name, [])
         free = [e for e in cur_all if e[0] in TYPE_FREE]
-        hit = next((e for e in free if e[1] == arity), None)
+        hit = (next((e for e in free if e[1] == arity and e[0] == 'Universal'), None)
+               or next((e for e in free if e[1] == arity), None))
         if hit:
             verified.append(f'line {n}: {short(body)} -- {where(hit)} (any type)')
             continue
+        if name.startswith('Create '):
+            # A creation command needs no selection: its listing is the one
+            # for the type it creates.
+            made = infer_type(name, '', None, {e[0] for e in cur_all})
+            hit = next((e for e in cur_all if made and e[0] == made and e[1] == arity), None)
+            if hit:
+                verified.append(f'line {n}: {short(body)} -- {where(hit)} (creates {made})')
+                continue
         want = set(sel_types)
         cur = [e for e in cur_all if e[0] not in TYPE_FREE and (
             e[0] in want or set(e[0].split(' & ')) == want)]
@@ -982,6 +1134,42 @@ def check_task_coverage(plan_path):
 
 # ------------------------------------------------------- script checks
 
+PLAN_FEATURES = [
+    ('graceful interrupt', r'CheckStopSentinel|sentinel',
+     'stop-file check (APPENDIX_F S5)'),
+    ('dry-run mode', r'dry[\s_-]?run|preview',
+     'dry-run preview (APPENDIX_F S6)'),
+    ('post-completion', r'complete|summary',
+     'post-completion summary (APPENDIX_F S8)'),
+]
+FEATURE_OFF = re.compile(r'not applicable|n/a|\boff\b|\bnone\b|not triggered|not used', re.I)
+
+
+def check_plan_features(script_path, plan_path):
+    """A feature the plan's UX FEATURES block turns on is in the script. The
+    script is searched whole, comments included, for the feature's words."""
+    if plan_path is None:
+        return []
+    with open(plan_path, encoding='utf-8', errors='replace') as f:
+        plan = f.read().split('\n')
+    with open(script_path, encoding='utf-8', errors='replace') as f:
+        text = f.read()
+    findings = []
+    for i, row in enumerate(plan, 1):
+        m = re.match(r'^[\s>*_-]*([A-Za-z][A-Za-z -]*?)[\s*_]*:[\s*_`]*(.*)$', row)
+        if not m:
+            continue
+        label, value = m.group(1).strip().lower(), m.group(2).strip()
+        for name, marker, what in PLAN_FEATURES:
+            if label != name or not value or FEATURE_OFF.search(value):
+                continue
+            if not re.search(marker, text, re.I):
+                findings.append(('BLOCKING', 0,
+                                 f'plan line {i} turns on "{name}: {short(value)}" and '
+                                 f'the script has no {what}'))
+    return findings
+
+
 def form_variable(label):
     """Praat's variable name for a form field label."""
     label = re.split(r'[(:]', label)[0].strip()
@@ -1023,14 +1211,22 @@ def writes_file(body):
     return bool(re.match(r'^(Save as\b|Write to .*\bfile\b)', body))
 
 
+INFO_LINE = re.compile(r'^(?:(?:writeInfo|writeInfoLine|appendInfo|appendInfoLine)\s*:'
+                       r'|@(?:emlPG|eml)Info(?:Line|Row|Rule|Section|Bar)\b)')
+
+
 def check_non_ascii(lines, skip=()):
     """skip: (first, last) line ranges of library copies already verified
     against their source; a NOTE there would only repeat the library's own
     text. A file-writing line is still BLOCKING inside them."""
     findings = []
+    info_to_file = any(writes_file(statement(ln.text)[1])
+                       and re.search(r'\binfo\$\s*\(', ln.code) for ln in lines)
     for ln in lines:
         _t, body = statement(ln.text)
         level = 'BLOCKING' if writes_file(body) else 'NOTE'
+        if level == 'NOTE' and not info_to_file and INFO_LINE.match(body):
+            continue
         if level == 'BLOCKING' and re.search(r'\binfo\$\s*\(', ln.code):
             findings.append(('NOTE', ln.n,
                              'writes info$ () to a file -- the written text includes Info '
@@ -1098,6 +1294,8 @@ def check_prefix(lines, registers=(), procs=None):
     the plugin's own procedures use its register."""
     def flagged(name):
         if name.startswith(LIB_PREFIX) and name != LIB_PREFIX:
+            return False
+        if name.startswith(ALT_PREFIX) and name != ALT_PREFIX:
             return False
         if registers and procs is not None:
             return name in procs
@@ -1346,6 +1544,24 @@ def check_library_copies(script_path, procs, registers=()):
     return findings, verified
 
 
+def check_changed_procedures(lines, procs):
+    """Procedures under the emlAltPG prefix: library procedures the script
+    has changed. Returns (findings, one description per changed procedure)."""
+    findings, changed = [], []
+    for name, n in sorted(procedures(lines).items(), key=lambda kv: kv[1]):
+        if not name.startswith(ALT_PREFIX) or name == ALT_PREFIX:
+            continue
+        orig = 'eml' + name[len(ALT_PREFIX):]
+        if orig not in procs:
+            findings.append(('BLOCKING', n,
+                             f'procedure {name}: the EML library has no {orig}; '
+                             f'the {ALT_PREFIX} prefix is only for a changed '
+                             f'library procedure'))
+            continue
+        changed.append(f'{name} (from {orig} in {procs[orig][0]})')
+    return findings, changed
+
+
 def lib_procedures(lines, script_dir, seen=None):
     """Procedures defined in included *_lib files that exist on disk."""
     seen = set() if seen is None else seen
@@ -1378,6 +1594,270 @@ def check_calls(lines, script_dir, registers=()):
                                  f'{m.group(1)}. reads the variables of a procedure '
                                  f'this script does not define'))
     return findings
+
+
+def check_unused_procedures(lines, script_path, registers=()):
+    """A procedure this file defines and no line in it calls (Rule 35). A copied
+    library procedure that nothing calls is dead code and blocks. The script's own
+    procedure is a note, and so is any procedure in a plugin, where another file may
+    call it. A file inside a *_lib folder holds procedures for other scripts and is
+    left out."""
+    folders = os.path.normpath(os.path.abspath(script_path)).split(os.sep)[:-1]
+    if any(f.endswith('_lib') for f in folders):
+        return []
+    called = {name for ln in lines for name, _off in calls(ln)}
+    findings = []
+    for name, n in sorted(procedures(lines).items(), key=lambda kv: kv[1]):
+        if name in called:
+            continue
+        copy = name.startswith(LIB_PREFIX) or name.startswith(ALT_PREFIX)
+        if copy and not registers:
+            findings.append(('BLOCKING', n, f'library copy {name} is defined and no line of this file '
+                                            f'calls it: remove the copy, or call it'))
+        else:
+            findings.append(('NOTE', n, f'procedure {name} is defined and no line of this file calls it'))
+    return findings
+
+
+# ---- Own procedures (Rule 34) ------------------------------------------------
+
+# Files that point a session to a library procedure by name.
+POINTER_FILE = re.compile(r'^(PRAATGEN_RULES_FULL\.md|EML_PROCEDURE_GUIDE\.md|APPENDIX_\w+\.txt'
+                          r'|BEST_PRACTICES_\w+\.(?:md|txt))$')
+REGISTRY_FILE = 'EML_PROCEDURE_REGISTRY.md'
+REGISTRY_ROW = re.compile(r'^\| `@(eml\w+)` \| (.*?) \| ')
+
+def load_pointers(pkb):
+    """name -> registry purpose, for every library procedure that the rules, an appendix,
+    a best-practices file or the procedure guide names with an @. These are the
+    procedures a session has been pointed to; the Own procedures check offers only these.
+    The rules file is read from the folder, or from the one above it, where the plugin's
+    skill folder keeps it."""
+    reg = os.path.join(pkb, REGISTRY_FILE)
+    if not os.path.isfile(reg):
+        return {}
+    purpose = {}
+    with open(reg, encoding='utf-8') as f:
+        for line in f:
+            m = REGISTRY_ROW.match(line)
+            if m:
+                purpose[m.group(1)] = m.group(2).strip()
+    named = set()
+    paths = [os.path.join(pkb, fn) for fn in sorted(os.listdir(pkb)) if POINTER_FILE.match(fn)]
+    above = os.path.join(pkb, os.pardir, 'PRAATGEN_RULES_FULL.md')
+    if not os.path.isfile(os.path.join(pkb, 'PRAATGEN_RULES_FULL.md')) and os.path.isfile(above):
+        paths.append(above)
+    for path in paths:
+        with open(path, encoding='utf-8') as f:
+            for m in re.finditer(r'@(eml\w+)(\*?)', f.read()):
+                if not m.group(2):
+                    named.add(from_pg(m.group(1)))
+    return {n: purpose[n] for n in sorted(named) if n in purpose}
+
+
+OWN_STOP = frozenset(
+    'a an and are as at be by for from if in into is it its of on one or so that the their '
+    'then this to with when which each every not no does do can all any per also only than '
+    'them these those was were will has have how what where who whose out up'.split())
+
+
+def own_stem(w):
+    for suf in ('ization', 'ation', 'ing', 'ed', 'es', 's'):
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            w = w[:-len(suf)]
+            break
+    if len(w) > 3 and w[-1] == w[-2]:
+        w = w[:-1]
+    if len(w) > 3 and w.endswith('e'):
+        w = w[:-1]
+    return w
+
+
+def own_words(text, letters=False):
+    """The words of a name or a comment, in order: camel case split, lower case,
+    common words dropped, endings trimmed so pad, pads and padded agree. A name keeps
+    its single letters (letters=True), so FormatP is format and p, not format alone."""
+    text = re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', text)
+    text = re.sub(r'([A-Z]+)([A-Z][a-z])', r'\1 \2', text)
+    return [own_stem(w) for w in re.findall(r'[a-z]+', text.lower())
+            if (w not in OWN_STOP and len(w) > 1) or (letters and len(w) == 1)]
+
+
+def library_name_words(name):
+    return own_words(re.sub(r'^eml_?', '', name), letters=True)
+
+
+LOCAL_VAR = re.compile(r'(?<![\w$#\]])\.([A-Za-z_]\w*)')
+
+
+def body_shape(body, name):
+    """A procedure body reduced to what it does: comment and blank lines dropped, white
+    space removed, the procedure's own name and its local variable names replaced by
+    placeholders in order of first use. Two procedures with one shape differ only in
+    their names. None when fewer than three lines of code sit between procedure and
+    endproc."""
+    code = [s.strip() for s in body if s.strip() and s.strip()[0] not in '#;!']
+    if len(code) < 5:
+        return None
+    text = from_pg('\n'.join(code))
+    text = re.sub(r'(?<![\w.])' + re.escape(from_pg(name)) + r'(?![\w])', 'P', text)
+    seen = {}
+    text = LOCAL_VAR.sub(lambda m: '.v%d' % seen.setdefault(m.group(1), len(seen)), text)
+    return tuple(''.join(s.split()) for s in text.split('\n'))
+
+
+def script_procedures(path, procs, registers=()):
+    """(kind, first line, last line, name, comment, body) for each procedure in the file.
+    kind is 'copy' for a library copy, 'alt' for a changed one, 'own' otherwise. The
+    comment is the block of comment lines directly above the procedure line."""
+    with open(path, encoding='utf-8') as f:
+        raw = [s.rstrip() for s in f.read().split('\n')]
+    out, i = [], 0
+    while i < len(raw):
+        m = PROC_DEF.match(raw[i].strip())
+        if not m:
+            i += 1
+            continue
+        name = m.group(1)
+        j = i
+        while j < len(raw) - 1 and not raw[j].strip().startswith('endproc'):
+            j += 1
+        k = i
+        while k > 0 and raw[k - 1].strip().startswith(('#', ';')):
+            k -= 1
+        comment = ' '.join(s.strip().lstrip('#;').strip() for s in raw[k:i]
+                           if re.search(r'[A-Za-z]{2}', s))
+        prefix = copy_prefix(name, registers)
+        if name.startswith(ALT_PREFIX) and name != ALT_PREFIX:
+            kind = 'alt'
+        elif prefix == LIB_PREFIX or (prefix and 'eml' + name[len(prefix):] in procs):
+            kind = 'copy'
+        else:
+            kind = 'own'
+        out.append((kind, i + 1, j + 1, name, comment, raw[i:j + 1]))
+        i = j + 1
+    return out
+
+
+# First words of a library name that name a utility job by themselves (Rule 34).
+UTILITY_HEADS = frozenset(own_stem(w) for w in
+                          ('pad', 'wrap', 'sort', 'rank', 'validate', 'sanitize'))
+
+
+def pointer_candidates(name, comment, pointers, uses=()):
+    """Up to three pointed-to library procedures whose names match this procedure's name:
+    every word of the library name is in this name; or this name has all but one of the
+    library name's words, at least two of them, and one of those is in at most three
+    pointed-to names; or the library name starts with one of the utility words above
+    and this name has it.
+    Words the comment shares with the library name only order the matches. A library
+    procedure this procedure already calls (uses) is not offered."""
+    mine = set(own_words(name, letters=True))
+    said = mine | set(own_words(comment))
+    names = {lib: library_name_words(lib) for lib in pointers}
+    count = {}
+    for words in names.values():
+        for word in set(words):
+            count[word] = count.get(word, 0) + 1
+    found = []
+    for lib, words in names.items():
+        if not words or lib in uses:
+            continue
+        w = set(words)
+        whole = w <= mine
+        two = (len(w & mine) >= 2 and len(w - mine) <= 1
+               and any(count[word] <= 3 for word in w & mine))
+        head = words[0] in mine and words[0] in UTILITY_HEADS
+        if whole or two or head:
+            found.append((-(3 * len(w & mine) + len(w & said)), lib))
+    return [lib for _score, lib in sorted(found)[:3]]
+
+
+FIXED_ON_PARAM = re.compile(r'fixed\$\s*\(\s*(\.[A-Za-z_]\w*)\s*,')
+INFO_TO_FILE = re.compile(r'^(?:writeFile|writeFileLine|appendFile|appendFileLine)\s*:.*\binfo\$\s*\(\s*\)')
+PAD_BY_SPACE = re.compile(r'^(\.?[A-Za-z_][\w.]*\$)\s*=\s*\1\s*\+\s*" "$')
+# A quote, then text with its quotes doubled, then a quote: Rule 27's quoting typed out.
+QUOTE_BY_HAND = re.compile(r'""""\s*\+\s*replace\$\s*\(.*,\s*""""\s*,\s*""""""\s*,\s*0\s*\)\s*\+\s*""""')
+
+
+def check_own_procedures(script_path, procs, pointers, registers=()):
+    """The procedures the script defines for itself, compared with the library (Rule 34).
+    A body that is a library procedure's body under other names blocks. The rest are
+    notes: library procedures the rules point to whose names match, and three patterns
+    the rules name a library procedure for."""
+    if not procs:
+        return []
+    found = script_procedures(script_path, procs, registers)
+    shapes = {}
+    for lib, entry in procs.items():
+        shape = body_shape(entry[2].split('\n'), lib)
+        if shape is not None:
+            shapes.setdefault(shape, lib)
+    findings = []
+    inside = [(a, b) for kind, a, b, *_rest in found if kind != 'own']
+    for kind, n, end, name, comment, body in found:
+        if kind != 'own':
+            continue
+        shape = body_shape(body, name)
+        if shape is not None and shape in shapes:
+            lib = shapes[shape]
+            findings.append(('BLOCKING', n,
+                             f'procedure {name} has the body of the library\'s {lib} under '
+                             f'other names: copy {lib} with --procedure and call it as '
+                             f'@{LIB_PREFIX}{lib[3:]} (Rule 34)'))
+            inside.append((n, end))
+            continue
+        code = [s.strip() for s in body[1:] if s.strip() and s.strip()[0] not in '#;!']
+        uses = {from_pg(c, registers) for s in code for c in re.findall(r'@([A-Za-z_]\w*)', s)}
+        pads = {'emlPadCell', 'emlPadRight'}
+        builds_row = (bool(uses & pads) and 'emlInfoRow' not in uses
+                      and any(s.startswith('for ') for s in code))
+        cands = pointer_candidates(name, comment, pointers, uses | pads if builds_row else uses)
+        if cands:
+            listed = '; '.join(f'@{c} ({pointers[c]})' for c in cands)
+            findings.append(('NOTE', n,
+                             f'procedure {name} is the script\'s own, and the library has '
+                             f'{listed}. In the SELF-AUDIT\'s Procedure-first item, say why '
+                             f'the script\'s own procedure is used, or copy the library '
+                             f'procedure (Rule 34)'))
+        params = body[0].split(':', 1)[1] if ':' in body[0] else ''
+        numeric = {p.strip() for p in params.split(',') if p.strip() and p.strip()[-1] not in '$#'}
+        hit = next((m for s in body for m in [FIXED_ON_PARAM.search(s)]
+                    if m and m.group(1) in numeric and not s.strip().startswith(('#', ';'))), None)
+        formats = hit or 'eml_fixed' in uses
+        tests = any(re.search(re.escape(p) + r'\s*(?:=|<>)\s*undefined\b', s)
+                    for s in code for p in numeric)
+        if formats and tests and 'emlNumberCell' not in uses:
+            findings.append(('NOTE', n,
+                             f'procedure {name} writes a number or a stand-in for an '
+                             f'undefined one: @emlNumberCell does it (Rule 22)'))
+        elif hit:
+            findings.append(('NOTE', n,
+                             f'procedure {name} formats a number with fixed$ (): for a '
+                             f'column of numbers, and wherever the count of decimals was '
+                             f'asked for, Rule 22 names @eml_fixed'))
+        if builds_row:
+            findings.append(('NOTE', n,
+                             f'procedure {name} pads cells in a loop to build a row: '
+                             f'@emlInfoRow does it (APPENDIX_F S8D)'))
+    for ln in read_lines(script_path):
+        if any(a <= ln.n <= b for a, b in inside):
+            continue
+        if INFO_TO_FILE.match(ln.text):
+            findings.append(('NOTE', ln.n,
+                             'the Info window is written to a file by hand: '
+                             '@emlSaveInfoToFile does it and returns the path it wrote '
+                             '(APPENDIX_F S8C)'))
+        elif QUOTE_BY_HAND.search(ln.text):
+            findings.append(('NOTE', ln.n,
+                             'a text field is quoted by hand: @eml_csvQuote does it '
+                             '(Rule 27, CSV text fields)'))
+        elif PAD_BY_SPACE.match(ln.text):
+            findings.append(('NOTE', ln.n,
+                             'text is padded one space at a time: @emlPadRight pads to a '
+                             'length, and @emlPadCell pads and cuts to a column width '
+                             '(Rule 22)'))
+    return sorted(findings, key=lambda f: f[1])
 
 
 def check_reserved(lines):
@@ -1429,7 +1909,9 @@ def check_old_syntax(lines):
         if re.match(r'^call\s+\S', ln.text):
             findings.append(('BLOCKING', ln.n, f'old call keyword -- {short(ln.text)}'))
         m = OLD_KEYWORD.match(ln.text)
-        if m and not is_assignment(ln.text):
+        # "select all" is current syntax (COMMANDS_Universal.txt; Rule 17,
+        # universal safe). Nothing else that starts with select is.
+        if m and not is_assignment(ln.text) and ln.text.split() != ['select', 'all']:
             findings.append(('BLOCKING', ln.n,
                              f'old {m.group(1)} keyword -- {short(ln.text)}'))
         _t, body = statement(code)
@@ -1445,10 +1927,97 @@ def check_old_syntax(lines):
     return findings
 
 
-def check_pause(lines):
+DIALOG_LINE = 60
+COMMENT_LINE = re.compile(r'^comment\s*:\s*(.*)$')
+VECTOR_LITERAL = re.compile(r'^([A-Za-z_][\w.]*\$?#)\s*=\s*\{(.*)\}$')
+INDEXED = re.compile(r'^([A-Za-z_][\w.]*\$?#)\s*\[.*\]$')
+STRING_OF = re.compile(r'^string\$\s*\((.*)\)$')
+SENTINEL_CHECK = re.compile(r'^@\w*CheckStopSentinel\b')
+SENTINEL_RESET = re.compile(r'^@\w*InitSentinel\b')
+LOOP_CLOSE = re.compile(r'^(endfor|endwhile|until)\b')
+
+
+def vector_widths(lines):
+    """{vector name: characters in its longest element}, for each vector the
+    script sets from a literal list."""
+    widths = {}
+    for ln in lines:
+        m = VECTOR_LITERAL.match(ln.text)
+        if not m:
+            continue
+        longest = widths.get(m.group(1), 0)
+        for item in split_args(m.group(2)):
+            lit = _literal(item)
+            if lit is not None:
+                longest = max(longest, len(lit))
+            elif NUMBER.match(item):
+                longest = max(longest, len(item))
+        widths[m.group(1)] = longest
+    return widths
+
+
+def known_width(expr, widths):
+    """The characters of a string expression that can be counted before the
+    script runs: its string literals, the longest element of an indexed vector
+    set from a literal list, and one character for any other string$ ()."""
+    total = 0
+    for op in split_ops(expr):
+        lit = _literal(op)
+        if lit is not None:
+            total += len(lit)
+            continue
+        as_text = STRING_OF.match(op)
+        inner = as_text.group(1).strip() if as_text else op
+        element = INDEXED.match(inner)
+        if element and element.group(1) in widths:
+            total += widths[element.group(1)]
+        elif as_text:
+            total += 1
+    return total
+
+
+def check_sentinel(lines):
+    """APPENDIX_F S5E: the STOP sentinel is reset after the loop that checks it."""
+    depth, in_proc = 0, False
+    checked = closed = None
+    reset = False
+    for ln in lines:
+        if PROC_DEF.match(ln.text):
+            in_proc = True
+        elif ln.text.split()[0] == 'endproc':
+            in_proc = False
+        if in_proc:
+            continue
+        if LOOP_OPEN.match(ln.text):
+            depth += 1
+        elif LOOP_CLOSE.match(ln.text):
+            depth -= 1
+            if depth == 0 and checked is not None and closed is None:
+                closed = ln.n
+        elif SENTINEL_CHECK.match(ln.text) and depth > 0 and checked is None:
+            checked = ln.n
+        elif SENTINEL_RESET.match(ln.text) and closed is not None:
+            reset = True
+    if closed is not None and not reset:
+        return [('BLOCKING', checked, 'the STOP sentinel is checked in this loop and no '
+                 f'*InitSentinel call follows the loop (it ends at line {closed}); call it '
+                 'once after the loop, so the file reads RUN after a normal finish and '
+                 'after a stop (APPENDIX_F S5E)')]
+    return []
+
+
+def check_pause(lines, skip=()):
     findings = []
+    widths = vector_widths(lines)
     for ln in lines:
         _t, body = statement(ln.text)
+        line = COMMENT_LINE.match(body)
+        if line and not any(a <= ln.n <= b for a, b in skip):
+            count = known_width(line.group(1), widths)
+            if count > DIALOG_LINE:
+                findings.append(('BLOCKING', ln.n, f'comment: line of {count} characters '
+                                 f'or more; keep each to {DIALOG_LINE} or fewer, one idea '
+                                 f'to a comment: (APPENDIX_F S0-WRAP) -- {short(ln.text)}'))
         m = re.match(r'^endPause:\s*(.*)$', body)
         if not m:
             continue
@@ -1503,6 +2072,15 @@ TEXT_QUERIES = re.compile(r'^(Get string|Get label of interval|Get label of poin
 TEXT_FIELDS = ('sentence', 'text', 'word', 'infile', 'outfile', 'folder')
 TEXT_FUNCTIONS = ('replace$', 'replace_regex$', 'left$', 'right$', 'mid$')
 STRING_VAR = re.compile(r'^\.?[A-Za-z_][\w.]*\$$')
+STRING_APPEND = re.compile(r'^(\.?[A-Za-z_][\w.]*\$)\s*\+=\s*')
+
+
+def appended(text):
+    """name$ += x written out as Praat runs it: name$ = name$ + x."""
+    m = STRING_APPEND.match(text)
+    if m and not re.match(r'[A-Z]', strip_prefixes(text[m.end():])):
+        return f'{m.group(1)} = {m.group(1)} + {text[m.end():]}'
+    return text
 INLINE_SOURCE = re.compile(r'^selected\$\s*\(')
 QUOTE_LIT = '""""'
 
@@ -1610,8 +2188,8 @@ def check_csv_text(lines):
             seen.add((n, field))
             findings.append(('BLOCKING', n,
                              f'{field} joined bare to a "," separator in a file line -- '
-                             f'quote it: {QUOTE_LIT} + replace$ ({field}, """", """""", 0) + '
-                             f'{QUOTE_LIT} (Rule 27, CSV text fields)'))
+                             f'pass it to @eml_csvQuote and write the .result$ '
+                             f'(Rule 27, CSV text fields)'))
 
     def is_quote(op):
         return op in quotes or _literal(op) == '"'
@@ -1630,7 +2208,7 @@ def check_csv_text(lines):
             continue
         if ln.in_form:
             continue
-        target, body = statement(ln.text)
+        target, body = statement(appended(ln.text))
         expr = body.strip()
         if target is not None and STRING_VAR.match(target):
             ops = split_ops(expr, '+-')
@@ -1693,7 +2271,7 @@ def body_offset(code):
     again = True
     while again:
         again = False
-        for p in PREFIXES + ('demo ',):
+        for p in LEAD_INS:
             if code.startswith(p, off):
                 off += len(p)
                 again = True
@@ -1831,11 +2409,666 @@ def check_test_list(script, lines):
     return findings
 
 
+# ------------------------------------------------------------ pitch tracks
+
+# Rule 22B, "Pitch track declaration". The check compares the script with its
+# own "# Pitch track" lines. It never judges whether a method or a purpose was
+# the right choice: that is settled in the command plan.
+PITCH_LINE = re.compile(r'^#\s*Pitch track\b')
+# Lines that belong to the script header. A "# Pitch track" line above the last
+# of them is inside the header (RULES_CODE.md, "Pitch track lines").
+HEADER_FIELD = re.compile(r'^#\s*(?:Version\s*:|ATTRIBUTION\s*$|RESEARCH USE DISCLOSURE\s*$)')
+PITCH_DECL = re.compile(r"^#\s*Pitch track\s+([A-Za-z_.][\w.]*)\s*:\s*([^;]+?)\s*;"
+                        r"\s*purpose\s*:\s*([^;]+?)\s*;\s*(recommended|user's choice)\s*$")
+# The pairings APPENDIX_D §1 recommends: method -> purpose.
+PITCH_RECOMMENDED = {'filtered autocorrelation': 'vocal-fold vibration frequency',
+                     'raw cross-correlation': 'voice analysis',
+                     'raw autocorrelation': 'pure periodicity'}
+PITCH_PERIODS = 'voice analysis'
+PITCH_COMMAND = re.compile(r'^To Pitch(?:\s*\(([^)]*)\))?\s*(?::|$)')
+# Commands that make a Pitch object from a Pitch object: the same track.
+PITCH_DERIVED = ('Smooth', 'Kill octave jumps', 'Interpolate', 'Subtract linear fit')
+# Queries that return a frequency value of the track.
+PITCH_VALUES = ('Get mean', 'Get minimum', 'Get maximum', 'Get standard deviation',
+                'Get quantile', 'Get value at time', 'Get value in frame',
+                'Get mean absolute slope', 'Get slope without octave jumps')
+INFO_WRITERS = ('writeInfo', 'writeInfoLine', 'appendInfo', 'appendInfoLine')
+OUTPUT_LINE = re.compile(r'^(?:' + '|'.join(FILE_WRITERS + INFO_WRITERS) + r')\s*:'
+                         r'|^Set (?:numeric|string) value\s*:')
+NAME_TOKEN = re.compile(r"(?<![\w.$#'])\.?[A-Za-z_][\w.]*(?![\w.$#(])")
+UNNAMED = '<pitch>'
+
+
+def pitch_declarations(script_path):
+    """The "# Pitch track" lines of the script: the comment lines before
+    the first line of code. Returns (declarations, findings); a declaration
+    is (line, variable, method, purpose, basis, text). A line above the last
+    header line (HEADER_FIELD) is inside the header, which blocks."""
+    with open(script_path, encoding='utf-8') as f:
+        raw = f.read().split('\n')
+    decls, findings = [], []
+    pitch_at, header_last = [], 0
+    for n, line in enumerate(raw, 1):
+        s = line.strip()
+        if s == '':
+            continue
+        if s[0] not in '#;!':
+            break
+        if HEADER_FIELD.match(s):
+            header_last = n
+        if not PITCH_LINE.match(s):
+            continue
+        pitch_at.append(n)
+        m = PITCH_DECL.match(s)
+        if m:
+            decls.append((n, m.group(1), m.group(2), m.group(3), m.group(4), s))
+        else:
+            findings.append(('BLOCKING', n,
+                             'not in the form "# Pitch track <variable>: <method>; '
+                             'purpose: <purpose>; recommended" (or "user\'s choice") -- '
+                             + short(s)))
+    for n in pitch_at:
+        if n < header_last:
+            findings.append(('BLOCKING', n,
+                             '"# Pitch track" line inside the script header; it belongs '
+                             'in the PITCH TRACKS section after the header'))
+    return decls, findings
+
+
+def check_pitch_tracks(script_path, lines, plan_path=None):
+    decls, findings = pitch_declarations(script_path)
+    proc = None
+    sel = []
+    track = {}      # variable -> the variable its track was created in
+    created = {}    # (variable, method) -> line of the To Pitch command
+    unnamed = None  # a Pitch object no variable holds yet: ('new', line, method) or ('of', track)
+    lost = []       # lines of Pitch objects never stored in a variable
+    feeds = {}      # track -> line where it first supplies a PointProcess
+    values = {}     # variable -> (track, line, query) for a frequency value read from a track
+    written = []    # (line, variable) for a frequency value on an output line
+
+    def q(v):
+        return proc + v if proc and v.startswith('.') else v
+
+    def drop_unnamed():
+        nonlocal unnamed
+        if unnamed and unnamed[0] == 'new':
+            lost.append(unnamed[1])
+        unnamed = None
+
+    for ln in lines:
+        if ln.in_form:
+            continue
+        s = ln.text
+        m = re.match(r'^procedure\s+([A-Za-z_][\w.]*)', s)
+        if m:
+            drop_unnamed()
+            proc, sel = m.group(1), []
+            continue
+        if re.match(r'^endproc\b', s):
+            drop_unnamed()
+            proc, sel = None, []
+            continue
+        if s.startswith('@'):
+            sel = []
+            continue
+        target, body = statement(s)
+        m = re.match(r'^(selectObject|plusObject|minusObject|removeObject)\s*:\s*(.*)$', body)
+        if m:
+            ids = [q(a.strip()) for a in split_args(m.group(2))]
+            if m.group(1) == 'selectObject':
+                sel = ids
+            elif m.group(1) == 'plusObject':
+                sel = sel + ids
+            else:
+                sel = [v for v in sel if v not in ids]
+            continue
+        if OUTPUT_LINE.match(body):
+            for tok in NAME_TOKEN.findall(ln.code):
+                if q(tok) in values:
+                    written.append((ln.n, q(tok)))
+            continue
+        if not re.match(r'[A-Z]', body):
+            if target and not target.endswith('$'):
+                t, b = q(target), body.strip()
+                if re.fullmatch(r'\.?[A-Za-z_][\w.]*', b):
+                    src = q(b)
+                    if src in track:
+                        track[t] = track[src]
+                    if src in values:
+                        values[t] = values[src]
+                elif re.match(r'^selected\s*\(\s*(?:"Pitch"\s*(?:,\s*-?\d+\s*)?)?\)', b):
+                    if sel == [UNNAMED] and unnamed:
+                        if unnamed[0] == 'new':
+                            track[t] = t
+                            created.setdefault((t, unnamed[2]), unnamed[1])
+                        else:
+                            track[t] = unnamed[1]
+                        unnamed = None
+                        sel = [t]
+                    elif len(sel) == 1 and sel[0] in track:
+                        track[t] = track[sel[0]]
+            continue
+        name = body.partition(':')[0].strip()
+        m = PITCH_COMMAND.match(body)
+        if m:
+            drop_unnamed()
+            method = (m.group(1) or '').strip() or None
+            if target and not target.endswith('$'):
+                t = q(target)
+                track[t] = t
+                created.setdefault((t, method), ln.n)
+                sel = [t]
+            else:
+                unnamed = ('new', ln.n, method)
+                sel = [UNNAMED]
+            continue
+        if name in PITCH_DERIVED and len(sel) == 1 and (sel[0] in track or sel[0] == UNNAMED):
+            source = track.get(sel[0]) or (unnamed[1] if unnamed and unnamed[0] == 'of' else None)
+            if source is None:
+                continue
+            if target and not target.endswith('$'):
+                track[q(target)] = source
+                sel = [q(target)]
+            else:
+                unnamed = ('of', source)
+                sel = [UNNAMED]
+            continue
+        if name.startswith('To PointProcess'):
+            for v in sel:
+                if v in track:
+                    feeds.setdefault(track[v], ln.n)
+        if name in PITCH_VALUES and target and len(sel) == 1 and sel[0] in track:
+            values[q(target)] = (track[sel[0]], ln.n, name)
+        if name.startswith(QUERY):
+            continue
+        if target and not target.endswith('$'):
+            drop_unnamed()
+            sel = [q(target)]
+        elif name in SAME_TYPE or name.startswith(CREATORS):
+            drop_unnamed()
+            sel = ['<object>']
+    drop_unnamed()
+
+    for n in lost:
+        findings.append(('BLOCKING', n,
+                         'no variable holds the id of the Pitch object created here, '
+                         'so the PITCH TRACKS section cannot declare it'))
+    for (var, method), n in sorted(created.items(), key=lambda kv: kv[1]):
+        same_var = [d for d in decls if d[1] == var]
+        if any(method is None or d[2] == method for d in same_var):
+            continue
+        made = f'To Pitch ({method})' if method else 'To Pitch'
+        if same_var:
+            d = same_var[0]
+            findings.append(('BLOCKING', d[0],
+                             f'{var} is created with {made} at line {n}, '
+                             f'and this line says {d[2]}'))
+        else:
+            findings.append(('BLOCKING', n,
+                             f'no "# Pitch track" line in the PITCH TRACKS section for {var}, '
+                             f'created here with {made}'))
+    made_vars = {var for var, _m in created}
+    plan_text = None
+    if plan_path is not None:
+        with open(plan_path, encoding='utf-8') as f:
+            plan_text = f.read()
+    for n, var, method, purpose, basis, text in decls:
+        if var not in made_vars:
+            findings.append(('BLOCKING', n,
+                             f'no To Pitch command stores a Pitch object in {var}'))
+        if basis == 'recommended' and PITCH_RECOMMENDED.get(method) != purpose:
+            findings.append(('BLOCKING', n,
+                             f'APPENDIX_D section 1 does not pair {method} with '
+                             f'"{purpose}", and this line says recommended; correct '
+                             f'the line from the command plan'))
+        if plan_text is not None and text not in plan_text:
+            findings.append(('BLOCKING', n,
+                             'this line is not in the command plan; the script copies '
+                             'each "# Pitch track" line from the plan unchanged'))
+    named = set(PITCH_RECOMMENDED.values())
+    purposes = defaultdict(set)
+    for _n, var, _method, purpose, _basis, _text in decls:
+        purposes[var].add(purpose)
+    for var, n in sorted(feeds.items(), key=lambda kv: kv[1]):
+        p = purposes.get(var)
+        if p and p <= named and PITCH_PERIODS not in p:
+            findings.append(('NOTE', n,
+                             f'{var} supplies the periods for a PointProcess here, and no '
+                             f'"# Pitch track" line gives it the purpose {PITCH_PERIODS}'))
+    for n, value in written:
+        var, qn, query = values[value]
+        if purposes.get(var) == {PITCH_PERIODS}:
+            findings.append(('NOTE', n,
+                             f'{value}, read from {var} with {query} at line {qn}, is '
+                             f'written out here, and the only purpose declared for '
+                             f'{var} is {PITCH_PERIODS}'))
+    return sorted(findings, key=lambda f: (f[1], f[0]))
+
+
+# -------------------------------------------------------- progress windows
+
+# The two lists of the noprogress house rule (RULES_CODE.md).
+# tools/test_lint_progress_windows.py compares them with the rule's text.
+# A name without parentheses also stands for its "(...)" forms.
+PROGRESS_WINDOW = ('To Pitch', 'To Harmonicity', 'To Formant', 'To FormantPath',
+                   'To Spectrogram', 'To PointProcess (periodic, cc)',
+                   'To PointProcess (periodic, peaks)', 'To PointProcess (cc)',
+                   'To Manipulation', 'To MFCC', 'To Ltas (pitch-corrected)',
+                   'Lengthen (overlap-add)', 'Change gender')
+NO_PROGRESS_WINDOW = ('To Intensity', 'To PowerCepstrogram', 'To TextGrid (silences)',
+                      'To Sound (derivative)', 'Derivative', 'To Cochleagram',
+                      'To Pitch (shs)', 'To Spectrum', 'To Ltas', 'To LPC (burg)',
+                      'Resample', 'Filter (pass Hann band)', 'Filter (stop Hann band)')
+# The object types the rule's commands were tested on. To PointProcess (cc)
+# takes a Sound and a Pitch.
+PROGRESS_TYPES = {'Sound', 'Pitch', 'Electroglottogram'}
+PREFIX_FIRST = re.compile(r'^(?:(?:nocheck|nowarn)\s+)*noprogress\s+(?:(?:nocheck|nowarn)\s+)*'
+                          r'[.\w]+[$#]*\s*(?:\[[^\]]*\]\s*)?=(?!=)')
+
+
+PERTURBATION = re.compile(r'\bGet (?:jitter|shimmer) \(')
+FILTERED_AC = re.compile(r'\bTo Pitch \(filtered a(?:c|utocorrelation)\)')
+
+
+def check_perturbation_track(lines):
+    """A jitter or shimmer script builds a filtered autocorrelation Pitch:
+    its sustained-tone check reads one (APPENDIX_D section 3D; Rule 22B)."""
+    first = next((ln for ln in lines if PERTURBATION.search(ln.text)), None)
+    if first is None or any(FILTERED_AC.search(ln.text) for ln in lines):
+        return []
+    return [('BLOCKING', first.n,
+             'jitter or shimmer is measured and the script builds no filtered '
+             'autocorrelation Pitch -- the sustained-tone check reads one '
+             '(APPENDIX_D section 3D, RUNTIME GUARD; Rule 22B)')]
+
+
+def opens_progress_window(name):
+    """True or False as the house rule lists the command; None when it lists
+    the command in neither list."""
+    if name in NO_PROGRESS_WINDOW:
+        return False
+    if name in PROGRESS_WINDOW:
+        return True
+    base = name.partition(' (')[0]
+    if base != name and base in PROGRESS_WINDOW:
+        return True
+    return None
+
+
+def has_noprogress(text):
+    m = ASSIGN.match(text)
+    rest = text[m.end():] if m else text
+    found, again = False, True
+    while again:
+        again = False
+        for p in LEAD_INS:
+            if rest.startswith(p):
+                found = found or p == 'noprogress '
+                rest = rest[len(p):].lstrip()
+                again = True
+    return found
+
+
+def before_assignment(words):
+    if 'nocheck' in words:
+        return ('nocheck in front of an assignment: Praat skips the line without a '
+                'message and the variable keeps its old value; write x = nocheck Command')
+    if 'asynchronous' in words:
+        return 'asynchronous in front of an assignment stops the script; ' + ASYNC_ONLY
+    return (f'{words[0]} in front of an assignment stops the script; '
+            f'write x = {words[0]} Command')
+
+
+def check_lead_ins(lines):
+    """The words that go in front of a command, where Praat stops or skips
+    the line, and the commands that fail after demo."""
+    findings = []
+    for ln in lines:
+        if ln.in_form:
+            continue
+        first, rest = lead_ins(ln.text)
+        if first and (ASSIGN.match(rest) or COMPOUND.match(rest)):
+            # noprogress first is reported by the Progress windows check.
+            if not PREFIX_FIRST.match(ln.text):
+                findings.append(('BLOCKING', ln.n,
+                                 before_assignment(first) + ' -- ' + short(ln.text)))
+            continue
+        target, after = assignment(ln.text)
+        found, body = lead_ins(after)
+        if not re.match(r'[A-Z]', body):
+            continue
+        if target is not None and found[0:1] == ['asynchronous']:
+            findings.append(('BLOCKING', ln.n, ASYNC_ASSIGNED + ' -- ' + short(ln.text)))
+        name = body.partition(':')[0].strip()
+        if 'demo' in found and name in DEMO_BLOCKED:
+            findings.append(('BLOCKING', ln.n, f'demo {name}: {DEMO_BLOCKED[name]}'))
+    return findings
+
+
+# Rule 7. A ; outside a string on a code line starts a comment, and so would a
+# # that follows a space. A vector or matrix name keeps its # against the name.
+COMMENT_SEMI = ('comment after code (;) -- put it on its own line, starting with # '
+                '(Rule 7). After a command with no arguments Praat takes the comment '
+                'for part of the command name')
+COMMENT_HASH = ('# after code stops the script -- put the comment on its own line '
+                '(Rule 7)')
+HASH_AFTER_CODE = re.compile(r'\s#(?:\s|$)')
+
+
+def check_comments(lines, skip=()):
+    """No comment after code on the same line (Rule 7)."""
+    findings = []
+    for ln in lines:
+        if any(a <= ln.n <= b for a, b in skip):
+            continue
+        if ';' in ln.code:
+            findings.append(('BLOCKING', ln.line_at(ln.code.index(';')),
+                             COMMENT_SEMI + ' -- ' + short(ln.text)))
+        elif HASH_AFTER_CODE.search(ln.code):
+            findings.append(('BLOCKING', ln.line_at(HASH_AFTER_CODE.search(ln.code).start()),
+                             COMMENT_HASH + ' -- ' + short(ln.text)))
+    return findings
+
+
+# Rule 20, Referenceability. Every field type that makes a variable.
+FIELD_TYPES = ('real', 'positive', 'integer', 'natural', 'word', 'sentence',
+               'text', 'boolean', 'choice', 'optionmenu', 'infile', 'outfile',
+               'folder', 'realvector', 'positivevector', 'integervector',
+               'naturalvector')
+FIELD = re.compile(r'^(' + '|'.join(FIELD_TYPES) + r')\s*:\s*(.*)$')
+READABLE_NAME = re.compile(r'^[A-Za-z][A-Za-z0-9_]*$')
+
+
+def check_field_labels(lines):
+    """A field label must give a variable name a script can read."""
+    findings = []
+    for ln in lines:
+        m = FIELD.match(ln.text)
+        if not m:
+            continue
+        # text: may carry a number of lines in front of its label.
+        label = next((_literal(a) for a in split_args(m.group(2))[:2]
+                      if _literal(a) is not None), None)
+        name = form_variable(label) if label else None
+        if name and not READABLE_NAME.match(name):
+            findings.append(('BLOCKING', ln.n,
+                             f'field label "{label}" gives the variable {name}, which '
+                             'a script cannot read; keep the label to letters, digits '
+                             'and spaces before the parenthesis (Rule 20, '
+                             'Referenceability)'))
+    return findings
+
+
+# ---------------------------------------------------------------- inventory
+
+INVENTORY_TITLE = ('Script inventory (the SELF-AUDIT takes every count and every "no", '
+                   '"every" and "all" claim about the script from these rows)')
+INVENTORY_ROWS = ('Loops', 'Pause dialogs', 'Procedures defined', 'File writes',
+                  'Objects created', 'Removal lines',
+                  'Created, named in no removal line',
+                  'Numbers typed into command arguments')
+LOOP_OPEN = re.compile(r'^(for|while|repeat)\b')
+NUMBER = re.compile(r'^-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?$')
+OBJECT_NAME = re.compile(r"(?<![\w.$#'])\.?[A-Za-z_][\w.]*#?(?![\w.$(])")
+
+
+def inventory(lines):
+    """What the script holds: [(row title, [(script line, detail)])] in the
+    order of INVENTORY_ROWS. A created variable counts as removed when a
+    removeObject: line names it, or a selectObject: or plusObject: line names
+    it and a bare Remove follows before the next selectObject:."""
+    rows = {title: [] for title in INVENTORY_ROWS}
+    created, removed, selected = {}, set(), set()
+    for ln in lines:
+        if ln.in_form:
+            continue
+        loop = LOOP_OPEN.match(ln.text)
+        if loop:
+            rows['Loops'].append((ln.n, loop.group(1)))
+        head = PROC_DEF.match(ln.text)
+        if head:
+            rows['Procedures defined'].append((ln.n, head.group(1)))
+        target, body = statement(ln.text)
+        name = body.partition(':')[0].strip()
+        if name == 'beginPause':
+            rows['Pause dialogs'].append((ln.n, ''))
+        if writes_file(body):
+            rows['File writes'].append((ln.n, name))
+        names = set(OBJECT_NAME.findall(ln.code[body_offset(ln.code):]))
+        if name == 'selectObject':
+            selected = names
+        elif name == 'plusObject':
+            selected = selected | names
+        elif name == 'removeObject':
+            rows['Removal lines'].append((ln.n, 'removeObject:'))
+            removed |= names
+        elif body == 'Remove':
+            rows['Removal lines'].append((ln.n, 'Remove'))
+            removed |= selected
+        elif re.match(r'[A-Z]', body) and (body.startswith(CREATORS) or name in SAME_TYPE):
+            variable = re.split(r'[\s\[]', target, maxsplit=1)[0] if target else ''
+            rows['Objects created'].append(
+                (ln.n, name + (f' into {variable}' if variable else ', no variable')))
+            if variable:
+                created.setdefault(variable, ln.n)
+        if re.match(r'[A-Z]', body) and ':' in body:
+            typed = [a for a in split_args(body.partition(':')[2])
+                     if NUMBER.match(a) and float(a) not in (0, 1)]
+            if typed:
+                rows['Numbers typed into command arguments'].append(
+                    (ln.n, name + ': ' + ' '.join(typed)))
+    rows['Created, named in no removal line'] = sorted(
+        (n, variable) for variable, n in created.items() if variable not in removed)
+    return [(title, rows[title]) for title in INVENTORY_ROWS]
+
+
+def inventory_text(rows, lib_ranges=()):
+    """The inventory as output lines: the title, then one line per row with
+    its count, how many of its lines are in verified library copies, and each
+    script line with its detail."""
+    out = [INVENTORY_TITLE]
+    for title, entries in rows:
+        inside = sum(1 for n, _d in entries if any(a <= n <= b for a, b in lib_ranges))
+        line = f'  {title}: {len(entries)}'
+        if inside:
+            line += f' ({inside} in verified library copies)'
+        if entries:
+            line += ' -- ' + ', '.join(f'line {n}' + (f' {d}' if d else '')
+                                       for n, d in entries)
+        out.append(line)
+    return out
+
+
+def check_progress_windows(lines, rows):
+    findings = []
+    text_of = {}
+    for ln in lines:
+        text_of[ln.n] = ln.text
+        if not ln.in_form and PREFIX_FIRST.match(ln.text):
+            findings.append(('BLOCKING', ln.n,
+                             'noprogress in front of an assignment stops the script; '
+                             'write x = noprogress Command -- ' + short(ln.text)))
+    for n, name, _arity, sel_types, _body in rows:
+        if sel_types and not PROGRESS_TYPES & set(sel_types):
+            continue
+        opens = opens_progress_window(name)
+        if opens is None:
+            continue
+        prefixed = has_noprogress(text_of.get(n, ''))
+        if opens and not prefixed:
+            findings.append(('NOTE', n,
+                             f'{name} opens a progress window and has no noprogress'))
+        elif not opens and prefixed:
+            findings.append(('NOTE', n,
+                             f'noprogress on {name}, which opens no progress window'))
+    return sorted(findings, key=lambda f: (f[1], f[0]))
+
+
 # ---------------------------------------------------------------- main
 
 def usage():
     print(__doc__)
     sys.exit(2)
+
+
+AUDIT_COMPRESSED = '**Compressed SELF-AUDIT template:**'   # the two templates in RULES_AUDIT.md
+AUDIT_VERBOSE = '### SELF-AUDIT template'
+
+
+def audit_item_name(line):
+    """The name a SELF-AUDIT line opens with: the text after an optional bullet and check
+    mark, up to its first parenthesis, colon or dash, in lower case."""
+    m = re.match(r'^\s*(?:[-*]\s+)?(?:[\u2713\u2717]\s*)?(.+)$', line)
+    if not m:
+        return ''
+    s = m.group(1).replace('**', '').replace('`', '').strip()
+    s = re.split(r'\s*\(|:|\s+\u2014|\s+--\s|\s+-\s', s, maxsplit=1)[0]
+    return ' '.join(s.lower().split())
+
+
+def audit_templates(rules):
+    """The item names of the compressed and the verbose SELF-AUDIT template, in order, as
+    {template: [(name, label as the template writes it)]}."""
+    out = {}
+    for key, start in (('compressed', AUDIT_COMPRESSED), ('verbose', AUDIT_VERBOSE)):
+        if start not in rules:
+            continue
+        block = rules[rules.index(start) + len(start):]
+        ends = [i for i in (block.find('\n**Deactivation'), block.find('\n### '), block.find('\n## '),
+                            block.find('\n*End of RULES_AUDIT'), block.find('\nEnd of RULES_AUDIT')) if i > 0]
+        block = block[:min(ends)] if ends else block
+        items = []
+        for ln in block.split('\n'):
+            if re.match(r'^    \u2713', ln):
+                name = audit_item_name(ln)
+                label = re.split(r'\s+\u2014|:\*\*|\*\*\s*$', ln.strip()[1:].strip().replace('**', '', 1), maxsplit=1)[0].strip()
+                if name and name not in [n for n, _l in items]:
+                    items.append((name, label))
+        if items:
+            out[key] = items
+    return out
+
+
+def audit_rules_text():
+    """RULES_AUDIT's text: the rules file beside the linter, or the source file in a maintainer tree."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for path in (os.path.join(here, 'PRAATGEN_RULES_FULL.md'),
+                 os.path.join(here, os.pardir, 'src', 'RULES_AUDIT.md'),
+                 os.path.join(here, os.pardir, 'pkb', 'PRAATGEN_RULES_FULL.md')):
+        if os.path.isfile(path):
+            with open(path, encoding='utf-8') as f:
+                return f.read(), os.path.abspath(path)
+    return None, None
+
+
+def check_audit_items(audit_text, templates):
+    """The template the audit follows most closely, and the items of that template the audit
+    lacks. An item is present when a line of the audit opens with its name."""
+    opens = {audit_item_name(ln) for ln in audit_text.split('\n')} - {''}
+    best = None
+    for key, items in templates.items():
+        missing = [label for name, label in items
+                   if not any(o == name or o.startswith(name + ' ') for o in opens)]
+        if best is None or len(missing) < len(best[1]):
+            best = (key, missing, len(items))
+    return best
+
+
+FILE_TIME = re.compile(r'(?<!\d)\d{1,2}:\d{2}(?!\d)')
+PRAAT_FILE = re.compile(r'[\w.-]+\.praat\b')
+AUDIT_FILE = re.compile(r'[\w.-]*_audit_v[\w.-]*\.md\b')
+REVIEW_LISTING = 'listing at review start'
+
+
+def audit_bare(line):
+    """A line of an audit file without its quote, list, heading and code-block marks."""
+    return line.strip().lstrip('>#*-` ').strip()
+
+
+def check_audit_parts(audit_text, templates, key, review_start=False):
+    """The parts of an audit file beyond its items (CHECKPOINTS step 3): the folder listing
+    it opens with, the lint output, and, when the review is about to start, the listing
+    made then. Returns one message per missing part."""
+    lines = audit_text.split('\n')
+    names = [name for name, _label in templates.get(key, [])]
+    first = next((i for i, ln in enumerate(lines)
+                  if any(audit_item_name(ln) == n or audit_item_name(ln).startswith(n + ' ')
+                         for n in names)), len(lines))
+    missing = []
+    if not any(FILE_TIME.search(ln) and PRAAT_FILE.search(ln) for ln in lines[:first]):
+        missing.append('the folder listing the file opens with: no line before the first '
+                       'SELF-AUDIT item shows a file time and the script\'s .praat name')
+    bare = [audit_bare(ln) for ln in lines]
+    start = next((i for i, s in enumerate(bare) if s.startswith('PraatGen lint:')), None)
+    if start is None or not any(s.startswith('Tally:') for s in bare[start + 1:]):
+        missing.append('the lint output: no "PraatGen lint:" line followed by its "Tally:" '
+                       'line; paste the final lint output whole')
+    if review_start:
+        at = next((i for i, s in enumerate(bare)
+                   if s.rstrip(':').strip().lower() == REVIEW_LISTING), None)
+        rows = []
+        if at is not None:
+            for ln in lines[at + 1:]:
+                if ln.lstrip().startswith('#'):
+                    break
+                rows.append(ln)
+        if not any(FILE_TIME.search(ln) and AUDIT_FILE.search(ln) for ln in rows):
+            missing.append('the section "Listing at review start": no such section with a row '
+                           'that shows a file time and the audit file\'s own name')
+    return missing
+
+
+REVIEW_HINT = ('If an independent review follows: before it starts, write "Listing at review '
+               'start" and run this check again with --review-start.')
+
+
+def review_hint_due(text, templates, key, review_start):
+    """True while the audit file has no review-start listing and the check ran
+    without --review-start: the one case where the reminder is news."""
+    if review_start:
+        return False
+    return any('Listing at review start' in message
+               for message in check_audit_parts(text, templates, key, True))
+
+
+def main_audit(args):
+    review_start = '--review-start' in args
+    args = [a for a in args if a != '--review-start']
+    if len(args) != 1 or not os.path.isfile(args[0]):
+        print('Usage: TOOL_PRAATGEN_LINT.py --audit <name>_audit_v<version>.md [--review-start]')
+        sys.exit(2)
+    rules, where = audit_rules_text()
+    templates = audit_templates(rules) if rules else {}
+    if not templates:
+        print('audit check not run: the SELF-AUDIT templates were not found beside the linter')
+        sys.exit(2)
+    with open(args[0], encoding='utf-8') as f:
+        text = f.read()
+    key, missing, total = check_audit_items(text, templates)
+    parts = check_audit_parts(text, templates, key, review_start)
+    blocking = len(missing) + len(parts)
+    print(f'PraatGen audit check: {args[0]}: {blocking} BLOCKING')
+    if missing:
+        print(f'SELF-AUDIT items: {len(missing)} BLOCKING, 0 NOTE')
+        for label in missing:
+            print(f'  BLOCKING SELF-AUDIT item missing: {label}')
+    else:
+        print('SELF-AUDIT items: no findings')
+    print(f'SELF-AUDIT items checked against the {key} template in {where}: '
+          f'{total - len(missing)} of {total} present')
+    if parts:
+        print(f'Audit file parts: {len(parts)} BLOCKING, 0 NOTE')
+        for message in parts:
+            print(f'  BLOCKING missing from the audit file: {message}')
+    else:
+        print('Audit file parts: no findings')
+    if review_hint_due(text, templates, key, review_start):
+        print(REVIEW_HINT)
+    detail = ', '.join(f'{t} {c}' for t, c in (('SELF-AUDIT items', len(missing)),
+                                                ('Audit file parts', len(parts))) if c)
+    print(f'Tally: {blocking} BLOCKING' + (f' ({detail})' if detail else '') + '; 0 NOTE')
+    sys.exit(1 if blocking else 0)
 
 
 def tally(checks):
@@ -1884,6 +3117,17 @@ def library_procedures():
     return library_index('procedures', load_procedures)
 
 
+def library_pointers():
+    """name -> purpose of the library procedures the rules point to, from the files
+    beside this file when the library is there, else from the embedded snapshot."""
+    folder = library_folder()
+    if folder is not None:
+        return load_pointers(folder)
+    if EMBEDDED_INDEX is not None:
+        return dict(EMBEDDED_INDEX.get('pointers', {}))
+    return {}
+
+
 def main_procedure(names):
     procs = library_procedures()
     if not names:
@@ -1897,11 +3141,34 @@ def main_procedure(names):
     sys.exit(1 if unknown else 0)
 
 
+def main_procedures_for(args):
+    """The library procedures a script calls, as --procedure prints them."""
+    if len(args) != 1 or not os.path.isfile(args[0]):
+        usage()
+    procs = library_procedures()
+    lines = read_lines(args[0])
+    own = set(procedures(lines))
+    names = []
+    for ln in lines:
+        for name, _pos in calls(ln):
+            lib = 'eml' + name[len(LIB_PREFIX):] if name.startswith(LIB_PREFIX) else name
+            if name.startswith('eml') and name not in names and (lib in procs or name not in own):
+                names.append(name)
+    if not names:
+        print(f'# {os.path.basename(args[0])} calls no EML library procedure.')
+        sys.exit(0)
+    main_procedure(names)
+
+
 def main():
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     args = sys.argv[1:]
     if args[:1] == ['--procedure']:
         main_procedure(args[1:])
+    if args[:1] == ['--procedures-for']:
+        main_procedures_for(args[1:])
+    if args[:1] == ['--audit']:
+        main_audit(args[1:])
     if not 1 <= len(args) <= 3:
         usage()
     script, plan, pkb = args[0], None, None
@@ -1923,6 +3190,7 @@ def main():
         ghosts = load_ghosts(pkb)
         token_hashes = load_token_hashes(pkb)
         procs = load_procedures(pkb)
+        pointers = load_pointers(pkb)
         global LIBRARY_SOURCE
         LIBRARY_SOURCE = f'the EML library files in {os.path.abspath(pkb)}'
     elif EMBEDDED_INDEX is not None:
@@ -1934,6 +3202,7 @@ def main():
         ghosts = dict(EMBEDDED_INDEX.get('ghosts', []))
         token_hashes = dict(EMBEDDED_INDEX['tokens'])
         procs = library_procedures()
+        pointers = library_pointers()
     else:
         print('No reference folder given, no embedded index and no pkb folder '
               'beside this file.')
@@ -1948,6 +3217,7 @@ def main():
     tok_findings, tok_verified = check_read_tokens(plan, token_hashes)
     registers = plugin_registers(plan)
     lib_findings, lib_verified = check_library_copies(script, procs, registers)
+    alt_findings, alt_changed = check_changed_procedures(lines, procs)
     top_script = os.path.normpath(script)
     lib_ranges = [(n, n + len(body) - 1)
                   for path, n, name, body in script_copies(script, registers=registers)
@@ -1957,6 +3227,7 @@ def main():
         ('Command references', cmd_findings),
         ('Plan coverage', check_plan(rows, plan)),
         ('Task coverage', task_findings),
+        ('Plan features', check_plan_features(script, plan)),
         ('Checkpoint files', check_checkpoint_files(script, plan)),
         ('Form numeric defaults', check_form_defaults(lines)),
         ('Non-ASCII text', check_non_ascii(lines, lib_ranges)),
@@ -1964,14 +3235,24 @@ def main():
         ('Library procedure prefix', check_prefix(lines, registers, procs)),
         ('Procedure calls resolve', check_calls(lines, os.path.dirname(os.path.abspath(script)),
                                                 registers)),
+        ('Unused procedures', check_unused_procedures(lines, script, registers)),
+        ('Own procedures', check_own_procedures(script, procs, pointers, registers)),
         ('Library copies', lib_findings),
+        ('Changed library procedures', alt_findings),
         ('Reserved names', check_reserved(lines)),
         ('Old syntax', check_old_syntax(lines)),
-        ('Pause dialogs', check_pause(lines)),
+        ('Comments', check_comments(lines, lib_ranges)),
+        ('Pause dialogs', check_pause(lines, lib_ranges)),
+        ('Stop sentinel', check_sentinel(lines)),
+        ('Field labels', check_field_labels(lines)),
         ('Hardcoded paths', check_paths(lines)),
         ('Overwrite guard', check_overwrite(lines)),
         ('CSV text fields', check_csv_text(lines)),
         ('Nested queries', check_nested(lines)),
+        ('Pitch tracks', check_pitch_tracks(script, lines, plan)),
+        ('Perturbation pitch track', check_perturbation_track(lines)),
+        ('Progress windows', check_progress_windows(lines, rows)),
+        ('Words before a command', check_lead_ins(lines)),
         ('Functions', fn_findings),
         ('Read tokens', tok_findings),
         ('Test list', check_test_list(script, lines)),
@@ -2002,6 +3283,11 @@ def main():
     if lib_verified:
         print(f'Library copies verified against {LIBRARY_SOURCE}: '
               + ', '.join(sorted(lib_verified)))
+    if alt_changed:
+        print('Library procedures changed by this script, not compared with the '
+              'library: ' + ', '.join(alt_changed))
+    for line in inventory_text(inventory(lines), lib_ranges):
+        print(line)
     print(tally(checks))
     sys.exit(1 if blocking else 0)
 

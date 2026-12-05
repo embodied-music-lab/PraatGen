@@ -30,6 +30,21 @@ BANNED = {
         'CSV text field not quoted (Rule 27, CSV text fields)',
 }
 
+# An analysis command assigned to a variable with no noprogress in front. The
+# command list is the linter's, so the two can't drift. A line that only
+# states a command, with no assignment, is not matched, and neither is a
+# command quoted inside a string.
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from praatgen_lint import PROGRESS_WINDOW, NO_PROGRESS_WINDOW  # noqa: E402
+# a form the rule lists as opening no window, such as To Pitch (shs)
+_QUIET = [n for n in NO_PROGRESS_WINDOW
+          if any(n.startswith(p + ' (') for p in PROGRESS_WINDOW)]
+BANNED[r'^(?!.*\bnoprogress\b)(?!.*(?:' + '|'.join(re.escape(n) for n in _QUIET)
+       + r'))[^"]*=\s*(?:(?:nocheck|nowarn)\s+)*(?:'
+       + '|'.join(re.escape(c) for c in PROGRESS_WINDOW) + r')(?![\w$])'] = (
+    'analysis command assigned without noprogress (RULES_CODE house rule)')
+
 # a hit within this many lines of one of these labels is a counter-example
 LABELS = re.compile(r'WRONG|never bare|anti-pattern|Anti-pattern|NEVER use|'
                     r'DO NOT EMIT|do not use|does not respect')

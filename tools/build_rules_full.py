@@ -41,11 +41,12 @@ def build():
         '# PRAATGEN RULES, FULL TEXT (read every turn)\n\n'
         f'This file is the whole PraatGen prompt: the Master Prompt core ({version}) '
         'followed by the six RULES files. At the start of every turn, before any '
-        'other tool call or any text, read this entire file with the Read tool, '
+        'other tool call, read this entire file with the Read tool, '
         'in consecutive pages as the skill instructions set out. '
         'Then open your reply with the line "Rules read this turn: " followed by '
-        "the marker on this file's last line. The one exception is scaffold "
-        'discussion, set out in the skill instructions and Step 2A.\n\n'
+        "the marker on this file's last line. The exceptions are the first turn's "
+        'two fixed replies and scaffold discussion, set out in the skill instructions '
+        'and Step 2A.\n\n'
         'Wherever the text below says to read a RULES_*.md file (RULES_RETRIEVAL.md, '
         'RULES_PLANNING.md, RULES_AUDIT.md, RULES_CODE.md, RULES_MODES.md, '
         'RULES_SANDBOX.md), that file is the section of the same name below, which '

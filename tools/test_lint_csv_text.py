@@ -52,6 +52,23 @@ row$ = fixed$ (dur, 3)
 row$ = row$ + "," + name$
 writeFileLine: out$, row$
 '''),
+    ('row extended with +=', [3], '''
+name$ = Get string: i
+row$ = fixed$ (dur, 3)
+row$ += "," + name$
+writeFileLine: out$, row$
+'''),
+    ('a name passed through the library quoter', [], '''
+name$ = Get string: i
+@emlPG_csvQuote: name$
+row$ = emlPG_csvQuote.result$ + "," + fixed$ (dur, 3)
+appendFileLine: out$, row$
+'''),
+    ('numbers appended with +=', [], '''
+row$ = fixed$ (dur, 3)
+row$ += "," + fixed$ (f0, 1)
+writeFileLine: out$, row$
+'''),
     ('separator held in a variable', [3], '''
 sep$ = ","
 name$ = selected$ ("Sound")
