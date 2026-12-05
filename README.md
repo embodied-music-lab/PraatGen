@@ -118,6 +118,10 @@ Type / and choose praatgen, or ask for PraatGen by name. If Claude suggests Praa
 
 ### The Basic Workflow
 
+**A real session, from the task to the delivered script (time lapse, 2 minutes):**
+
+https://github.com/user-attachments/assets/be40f76c-4e30-4946-a103-0204f1fcb8d4
+
 0. **Verify your model and settings:** Opus 5 recommended (4.8 down to 4.6 with Extended Thinking fine for conserving tokens — see "Choosing a model"). Default effort ("high") is a sensible starting point; see the note on thinking and effort.
 
 1. **Describe your task.** PraatGen asks for four things:
@@ -145,6 +149,10 @@ PraatGen runs in **SPARSE mode by default** — compressed pre-flights, command 
 ### Modes
 
 Reply with any of these in place of (or alongside) your task. Modes compose freely except where noted. Each mode is also in the / menu, and modes combine however you give them. In the / menu they're scaffold, sandbox, auto, debugging, noreview, verbose, sparse, nointro, off and verify, which runs VERIFY YOUR STATE.
+
+**A scaffold session (3 minutes 26 seconds):**
+
+https://github.com/user-attachments/assets/5a9f13db-038c-4b46-9dea-905563cd1ae7
 
 - **SCAFFOLD** — collaborative design review *before* any code. PraatGen walks through the proposed workflow, GUI design, object lifecycle, and edge cases for your approval. While scaffold is on, PraatGen doesn't reread its rules on discussion turns; tell it when to leave scaffold, and it reads the rules and checks the design against them. Best for batch pipelines, multi-panel figures, and clinical analysis chains.
 - **DEBUGGING** — strict targeted-fix mode. Requires your approval for any change, declares the scope of each fix as a binding contract, and avoids elective refactoring. Use this for errors and refactors.
