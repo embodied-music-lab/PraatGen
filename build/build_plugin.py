@@ -6,7 +6,8 @@ package it.
     python3 build_plugin.py --with-usage-log    # the maintainer's test build, with the usage log
     python3 build_plugin.py --check [--with-usage-log]   # exit 1 if that build is stale
 
-Run it after tools/build_rules_full.py and tools/build_lint.py. It writes the skill folder
+Run it after tools/build_rules_full.py, tools/build_procedure_registry.py and
+tools/build_lint.py, in that order. It writes the skill folder
 (SKILL.md, the rules file, the linter as a Python file, and pkb/), the mode
 skills in skills/<mode>/SKILL.md, README.md and .claude-plugin/plugin.json. The release
 has no hooks. The test build adds every file in usage_log/ (the usage-log hook)
@@ -33,7 +34,7 @@ USAGE_LOG_SUFFIX = 'usagelog'                    # names the test build's folder
 
 NAME = 'praatgen'
 PLUGIN_FOLDER = 'plugin'                        # the built plugin, the folder the marketplace points at
-VERSION = '3.0.2'
+VERSION = '3.1.12'
 MODES_DIR = 'skills'                             # one skill folder per mode command, beside the praatgen skill
 LEGACY_COMMANDS_DIR = 'commands'                 # the older format, removed if an earlier build left it
 # Only the user runs a mode command; Claude never loads one on its own.
@@ -76,13 +77,29 @@ WHEN_TO_USE = (
     'like, declines: help as usual and don\'t suggest it again in that session. A passing mention of Praat or '
     'PraatGen gets no suggestion. '
     f'{NAMING}')
+WHAT_IT_IS = 'What PraatGen is'                 # the repository README's first section
+
+
+def what_it_is():
+    """The paragraphs of the repository README's "What PraatGen is" section, word for word."""
+    with open(os.path.join(COWORK, 'README.md'), encoding='utf-8') as f:
+        m = re.search(rf'^## {WHAT_IT_IS}\n\n(.*?)\n\n## ', f.read(), re.M | re.S)
+    if not m:
+        sys.exit(f'README.md: no "{WHAT_IT_IS}" section')
+    return m.group(1).split('\n\n')
+
+
+PLUGIN_DESCRIPTION = what_it_is()[0]            # what people read when they open the plugin
+ICON = 'icon.png'                               # the plugin's icon, at the top of the plugin folder
+ICON_SOURCE = os.path.join(COWORK, 'brand', 'praatgen-pg-icon.png')   # the brand kit's square mark on paper
 PLUGIN_JSON = {
     'name': NAME,
     'displayName': 'PraatGen',
     'version': VERSION,
-    'description': P.PLUGIN_DESCRIPTION,
+    'description': PLUGIN_DESCRIPTION,
     'author': {'name': 'Ian Howell, Embodied Music Lab'},
     'license': 'GPL-3.0-or-later',
+    'icon': f'./{ICON}',
 }
 
 # The repository is a plugin marketplace: the Claude app reads this file and installs ./plugin.
@@ -213,16 +230,52 @@ def command_files(rules):
             for name, (keyword, text) in COMMANDS.items()}
 
 
+def restatement():
+    """The STEP 2 restatement, as the rules file has it (RULES_PLANNING.md)."""
+    with open(os.path.join(WORK, 'pkb', RULES), encoding='utf-8') as f:
+        m = re.search(r'^"(Got it\. I\'ll prepare a script that: .*?^Producing: \[outputs\])"$', f.read(), re.M | re.S)
+    if not m:
+        sys.exit(f'{RULES}: the STEP 2 restatement was not found')
+    return m.group(1)
+
+
+def introduction():
+    """The full introduction, as the rules file has it (the core's "Respond with:" text)."""
+    with open(os.path.join(WORK, 'pkb', RULES), encoding='utf-8') as f:
+        m = re.search(r'^Respond with:\n\n"(To turn PraatGen off, .*?)"\n\nDo not proceed to PRE-FLIGHT', f.read(), re.M | re.S)
+    if not m:
+        sys.exit(f'{RULES}: the introduction was not found')
+    return m.group(1)
+
+
+def first_turn_paragraph():
+    """The first turn without the rules read: the short opening and the full introduction, each part
+    taken from where it is defined."""
+    return ("First turn. These two replies apply only on PraatGen's first turn, under the conditions in the "
+            "opening paragraph: PraatGen didn't start from a yes to the suggestion, and the user's first "
+            "message contains no NOINTRO and no mode keyword. Don't read the file on that turn. Read the file "
+            'in full at the start of the next turn, whatever the user replies. Every other first turn reads '
+            'the file first.\n\n'
+            'The first message states a task. Reply with exactly these five parts and nothing else:\n\n'
+            f'{P.OFF_LINE}\n\n{P.INTRO_LINE}\n\n{restatement()}\n\n{P.FOLDER_LINE}\n\n{P.OFFER_LINE}\n\n'
+            f'Write "{P.MISSING}" for an item the message didn\'t give. Then wait.\n\n'
+            'The first message states no task and asks no question, such as a greeting or "I\'d like to '
+            'write a script". Reply with exactly this introduction and nothing else, then wait:\n\n'
+            f'{introduction()}')
+
+
 def skill_md():
     with open(os.path.join(WORK, 'PROJECT_INSTRUCTIONS.txt'), encoding='utf-8') as f:
         body = f.read()
     return (f'---\nname: {NAME}\ndescription: {json.dumps(DESCRIPTION)}\n'
             f'when_to_use: {json.dumps(WHEN_TO_USE)}\n---\n\n'
-            f'{body.rstrip()}\n\n{START_PARAGRAPH}\n\n{commands_paragraph()}\n\n{off_paragraph()}\n')
+            f'{body.rstrip()}\n\n{first_turn_paragraph()}\n\n{START_PARAGRAPH}\n\n'
+            f'{commands_paragraph()}\n\n{off_paragraph()}\n')
 
 
 def readme():
-    return f'# {PLUGIN_JSON["displayName"]}\n\n{P.TAGLINE}\n\n{P.OFF_LINE}\n'
+    section = '\n\n'.join(what_it_is())
+    return f'# {PLUGIN_JSON["displayName"]}\n\n{P.TAGLINE}\n\n## {WHAT_IT_IS}\n\n{section}\n\n{P.OFF_LINE}\n'
 
 
 def linter():
@@ -247,6 +300,7 @@ def wanted(with_log=False):
     out = {os.path.join('.claude-plugin', 'plugin.json'):
            (json.dumps(PLUGIN_JSON, indent=2) + '\n').encode('utf-8'),
            'README.md': readme().encode('utf-8'),
+           ICON: open(ICON_SOURCE, 'rb').read(),
            os.path.join('skills', NAME, 'SKILL.md'): skill_md().encode('utf-8'),
            os.path.join('skills', NAME, LINT): linter()}
     pkb = os.path.join(WORK, 'pkb')

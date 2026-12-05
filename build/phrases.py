@@ -6,9 +6,12 @@ his approval; BUILD.md quotes each one under "Copy awaiting Ian".
 """
 
 # ---- Approved ----
-# The / menu text, and the introduction's tagline.
+# The / menu text, and the plugin's one-line description.
 TAGLINE = ('Expert help with study design, measurement selection, and signal analysis '
            'for voice research and clinical measures in Praat.')
+# The introduction's second paragraph, in PraatGen's own voice: the tagline as a sentence
+# (approved 3 Dec 2026).
+INTRO_LINE = 'I am PraatGen, and I offer e' + TAGLINE[1:]
 # The off command as the user is told to type it.
 OFF_COMMAND = 'PRAATGEN OFF'
 # What turning PraatGen off does (the introduction's off line, and the off command's / menu text).
@@ -25,14 +28,25 @@ SUGGESTION = ("PraatGen can help with this; start it by typing / and choosing pr
 # naming the step a yes goes straight to (approved 28 Nov 2026).
 OFFER_TEMPLATE = "Say yes and I'll go straight to {}. To see the full introduction first, ask for it."
 OFFER_LINE = OFFER_TEMPLATE.format('the PRE-FLIGHT')
+# The line written before the rules read on the turn that starts the PRE-FLIGHT (approved 3 Dec 2026).
+WAIT_LINE = ('Hold on, I have to go read my rules and reference files. This may take a few minutes, '
+             'depending on how complicated your task is.')
+# The line that ends the message at the stop for unplanned decisions and open questions (approved 3 Dec 2026).
+STOP_LINE = ('Reply GO to continue with my recommendations, answer by number to change any of them, '
+             'or reply SCAFFOLD to talk them through first.')
+# The short opening's line on connecting a folder (approved 3 Dec 2026).
+FOLDER_LINE = 'If you connect a folder to this conversation, I save the script and my working files there as I work.'
+# The introduction's paragraph on saving files (approved 3 Dec 2026).
+SAVING_FILES = ('**Saving files.** If you connect a folder to this conversation, I save the script, '
+                'its audit file, and my notes there as I work. A new, empty project folder works well. '
+                'Without one, I send each file in the chat.')
 # The same line when the first message also turns SCAFFOLD on (approved 28 Nov 2026).
 SCAFFOLD_OFFER_LINE = OFFER_TEMPLATE.format('the scaffold discussion')
 # The reply to a first message that is a question (approved 28 Nov 2026).
 QUESTION_LINE = ('Would you like to build a script now? Or enter the scaffold command, '
                  'and we can just talk about it.')
-# The plugin's description (plugin.json).
-PLUGIN_DESCRIPTION = ('EML PraatGen as a Cowork skill: the PraatGen Master Prompt, its reference files '
-                      'and its linter.')
+# The plugin's description (plugin.json) and its README's "What PraatGen is" section are the
+# repository README's section of that name, taken by build_plugin.py (what_it_is).
 
 # ---- DRAFT, awaiting Ian ----
 # The opening's mark for an item of the restatement the user didn't give.
