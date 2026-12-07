@@ -80,7 +80,7 @@ beginPause: "Praat version"
             ... "  (needs " + string$ (vc_needs# [vc_i]) + ")"
         comment: "  " + vc_note$# [vc_i]
     endfor
-vc_clicked = endPause: "Quit", "Run anyway", 2, 0
+vc_clicked = endPause: "Quit", 1, 0
 '''),
     ('a version-check entry one character over blocks', [6], '''
 vc_needs# = {6439}
@@ -92,7 +92,7 @@ beginPause: "Praat version"
             ... "  (needs " + string$ (vc_needs# [vc_i]) + ")"
         comment: "  " + vc_note$# [vc_i]
     endfor
-vc_clicked = endPause: "Quit", "Run anyway", 2, 0
+vc_clicked = endPause: "Quit", 1, 0
 '''),
     ('a version-check note one character over blocks', [8], '''
 vc_needs# = {6439}
@@ -104,7 +104,7 @@ beginPause: "Praat version"
             ... "  (needs " + string$ (vc_needs# [vc_i]) + ")"
         comment: "  " + vc_note$# [vc_i]
     endfor
-vc_clicked = endPause: "Quit", "Run anyway", 2, 0
+vc_clicked = endPause: "Quit", 1, 0
 '''),
 ]
 
