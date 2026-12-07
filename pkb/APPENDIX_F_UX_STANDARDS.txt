@@ -38,8 +38,7 @@
 #    overwrites structurally impossible, not merely guarded against.
 #    The user should never lose data because of a script.
 #    The script's own state files are written in place (RULES_CODE.md,
-#    Rule 27): the settings file, the version-check preference and the
-#    STOP sentinel.
+#    Rule 27): the settings file and the STOP sentinel.
 #
 # 4. ORIENTATION: The user should always know what the script is doing,
 #    how far along it is, and how to stop it. Silence breeds anxiety.
@@ -980,14 +979,10 @@
 #   and @emlInfoBar: .done, .total, .width (returns .result$). They read
 #   infoWidth and the characters set above.
 #
-# Header. vc_printed comes from the version check (S15F): when the check
-# wrote its list, the report goes below it; when it wrote nothing, this line
-# clears the window. Either way the window is cleared once in a run (Rule 22).
-#   if vc_printed = 0
-#       writeInfoLine: ""
-#   else
-#       appendInfoLine: ""
-#   endif
+# Header. This line clears the window, once in a run (Rule 22). The version
+# check writes to the Info window only when it refuses the run, and then the
+# script has ended (S15F).
+#   writeInfoLine: ""
 #   @emlPGInfoRule
 #   appendInfoLine: "  ", scriptTitle$
 #   appendInfoLine: "  ", date$ ()
@@ -1512,9 +1507,11 @@ standards (Rule 33).*
 #
 # The script also carries a LIST of the things it uses that
 # PRAAT_VERSION_FLOOR.txt records above the floor, each with its own minimum
-# and its own consequence, because "this script needs 7.1" tells the user
-# nothing about what will happen or why. Nothing known above the floor stops
-# a script or changes a number, so the list starts empty.
+# and what happens on an older version, because "this script needs 7.1" tells
+# the user nothing about what will happen or why. Below any entry's minimum
+# the script does not run either, even on a Praat that passes the floor.
+# Nothing known above the floor stops a script or changes a number, so the
+# list starts empty.
 #
 # S15B: PLACEMENT
 #
@@ -1522,30 +1519,18 @@ standards (Rule 33).*
 # who quits is left with exactly what they started with.
 #
 # When the script sets Text writing preferences: "UTF-8", that line comes
-# directly before the check (RULES_CODE.md, "Script opening"), so it also
-# covers the check's own preference file. It changes one Praat preference
-# and creates nothing.
+# directly before the check (RULES_CODE.md, "Script opening"). It changes one
+# Praat preference and creates nothing.
 #
 # S15C: WHAT IT REPORTS
 #
-# Only the entries the running Praat is actually below. A user on 6.6.30 sees
-# nothing, because nothing in their copy of the list applies to them.
+# Nothing, when the running Praat is at or above the floor and every entry's
+# minimum. A user on 6.6.30 with an empty list sees nothing.
 #
-# Each entry states which of TWO THINGS happens, and they are worded
-# differently because they are different problems:
-#
-#   STOPS   the command, function or option value does not exist. Praat raises
-#           an error at that line and the script halts. Say so plainly: the
-#           script will stop, and where.
-#
-#   DIFFERS the call runs and returns a different number. Say what the measure
-#           is and, where PRAAT_VERSION_FLOOR.txt gives one, how far apart the
-#           versions are. This is the dangerous kind and must not be worded
-#           like a warning about a missing feature.
-#
-# A STOPS entry that applies refuses the run, as the floor does: the dialog
-# has one button, Quit. "Run anyway" is offered only when every entry that
-# applies is a DIFFERS entry. A user is never offered a run that will stop.
+# Otherwise it refuses the run. The dialog and the Info window show the floor
+# sentence, the running version, each entry the running Praat is below with
+# what happens there, and where to update. The dialog's one button is Quit.
+# The check never offers to run anyway, and a refusal is never suppressed.
 #
 # NO GENERIC MESSAGE beyond the floor sentence. Never emit "your Praat is old"
 # or "some features may not work". Every entry in the list names something in
@@ -1560,85 +1545,56 @@ standards (Rule 33).*
 # So an entry above the floor is keyed to the call the script actually emits,
 # and a script whose settings are unaffected gets no entry for it.
 #
-# S15E: SUPPRESSION IS STAMPED, NOT PERMANENT (hard)
-#
-# The version-check preference is written in place and never passes
-# through @emlGenerateUniquePath (RULES_CODE.md, Rule 27).
-#
-#   config key            silences        only while
-#   --------------------  --------------  --------------------------------
-#   suppressed_for_min    the whole check  >= the highest minimum in the list
-#   suppressed_at_praat   (diagnostic only)
-#
-# One key, because there is now only one kind of notice. It records the
-# requirement level dismissed, so a dismissal covers that level and nothing
-# above it:
-#
-#   Dismissed on 6.6.30 for a script with one DIFFERS entry needing 7100
-#   -> stores 7100.
-#   They upgrade to 7.1; nothing fires, they are past it.
-#   A year later a script has a DIFFERS entry needing 7200 and they are
-#   still on 7.1:
-#     7100 >= 7200 ?  NO  ->  it fires again.
-#
-# A refusal is never suppressed: the floor and STOPS entries don't read the
-# preference file, and their dialog has no "Check again next time" box.
-#
-# Never write a bare permanent flag.
-#
-# S15F: PATTERN
+# S15E: PATTERN
 #
 # Top level, not inside a procedure: no leading-dot names, everything
 # `vc_`-prefixed so it cannot collide with the script it guards.
 #
+# A script with nothing above the floor, which is every script while
+# PRAAT_VERSION_FLOOR.txt records nothing there, emits this form:
+#
 #   vc_floor = 6630
 #   vc_floorText$ = "PraatGen writes scripts for Praat 6.6.30 or later."
-#   vc_n = 0
-#   vc_url$ = "https://www.fon.hum.uva.nl/praat/"
-#   vc_prefPath$ = preferencesDirectory$ + "/eml_version_check.txt"
-#   vc_key$ = "suppressed_for_min" + tab$
+#   vc_url$ = "https://www.praat.org"
+#   if praatVersion < vc_floor
+#       writeInfoLine: vc_floorText$
+#       appendInfoLine: "You are running ", praatVersion$, "."
+#       appendInfoLine: ""
+#       appendInfoLine: "Update here:  ", vc_url$
+#       beginPause: "Praat version"
+#           comment: vc_floorText$
+#           comment: "You are running " + praatVersion$ + "."
+#           comment: ""
+#           comment: "Update at:  " + vc_url$
+#       vc_clicked = endPause: "Quit", 1, 0
+#       exitScript ()
+#   endif
 #
-#   # what applies to THIS user, and does any of it stop the script?
+# A script that uses something PRAAT_VERSION_FLOOR.txt records above the
+# floor emits this form, with one element in each of the three lists for each
+# such thing. The placeholders are in angle brackets, because the floor file
+# records nothing above the floor and no real entry exists to show:
+#
+#   vc_floor = 6630
+#   vc_floorText$ = "PraatGen writes scripts for Praat 6.6.30 or later."
+#   vc_url$ = "https://www.praat.org"
+#   vc_needs# = {<the minimum as an integer: 7.1.0 is 7100>}
+#   vc_what$# = {"<the command or function, as the script calls it>"}
+#   vc_note$# = {"<what happens on the user's version, in the user's terms>"}
 #   vc_refuse = 0
 #   if praatVersion < vc_floor
 #       vc_refuse = 1
 #   endif
-#   vc_listed = 0
-#   vc_max = vc_floor
-#   for vc_i to vc_n
-#       if vc_needs# [vc_i] > vc_max
-#           vc_max = vc_needs# [vc_i]
-#       endif
+#   for vc_i to size (vc_needs#)
 #       if praatVersion < vc_needs# [vc_i]
-#           vc_listed = vc_listed + 1
-#           if vc_stops# [vc_i] = 1
-#               vc_refuse = 1
-#           endif
+#           vc_refuse = 1
 #       endif
 #   endfor
-#
-#   vc_forMin = 0
-#   if fileReadable (vc_prefPath$)
-#       vc_prefTxt$ = readFile$ (vc_prefPath$)
-#       vc_k = index (vc_prefTxt$, vc_key$)
-#       if vc_k > 0
-#           vc_rest$ = mid$ (vc_prefTxt$, vc_k + length (vc_key$),
-#               ... length (vc_prefTxt$)) + newline$
-#           vc_forMin = number (left$ (vc_rest$,
-#               ... index (vc_rest$, newline$) - 1))
-#           if vc_forMin = undefined
-#               vc_forMin = 0
-#           endif
-#       endif
-#   endif
-#
-#   vc_printed = 0
-#   if vc_refuse = 1 or (vc_listed > 0 and vc_forMin < vc_max)
-#       vc_printed = 1
+#   if vc_refuse = 1
 #       writeInfoLine: vc_floorText$
 #       appendInfoLine: "You are running ", praatVersion$, "."
 #       appendInfoLine: ""
-#       for vc_i to vc_n
+#       for vc_i to size (vc_needs#)
 #           if praatVersion < vc_needs# [vc_i]
 #               appendInfoLine: "  ", vc_what$# [vc_i]
 #               appendInfoLine: "      needs ", vc_needs# [vc_i],
@@ -1647,82 +1603,42 @@ standards (Rule 33).*
 #           endif
 #       endfor
 #       appendInfoLine: "Update here:  ", vc_url$
-#
 #       beginPause: "Praat version"
 #           comment: vc_floorText$
 #           comment: "You are running " + praatVersion$ + "."
-#           if vc_listed > 0
-#               comment: ""
-#               for vc_i to vc_n
-#                   if praatVersion < vc_needs# [vc_i]
-#                       comment: "- " + vc_what$# [vc_i] +
-#                           ... "  (needs " + string$ (vc_needs# [vc_i]) + ")"
-#                       comment: "  " + vc_note$# [vc_i]
-#                   endif
-#               endfor
-#           endif
+#           comment: ""
+#           for vc_i to size (vc_needs#)
+#               if praatVersion < vc_needs# [vc_i]
+#                   comment: "- " + vc_what$# [vc_i] +
+#                       ... "  (needs " + string$ (vc_needs# [vc_i]) + ")"
+#                   comment: "  " + vc_note$# [vc_i]
+#               endif
+#           endfor
 #           comment: ""
 #           comment: "Update at:  " + vc_url$
-#           if vc_listed > 0
-#               comment: "(the full list is in the Info window, ready to copy)"
-#           endif
-#           if vc_refuse = 0
-#               boolean: "Check again next time", 1
-#           endif
-#       if vc_refuse = 1
-#           vc_clicked = endPause: "Quit", 1, 0
-#           exitScript ()
-#       endif
-#       vc_clicked = endPause: "Quit", "Run anyway", 2, 0
-#
-#       if check_again_next_time = 0
-#           writeFileLine: vc_prefPath$, "# EML PraatGen version check"
-#           appendFileLine: vc_prefPath$, vc_key$, string$ (vc_max)
-#           appendFileLine: vc_prefPath$, "suppressed_at_praat", tab$,
-#               ... string$ (praatVersion)
-#       endif
-#       if vc_clicked = 1
-#           exitScript: "Stopped. Update at ", vc_url$
-#       endif
+#           comment: "(the full list is in the Info window, ready to copy)"
+#       vc_clicked = endPause: "Quit", 1, 0
+#       exitScript ()
 #   endif
 #
-#   A script that uses something PRAAT_VERSION_FLOOR.txt records above the
-#   floor sets vc_n to the number of such things and, before the block,
-#   the four lists, one element for each. `vc_stops#` holds 1 for a STOPS
-#   entry and 0 for a DIFFERS entry (S15C). The form, with placeholders in
-#   angle brackets (PRAAT_VERSION_FLOOR.txt records nothing above the floor,
-#   so no real entry exists to show):
-#
-#   vc_needs# = {<the minimum as an integer: 7.1.0 is 7100>}
-#   vc_stops# = {<1 or 0>}
-#   vc_what$# = {"<the command or function, as the script calls it>"}
-#   vc_note$# = {"<what happens on the user's version, in the user's terms>"}
-#
-# S15G: NOTES
+# S15F: NOTES
 #
 #   - `praatVersion` is an integer: major*1000 + minor*100 + patch. 6.6.30 is
 #     6630. `praatVersion$` is the display string.
 #   - The floor lines are the same in every script: `vc_floor` 6630 and
 #     `vc_floorText$` "PraatGen writes scripts for Praat 6.6.30 or later."
 #     The dialog and the Info window open with that sentence.
-#   - With `vc_n = 0` the four lists are never read, so a script with
-#     nothing above the floor doesn't define them.
-#   - Below the floor, or with a STOPS entry that applies, the dialog's one
-#     button is Quit and the script ends with `exitScript ()`, which shows no
-#     second message (Praat 6.4.39 and 6.6.30, 5 Dec 2026).
-#   - A missing or corrupt preference file parses to 0 and therefore WARNS. It
-#     fails loud.
+#   - On a refusal the dialog's one button is Quit and the script ends with
+#     `exitScript ()`, which shows no second message, before it creates or
+#     writes anything.
+#   - The check writes to the Info window only when it refuses, and then the
+#     script has ended. A script that runs opens its report with
+#     `writeInfoLine:` (S8D, Header).
 #   - For an entry in the list, `vc_note$#` says what happens in the user's
-#     terms. For STOPS entries name the failure ("this command isn't in your
-#     version; the script stops here"). For DIFFERS entries give the size of
-#     the disagreement where PRAAT_VERSION_FLOOR.txt provides one.
-#   - Writing the preference file is the ONE file write permitted before the
-#     gate, and only when the user asked for it.
-#   - `vc_printed` is 1 when the check wrote its list to the Info window and 0
-#     when it wrote nothing. The script's first Info line after the check reads
-#     it (S8D, Header): `writeInfoLine:` at 0, `appendInfoLine:` at 1. The
-#     window is cleared once in a run, and the list the dialog tells the user
-#     to copy stays above the report.
+#     terms. For a command, function or option value the user's version
+#     doesn't have, name the failure ("this command isn't in your version; the
+#     script stops here"). For a call that returns a different number, give
+#     the size of the disagreement where PRAAT_VERSION_FLOOR.txt provides one.
 #   - Every `comment:` here is 60 characters or fewer (S0-WRAP): write each
 #     `vc_what$#` entry in 44 characters or fewer and each `vc_note$#` entry in
 #     58 or fewer. An over-long comment wraps but is allocated one line of
@@ -1735,10 +1651,13 @@ standards (Rule 33).*
 #     rejected on 6.4.39 and 6.4.46, both below the floor, while working either
 #     side of them; see PRAAT_VERSION_FLOOR.txt §3.
 #
-# Verified Praat 6.6.30, 3 August 2026: decision logic across 11 simulated
-# builds x 4 requirement levels, plus 17 suppression cases. The underlying
-# version facts were measured on seven real builds — 6.4.14, 6.4.20, 6.4.24,
-# 6.4.30, 6.4.39, 6.4.46, 6.6.30.
+# Verified 6 December 2026. In the Praat GUI, each refusal showed one Quit
+# button and left no second window: the first form on 6.4.39, and the second
+# form on 6.4.39, on 6.6.30 with an entry needing 6700, and on 7.0.02 with
+# entries needing 7001 and 7100, where only the 7100 entry was listed. In
+# batch, both forms printed nothing and the script went on, on 6.6.30 (first
+# form) and 7.0.02 (both forms). The underlying version facts were measured on
+# seven real builds — 6.4.14, 6.4.20, 6.4.24, 6.4.30, 6.4.39, 6.4.46, 6.6.30.
 #
 # SELF-AUDIT must confirm: "Version check: emitted, floor 6630, <n> entries, highest
-# minimum <version>." List each entry and its kind.
+# minimum <version>." List each entry.
