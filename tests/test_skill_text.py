@@ -483,8 +483,8 @@ check('after the script is written: the stop for unplanned decisions and open qu
       and 'list the choices you made yourself at the stop in step 2, each with its reason' in FLAT
       and 'If scaffold was turned on at the stop for unplanned decisions and open questions:** give no SCAFFOLD REVIEW.' in FLAT
       and 0 < RULES.index('**Stop for unplanned decisions and open questions (hard).**') < RULES.index('3. **Check before delivery.**'))
-check('file output: the three state files are written in place',
-      "**The script's own state files are written in place (hard).** Three files never pass through "
+check('file output: the two state files are written in place',
+      "**The script's own state files are written in place (hard).** Two files never pass through "
       '`@emlGenerateUniquePath`' in FLAT)
 check('Info window: data rows when the user asked for them',
       '4. Data rows, when the user asked to see them in the Info window.' in FLAT)
@@ -518,11 +518,15 @@ check('the version check states the floor in one sentence with no "needs" figure
       and 'Everything in this script' not in APP_F and 'item(s) apply to your Praat.' not in APP_F
       and '"PraatGen writes scripts for Praat 6.6.30 or later."' in _RULES_FLAT
       and '{6439, 6462}' not in APP_F)
-check('below the floor the script does not run, and Run anyway is never offered with a STOPS entry',
+check('the script does not run below the floor or below any listed entry, with no Run anyway',
       'Below it the script does not run.' in APP_F
       and 'vc_clicked = endPause: "Quit", 1, 0 exitScript ()' in APP_F
-      and 'A user is never offered a run that will stop.' in APP_F
-      and 'A refusal is never suppressed' in APP_F
+      and 'Below any entry\'s minimum the script does not run either' in APP_F
+      and 'a refusal is never suppressed' in APP_F
+      and 'Run anyway' not in APP_F and 'vc_stops' not in APP_F
+      and 'eml_version_check' not in APP_F and 'Check again next time' not in APP_F
+      and 'vc_printed' not in APP_F and 'vc_printed' not in RULES
+      and 'vc_url$ = "https://www.praat.org"' in APP_F and 'fon.hum.uva.nl/praat/"' not in APP_F
       and 'speech activity, Silero)"}' not in APP_F
       and "Below the floor the script doesn't run" in _RULES_FLAT
       and 'never refuses' not in _FLOOR and 'run anyway' not in _FLOOR
@@ -558,7 +562,7 @@ check('Appendix D: the alternation warning has a threshold, and jitter is explai
 check('Appendix F: Standard resets only fields with a canonical default; state files are written in place',
       'resets each parameter field that has a canonical default to that default' in APP_F
       and 'A field like that starts at the value the user gave in the PRE-FLIGHT, and Standard returns it to that value.' in APP_F
-      and APP_F.count('never passes through @emlGenerateUniquePath (RULES_CODE.md, Rule 27)') == 3
+      and APP_F.count('never passes through @emlGenerateUniquePath (RULES_CODE.md, Rule 27)') == 2
       and 'compiler' not in APP_F.lower())
 with open(os.path.join(PKB, 'EML_PROCEDURE_INDEX.md'), encoding='utf-8') as f:
     INDEX = f.read()
@@ -580,8 +584,7 @@ check('introduction: the Saving files paragraph sits before Your recordings; the
 check('script opening: one place gives the order (header, PITCH TRACKS, encoding line, version check)',
       RULES.index('### Script opening (hard)') < RULES.index('### Script header (hard)')
       and 'Every script opens with these parts, in this order:' in RULES
-      and 'Placed here, it comes before every write in the script, the version check\'s preference file included.'
-          in FLAT
+      and 'Placed here, it comes before every write in the script.' in FLAT
       and 'Nothing that creates an object or writes a file comes before part 4.' in FLAT
       and 'every run, at the place "Script opening (hard)" gives it, ahead of the version check: Praat keeps' in FLAT
       and 'directly before the check (RULES_CODE.md, "Script opening")' in ' '.join(APP_F.replace('#', ' ').split()))
