@@ -9,13 +9,13 @@
 
 ## [Download the latest release](https://github.com/embodied-music-lab/PraatGen/releases/latest)
 
-**Which version you need.** This page is PraatGen 3.1.12, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
+**Which version you need.** This page is PraatGen 3.1.13, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
 
 Please send feedback to [office@embodiedmusiclab.com](mailto:office@embodiedmusiclab.com).
 
 **Author:** Ian Howell, Embodied Music Lab — [www.embodiedmusiclab.com](http://www.embodiedmusiclab.com)  
 **Development:** Prompt engineering and code generation in collaboration with Claude (Anthropic)  
-**Version:** 3.1.12  
+**Version:** 3.1.13  
 **Release:** 5 December 2026  
 **License:** Part of EML PraatGen GPL-3.0-or-later — Ian Howell, Embodied Music Lab
 
@@ -199,7 +199,7 @@ Use it whenever you are unsure what landed. After a compaction, PraatGen runs th
 |------|---------|
 | `.claude-plugin/marketplace.json` | The file a marketplace install will read. The marketplace route isn't set up yet. |
 | `plugin/` | The built plugin the app installs: `.claude-plugin/plugin.json`, `README.md`, `skills/praatgen/` (`SKILL.md`, `PRAATGEN_RULES_FULL.md`, `TOOL_PRAATGEN_LINT.py` and `pkb/`), and one folder per mode command in `skills/`. |
-| `src/` | The sources of `PRAATGEN_RULES_FULL.md`: the core (`MASTER_PROMPT_CORE_v17_0_0.md`) and the six `RULES_*.md` files. Edit these, then rebuild with `tools/build_rules_full.py` and `build/build_plugin.py`. Master Prompt content version: 18.1.11. |
+| `src/` | The sources of `PRAATGEN_RULES_FULL.md`: the core (`MASTER_PROMPT_CORE_v17_0_0.md`) and the six `RULES_*.md` files. Edit these, then rebuild with `tools/build_rules_full.py` and `build/build_plugin.py`. Master Prompt content version: 18.1.12. |
 | `pkb/` | The reference files, the built rules file `PRAATGEN_RULES_FULL.md` and the linter zip `TOOL_PRAATGEN_LINT.zip`: the sources the plugin copies. |
 | `tools/` | The rules-file, linter and registry builders, the linter source, and the maintenance checks. |
 | `build/` | `build_plugin.py` builds `plugin/`, `praatgen.plugin` and the marketplace file. `phrases.py` holds every user-facing phrase. |
@@ -333,14 +333,15 @@ PraatGen tracks three version numbers:
 
 | Component | Current | What it tracks |
 |-----------|---------|----------------|
-| **Release** | 3.1.12 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
-| **Master Prompt** | 18.1.11 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.1.12. |
-| **PKB Snapshot** | 2026-12-05 | The reference file set. Date-stamped when files are added or revised. |
+| **Release** | 3.1.13 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
+| **Master Prompt** | 18.1.12 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.1.13. |
+| **PKB Snapshot** | 2026-12-06 | The reference file set. Date-stamped when files are added or revised. |
 
 **Release versioning** follows semver conventions:
 - **x.y.z** — Major.Minor.Patch. Major = breaking workflow changes. Minor = new capabilities or reference files. Patch = corrections.
 - The **Release** number and the **Master Prompt** number are independent tracks. The release covers the whole package; the Master Prompt number covers the instruction set inside it. Both are stated on every release so a bug report is unambiguous.
-- **3.1.12 (5 December 2026)** is the current stable release. It ships Master Prompt 18.1.11. Scripts are written for Praat 6.6.30 or later and don't run on an older Praat. Each reported number comes from the pitch method that suits it, and every jitter and shimmer script checks that each file is a sustained tone. The intensity reference explains the three averaging methods, with energy as the default for voice research, and says what to report with a level. PraatGen gives its first reply at once, sends the audit file with the script, and offers to test a script in its own copy of Praat. The linter checks more: the SELF-AUDIT against its template, the plan's features against the script, dialog line lengths, and the pitch tracks a script builds. `PRAATGEN_CHANGELOG.md` lists every change.
+- **3.1.13 (7 December 2026)** is the current stable release. It ships Master Prompt 18.1.12. A script doesn't run on a Praat older than 6.6.30, or older than the version anything in its list needs. The dialog shows what your version lacks and one button, Quit. The version check points to https://www.praat.org. `PRAATGEN_CHANGELOG.md` lists every change.
+- **3.1.12 (5 December 2026)** shipped Master Prompt 18.1.11. Scripts are written for Praat 6.6.30 or later and don't run on an older Praat. Each reported number comes from the pitch method that suits it, and every jitter and shimmer script checks that each file is a sustained tone. The intensity reference explains the three averaging methods, with energy as the default for voice research, and says what to report with a level. PraatGen gives its first reply at once, sends the audit file with the script, and offers to test a script in its own copy of Praat. The linter checks more: the SELF-AUDIT against its template, the plan's features against the script, dialog line lengths, and the pitch tracks a script builds. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.0.2 (28 November 2026)** shipped Master Prompt 18.0.1. The linter checks copied library procedures against the library files in the plugin, and its report names what it checked.
 - **3.0.1 (28 November 2026)** shipped Master Prompt 18.0.1. It corrected one sentence of the review rule: a fix that would change what the plan says the script does comes to you as a question before delivery. Plausibility warnings again use `@emlCheckPlausibility` from the EML library.
 - **3.0.0 (28 November 2026)** shipped Master Prompt 18.0.0. PraatGen is a plugin for the Claude app, and each mode is a command in the / menu. The EML library files are synced with the EML Stats & Graphs plugin and hold 632 procedures across 22 files.
