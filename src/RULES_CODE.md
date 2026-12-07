@@ -1,6 +1,6 @@
 # PRAATGEN RULES — CODE
 
-Part of the PraatGen Master Prompt 18.1.11. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.12. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** At GO, before the plans; and again before writing or changing any .praat file (CHECKPOINTS steps 1 and 2). The core prompt's rule index governs when this file is read.
@@ -794,9 +794,6 @@ No C-style escapes. Use `beginPause` if input needed.
 - `writeInfo:` / `appendInfo:` — without trailing newline
 
 **Pattern:** `writeInfoLine:` once to clear, then `appendInfoLine:` for subsequent lines.
-After the version check (APPENDIX_F S15F), the first line reads `vc_printed`:
-`writeInfoLine:` when the check wrote nothing, `appendInfoLine:` when it wrote
-its list, so the list stays above the report (APPENDIX_F S8D, Header).
 
 **Formatting:** the house style in APPENDIX_F §S8D: header, titled
 sections, aligned label-value lines, units in labels. Convert numbers with
@@ -848,7 +845,7 @@ SELF-AUDIT names the line that strips separators from each folder, the `folderEx
 
 `@emlGenerateUniquePath` is the last line of defense for all file output. It accepts a candidate path and returns a path guaranteed not to collide with existing files, by appending an ascending integer suffix when `fileReadable()` returns true. All file writes must pass through it.
 
-**The script's own state files are written in place (hard).** Three files never pass through `@emlGenerateUniquePath`: the settings file (APPENDIX_F S3E), the version-check preference (APPENDIX_F S15E), and the STOP sentinel, which its library procedures create and check (APPENDIX_F S5). Each run replaces the first two. Every other file write passes through the guard.
+**The script's own state files are written in place (hard).** Two files never pass through `@emlGenerateUniquePath`: the settings file (APPENDIX_F S3E), which each run replaces, and the STOP sentinel, which its library procedures create and check (APPENDIX_F S5). Every other file write passes through the guard.
 
 Pattern:
 
@@ -1415,16 +1412,14 @@ user-facing documentation that includes GUI step-by-step instructions
   or later." Below the floor the script doesn't run: the check's dialog has
   one button, Quit. Consult `PRAAT_VERSION_FLOOR.txt`: anything this script uses
   that it records above the floor becomes an entry in the check's list, with
-  its own minimum and its own consequence.
+  its own minimum and what happens on an older version. Below any entry's
+  minimum the script doesn't run either. The check never offers to run anyway.
   Emit the block from `APPENDIX_F_UX_STANDARDS.txt` §S15 before the first
   object creation and the first file write.
 
-  Each entry is one of two kinds, worded differently: **STOPS** (the command,
-  function or option value does not exist; the script halts at that line) or
-  **DIFFERS** (it runs and returns a different number). Entries are keyed to
-  the call the script actually emits, not to the command name — `Get CPPS`
-  with a straight tilt line and `Get CPPS` with exponential decay have
-  different exposure and do not get the same warning.
+  Entries are keyed to the call the script actually emits, not to the command
+  name — `Get CPPS` with a straight tilt line and `Get CPPS` with exponential
+  decay have different exposure and do not get the same entry.
 
   **Never emit a generic notice.** No "your Praat is old", no "some features
   may not work". A user whose version is past every entry sees nothing. Every
@@ -1593,8 +1588,7 @@ Every script opens with these parts, in this order:
    ("Pitch track lines (hard)").
 3. `Text writing preferences: "UTF-8"`, when the script writes text from
    file names, labels or user input to a file (Rule 27, "File text
-   encoding"). Placed here, it comes before every write in the script, the
-   version check's preference file included.
+   encoding"). Placed here, it comes before every write in the script.
 4. The Praat version check (`APPENDIX_F_UX_STANDARDS.txt`, S15).
 
 Assignments of the script's own constants may sit between parts 2 and 3.
