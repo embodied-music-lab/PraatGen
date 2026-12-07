@@ -7,6 +7,15 @@
 # Kept at the repository root. It doesn't ship with the plugin.
 # ============================================================================
 
+### 18.1.12 — 6 December 2026
+
+**The version check always refuses an old Praat.** A script doesn't run on a
+Praat older than 6.6.30, or older than the version anything in its list needs.
+The dialog shows what the user's version lacks and one button, Quit. "Run
+anyway", the saved dismissal and the "Check again next time" box are gone.
+
+**Update address.** The version check points to https://www.praat.org.
+
 ### 18.1.11 — 5 December 2026
 
 **Version check sample.** The sample list entry in the dialog standard is a
