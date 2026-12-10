@@ -9,13 +9,13 @@
 
 ## [Download the latest release](https://github.com/embodied-music-lab/PraatGen/releases/latest)
 
-**Which version you need.** This page is PraatGen 3.1.18, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
+**Which version you need.** This page is PraatGen 3.1.19, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
 
 Please send feedback to [office@embodiedmusiclab.com](mailto:office@embodiedmusiclab.com).
 
 **Author:** Ian Howell, Embodied Music Lab — [www.embodiedmusiclab.com](http://www.embodiedmusiclab.com)  
 **Development:** Prompt engineering and code generation in collaboration with Claude (Anthropic)  
-**Version:** 3.1.18  
+**Version:** 3.1.19  
 **Release:** 9 December 2026  
 **License:** Part of EML PraatGen GPL-3.0-or-later — Ian Howell, Embodied Music Lab
 
@@ -104,7 +104,7 @@ Choose Opus 5 in the conversation's model menu.
 
 ### 3. Start PraatGen
 
-Type / and choose praatgen, or ask for PraatGen by name. If Claude suggests PraatGen, say yes to start it.
+Type `/praatgen`, or ask for PraatGen by name. If Claude suggests PraatGen, say yes to start it.
 
 ### 4. Link your computer
 
@@ -112,7 +112,7 @@ Type / and choose praatgen, or ask for PraatGen by name. If Claude suggests Praa
 
 ### 5. Turn PraatGen off
 
-> To turn PraatGen off, type PRAATGEN OFF in any message. I'll stop reading and applying my rules for the rest of this session, so ordinary conversation costs nothing extra. To turn me back on, type / and choose praatgen.
+> To turn PraatGen off, type `/off` in any message. I'll stop reading and applying my rules for the rest of this session, so ordinary conversation costs nothing extra. To turn me back on, type `/praatgen`.
 
 ---
 
@@ -146,7 +146,7 @@ https://github.com/user-attachments/assets/be40f76c-4e30-4946-a103-0204f1fcb8d4
 
 ### Modes
 
-Type a mode's command in place of your task or before it. Modes combine except where noted. Each command is in the / menu, and two more sit beside them there: `/off` turns PraatGen off, and `/verify` runs `VERIFY YOUR STATE`.
+Type a mode's command in place of your task or before it. Modes combine except where noted. Each command is in the / menu, and two more sit beside them there: `/off` turns PraatGen off, and `/verify` has PraatGen check its state against its saved files.
 
 **A scaffold session (3 minutes 26 seconds):**
 
@@ -159,7 +159,7 @@ https://github.com/user-attachments/assets/5a9f13db-038c-4b46-9dea-905563cd1ae7
 - **`/noreview`** — skips the independent check before delivery. By default a fresh Opus reviewer reads the code rules and the clinical defaults and checks the script's clinical parameters, pitch limits, file output, dialogs, drawing and task coverage. `/noreview` is faster. You can add it in any message up to the GO for code.
 - **`/auto`** (Autonomous) — suppresses the approval gates and intermediate status reports for batch work: task lists, multi-file refactors, or known sequences of changes. PraatGen executes the whole list and delivers once at the end, with a handoff document. Reply STANDARD or GATES ON to restore normal gating.
 - **`/nointro`** — put this in your *first* message to skip the opening menu. PraatGen goes straight to PRE-FLIGHT if you have supplied the four items (task, starting state, inputs, outputs), and otherwise asks only for what is missing. It suppresses the greeting and nothing else — every rule still applies.
-- **`PRAATGEN OFF`** — To turn PraatGen off, type `PRAATGEN OFF` in any message. I'll stop reading and applying my rules for the rest of this session, so ordinary conversation costs nothing extra. To turn me back on, type / and choose praatgen.
+- **`/off`** — To turn PraatGen off, type `/off` in any message. I'll stop reading and applying my rules for the rest of this session, so ordinary conversation costs nothing extra. To turn me back on, type `/praatgen`.
 - **`/verbose`** and **`/sparse`** — PraatGen runs sparse by default: compressed pre-flights, command plans, and self-audits to conserve tokens. Reply `/verbose` at any execution gate for fully expanded output, and `/sparse` to return to compressed. This affects scaffolding only; code, deviation justifications, and debugging hypotheses are never compressed.
 
 **Composition examples:** `/sandbox` with `/auto` (install Praat, work through a task list autonomously, test as it goes, deliver once), `/sandbox` with `/debugging` (strict debugging with empirical verification on hand), `/scaffold` with `/sandbox` (collaborative design with empirical checks), `/auto` with `/noreview` (autonomous work without the independent check). `/auto` and `/debugging` are mutually exclusive; if a bug surfaces during an `/auto` run, PraatGen applies debugging discipline to that one item, then resumes.
@@ -170,11 +170,11 @@ https://github.com/user-attachments/assets/5a9f13db-038c-4b46-9dea-905563cd1ae7
 
 You get the finished script as a downloadable `.praat` file. That delivery is for you; the folder is what PraatGen reads back from. You can ask for anything in it at any point.
 
-### When you see "compacting", or after a reload or error: VERIFY YOUR STATE
+### When you see "compacting", or after a reload or error: `/verify`
 
 Long conversations get **compacted** — Claude replaces the earlier part of the conversation with a summary, and you see the word "compacting" while it happens. Sessions also get interrupted: an error telling you to reload the page, a response that fails partway and regenerates, a long gap before you come back. In any of these, work rebuilt from memory can quietly lose corrections you already made.
 
-**Say `VERIFY YOUR STATE`.** PraatGen re-reads what is actually saved in its output folder — the current script, notes, open items — and reports where that disagrees with its own recollection, before touching anything. The saved file wins: it reconciles by reading, and never regenerates delivered work from memory. In Sandbox Mode it also checks whether its Praat environment is still alive, since a reload can coincide with the container being recycled.
+**Type `/verify`.** PraatGen re-reads what is actually saved in its output folder — the current script, notes, open items — and reports where that disagrees with its own recollection, before touching anything. The saved file wins: it reconciles by reading, and never regenerates delivered work from memory. In Sandbox Mode it also checks whether its Praat environment is still alive, since a reload can coincide with the container being recycled.
 
 Use it whenever you are unsure what landed. After a compaction, PraatGen runs the same check by itself as soon as it sees the summary, before anything else.
 
@@ -332,14 +332,15 @@ PraatGen tracks three version numbers:
 
 | Component | Current | What it tracks |
 |-----------|---------|----------------|
-| **Release** | 3.1.18 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
-| **Master Prompt** | 18.1.17 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.1.18. |
+| **Release** | 3.1.19 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
+| **Master Prompt** | 18.1.18 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.1.19. |
 | **PKB Snapshot** | 2026-12-09 | The reference file set. Date-stamped when files are added or revised. |
 
 **Release versioning** follows semver conventions:
 - **x.y.z** — Major.Minor.Patch. Major = breaking workflow changes. Minor = new capabilities or reference files. Patch = corrections.
 - The **Release** number and the **Master Prompt** number are independent tracks. The release covers the whole package; the Master Prompt number covers the instruction set inside it. Both are stated on every release so a bug report is unambiguous.
-- **3.1.18 (9 December 2026)** is the current stable release. It ships Master Prompt 18.1.17. The introduction opens with what PraatGen is, then how to turn it off. The modes list puts `/codeblock` after `/scaffold`, and `/verbose` and `/sparse` last. PraatGen names each mode by its command in code font, such as `/sandbox`, and accepts a mode typed that way anywhere in a message. `PRAATGEN_CHANGELOG.md` lists every change.
+- **3.1.19 (9 December 2026)** is the current stable release. It ships Master Prompt 18.1.18. PraatGen writes its other commands in slash form too: `/off` turns it off, `/verify` checks its state against its saved files, and `/praatgen` starts it. Typing `PRAATGEN OFF` or `VERIFY YOUR STATE` still works. `PRAATGEN_CHANGELOG.md` lists every change.
+- **3.1.18 (9 December 2026)** shipped Master Prompt 18.1.17. The introduction opens with what PraatGen is, then how to turn it off. The modes list puts `/codeblock` after `/scaffold`, and `/verbose` and `/sparse` last. PraatGen names each mode by its command in code font, such as `/sandbox`, and accepts a mode typed that way anywhere in a message. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.1.17 (9 December 2026)** shipped Master Prompt 18.1.16. `/codeblock`, an experimental mode, handles a task of limited scope without the plan, audit and review of the full workflow, and checks its code against the command files and with the linter. It works on any objects you have open or selected, such as a Sound and its TextGrid, guards the Sound it analyzes and removes no object. A task that needs batch processing, procedures, files or drawing goes to the full workflow. The reply to a first message that is a question offers `/codeblock` alongside building a script and scaffold. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.1.16 (9 December 2026)** shipped Master Prompt 18.1.15 and added `/codeblock`. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.1.13 (7 December 2026)** shipped Master Prompt 18.1.12. A script doesn't run on a Praat older than 6.6.30, or older than the version anything in its list needs. The dialog shows what your version lacks and one button, Quit. The version check points to https://www.praat.org. `PRAATGEN_CHANGELOG.md` lists every change.

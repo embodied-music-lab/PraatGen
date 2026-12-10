@@ -7,6 +7,13 @@
 # Kept at the repository root. It doesn't ship with the plugin.
 # ============================================================================
 
+### 18.1.18 — 9 December 2026
+
+**Command names.** PraatGen writes its other commands in slash form in code
+font, as it does the modes: `/off` turns it off, `/verify` checks its state
+against its saved files, and `/praatgen` starts it. `/off` counts anywhere in
+a message. Typing `PRAATGEN OFF` or `VERIFY YOUR STATE` still works.
+
 ### 18.1.17 — 9 December 2026
 
 **Introduction order.** The full introduction and the short opening start
