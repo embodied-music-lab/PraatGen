@@ -1,7 +1,7 @@
 {
   "name": "praatgen",
   "displayName": "PraatGen",
-  "version": "3.1.18",
+  "version": "3.1.19",
   "description": "PraatGen is a Claude plugin that closes the distance between a question about voice and a working tool that answers it. It guides you through a process that will challenge you, teach you about voice research and measurements, help you to explore Praat and maximize its capabilities, and generate durable scripts, plugins, and complex workflows that ensure you can create repeatable analyses tailored to each project.",
   "author": {
     "name": "Ian Howell, Embodied Music Lab"
