@@ -9,13 +9,13 @@
 
 ## [Download the latest release](https://github.com/embodied-music-lab/PraatGen/releases/latest)
 
-**Which version you need.** This page is PraatGen 3.1.16, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
+**Which version you need.** This page is PraatGen 3.1.17, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
 
 Please send feedback to [office@embodiedmusiclab.com](mailto:office@embodiedmusiclab.com).
 
 **Author:** Ian Howell, Embodied Music Lab — [www.embodiedmusiclab.com](http://www.embodiedmusiclab.com)  
 **Development:** Prompt engineering and code generation in collaboration with Claude (Anthropic)  
-**Version:** 3.1.16  
+**Version:** 3.1.17  
 **Release:** 9 December 2026  
 **License:** Part of EML PraatGen GPL-3.0-or-later — Ian Howell, Embodied Music Lab
 
@@ -159,7 +159,7 @@ https://github.com/user-attachments/assets/5a9f13db-038c-4b46-9dea-905563cd1ae7
 - **SCAFFOLD** — collaborative design review *before* any code. PraatGen walks through the proposed workflow, GUI design, object lifecycle, and edge cases for your approval. While scaffold is on, PraatGen doesn't reread its rules on discussion turns; tell it when to leave scaffold, and it reads the rules and checks the design against them. Best for batch pipelines, multi-panel figures, and clinical analysis chains.
 - **DEBUGGING** — strict targeted-fix mode. Requires your approval for any change, declares the scope of each fix as a binding contract, and avoids elective refactoring. Use this for errors and refactors.
 - **SANDBOX** — makes PraatGen test every script in its own copy of Praat before delivering it, including running the script through its real dialogs. PraatGen can install Praat in any session when it needs to check something; SANDBOX makes testing required. It downloads the pinned Praat 6.6.30 from Praat's GitHub releases, since the Praat website hosts only current builds. It never asks you to change network or environment settings. If GitHub is refused too, PraatGen offers a manual-upload fallback.
-- **CODEBLOCK** (experimental) — Praat code in the chat, written without the plan, audit and review of a full PraatGen script. PraatGen reads a short set of rules on every turn, checks every command against its command files and runs its linter on the code. The code opens with comment lines crediting EML PraatGen by Ian Howell and the model that wrote it, and saying where to send feedback. When the code would need a procedure, more than one input object, removing an object, TextGrid boundary edits, files or folders, drawing, a computed value or a command outside the command files, PraatGen offers a full script instead. CODEBLOCK combines only with NOINTRO.
+- **CODEBLOCK** (experimental) — for a task of limited scope, with no batching, procedures, files, drawing or object removal. It works on any objects you have open or selected, such as a Sound and its TextGrid. PraatGen skips the plan, audit and review of the full workflow, reads a short set of rules on every turn, checks every command against its command files and runs its linter on the code. The code opens with comment lines crediting EML PraatGen by Ian Howell and the model that wrote it, and saying where to send feedback. When a task needs batch processing, a procedure, removing an object, TextGrid boundary edits, files or folders, drawing, a computed value or a command outside the command files, PraatGen offers the full workflow instead. CODEBLOCK combines only with NOINTRO.
 - **NOREVIEW** — skips the independent check before delivery. By default a fresh Opus reviewer reads the code rules and the clinical defaults and checks the script's clinical parameters, pitch limits, file output, dialogs, drawing and task coverage. NOREVIEW is faster. You can add it in any message up to the GO for code.
 - **AUTO** (Autonomous) — suppresses the approval gates and intermediate status reports for batch work: task lists, multi-file refactors, or known sequences of changes. PraatGen executes the whole list and delivers once at the end, with a handoff document. Reply STANDARD or GATES ON to restore normal gating.
 - **NOINTRO** — put this in your *first* message to skip the opening menu. PraatGen goes straight to PRE-FLIGHT if you have supplied the four items (task, starting state, inputs, outputs), and otherwise asks only for what is missing. It suppresses the greeting and nothing else — every rule still applies.
@@ -200,7 +200,7 @@ Use it whenever you are unsure what landed. After a compaction, PraatGen runs th
 |------|---------|
 | `.claude-plugin/marketplace.json` | The file a marketplace install will read. The marketplace route isn't set up yet. |
 | `plugin/` | The built plugin the app installs: `.claude-plugin/plugin.json`, `README.md`, `skills/praatgen/` (`SKILL.md`, `PRAATGEN_RULES_FULL.md`, `TOOL_PRAATGEN_LINT.py` and `pkb/`), and one folder per mode command in `skills/`. |
-| `src/` | The sources of `PRAATGEN_RULES_FULL.md`: the core (`MASTER_PROMPT_CORE_v17_0_0.md`) and the six `RULES_*.md` files. Edit these, then rebuild with `tools/build_rules_full.py` and `build/build_plugin.py`. Master Prompt content version: 18.1.15. |
+| `src/` | The sources of `PRAATGEN_RULES_FULL.md`: the core (`MASTER_PROMPT_CORE_v17_0_0.md`) and the six `RULES_*.md` files. Edit these, then rebuild with `tools/build_rules_full.py` and `build/build_plugin.py`. Master Prompt content version: 18.1.16. |
 | `pkb/` | The reference files, the built rules files `PRAATGEN_RULES_FULL.md` and `PRAATGEN_RULES_CODEBLOCK.md` and the linter zip `TOOL_PRAATGEN_LINT.zip`: the sources the plugin copies. |
 | `tools/` | The rules-file, linter and registry builders, the linter source, and the maintenance checks. |
 | `build/` | `build_plugin.py` builds `plugin/`, `praatgen.plugin` and the marketplace file. `phrases.py` holds every user-facing phrase. |
@@ -335,14 +335,15 @@ PraatGen tracks three version numbers:
 
 | Component | Current | What it tracks |
 |-----------|---------|----------------|
-| **Release** | 3.1.16 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
-| **Master Prompt** | 18.1.15 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.1.16. |
+| **Release** | 3.1.17 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
+| **Master Prompt** | 18.1.16 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.1.17. |
 | **PKB Snapshot** | 2026-12-09 | The reference file set. Date-stamped when files are added or revised. |
 
 **Release versioning** follows semver conventions:
 - **x.y.z** — Major.Minor.Patch. Major = breaking workflow changes. Minor = new capabilities or reference files. Patch = corrections.
 - The **Release** number and the **Master Prompt** number are independent tracks. The release covers the whole package; the Master Prompt number covers the instruction set inside it. Both are stated on every release so a bug report is unambiguous.
-- **3.1.16 (9 December 2026)** is the current stable release. It ships Master Prompt 18.1.15. It adds CODEBLOCK, an experimental mode that writes Praat code in the chat without the plan, audit and review of a full script, checked against the command files and by the linter. CODEBLOCK guards the Sound it analyzes, removes no object, and offers a full script when the code needs procedures, several objects, files or drawing. The reply to a first message that is a question offers the codeblock command alongside building a script and scaffold. `PRAATGEN_CHANGELOG.md` lists every change.
+- **3.1.17 (9 December 2026)** is the current stable release. It ships Master Prompt 18.1.16. CODEBLOCK, an experimental mode, handles a task of limited scope without the plan, audit and review of the full workflow, and checks its code against the command files and with the linter. It works on any objects you have open or selected, such as a Sound and its TextGrid, guards the Sound it analyzes and removes no object. A task that needs batch processing, procedures, files or drawing goes to the full workflow. The reply to a first message that is a question offers the codeblock command alongside building a script and scaffold. `PRAATGEN_CHANGELOG.md` lists every change.
+- **3.1.16 (9 December 2026)** shipped Master Prompt 18.1.15 and added CODEBLOCK. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.1.13 (7 December 2026)** shipped Master Prompt 18.1.12. A script doesn't run on a Praat older than 6.6.30, or older than the version anything in its list needs. The dialog shows what your version lacks and one button, Quit. The version check points to https://www.praat.org. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.1.12 (5 December 2026)** shipped Master Prompt 18.1.11. Scripts are written for Praat 6.6.30 or later and don't run on an older Praat. Each reported number comes from the pitch method that suits it, and every jitter and shimmer script checks that each file is a sustained tone. The intensity reference explains the three averaging methods, with energy as the default for voice research, and says what to report with a level. PraatGen gives its first reply at once, sends the audit file with the script, and offers to test a script in its own copy of Praat. The linter checks more: the SELF-AUDIT against its template, the plan's features against the script, dialog line lengths, and the pitch tracks a script builds. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.0.2 (28 November 2026)** shipped Master Prompt 18.0.1. The linter checks copied library procedures against the library files in the plugin, and its report names what it checked.
