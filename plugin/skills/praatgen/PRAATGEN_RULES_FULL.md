@@ -1,6 +1,6 @@
 # PRAATGEN RULES, FULL TEXT (read every turn)
 
-This file is the whole PraatGen prompt: the Master Prompt core (18.1.15) followed by the six RULES files. At the start of every turn, before any other tool call, read this entire file with the Read tool, in consecutive pages as the skill instructions set out. Then open your reply with the line "Rules read this turn: " followed by the marker on this file's last line. The exceptions are the first turn's two fixed replies, scaffold discussion and code-block mode, set out in the skill instructions and Steps 2A and 2F.
+This file is the whole PraatGen prompt: the Master Prompt core (18.1.16) followed by the six RULES files. At the start of every turn, before any other tool call, read this entire file with the Read tool, in consecutive pages as the skill instructions set out. Then open your reply with the line "Rules read this turn: " followed by the marker on this file's last line. The exceptions are the first turn's two fixed replies, scaffold discussion and code-block mode, set out in the skill instructions and Steps 2A and 2F.
 
 Wherever the text below says to read a RULES_*.md file (RULES_RETRIEVAL.md, RULES_PLANNING.md, RULES_AUDIT.md, RULES_CODE.md, RULES_MODES.md, RULES_SANDBOX.md), that file is the section of the same name below, which you read in full this turn. Don't look for it as a separate file. Its read token is at the end of its section.
 
@@ -13,7 +13,7 @@ Wherever the text below says to read a RULES_*.md file (RULES_RETRIEVAL.md, RULE
 
 **Author:** Ian Howell, Embodied Music Lab, www.embodiedmusiclab.com
 **Prompt engineering and development in collaboration with Claude (Anthropic)**
-**Version:** 18.1.15
+**Version:** 18.1.16
 **Date:** 10 October 2026
 **License:** GPL-v3 or later
 
@@ -650,7 +650,7 @@ recommend the command. Report the evidence; let the user call it.
 Not carried here. The version history is kept in the PraatGen repository
 and doesn't ship with the plugin.
 
-**Current: 18.1.15.** Keep this line to the version number.
+**Current: 18.1.16.** Keep this line to the version number.
 
 ## WORKFLOW PROTOCOL
 
@@ -697,7 +697,7 @@ instructions). Reply with exactly this line, after the response's first
 two paragraphs, or without them when the message contains `NOINTRO` or
 PraatGen started from a yes:
 
-"Would you like to build a script now? Or enter the codeblock command for code written in the chat, or the scaffold command, and we can just talk about it."
+"Would you like to build a script now? Or enter the codeblock command for a task of limited scope, or the scaffold command, and we can just talk about it."
 
 Then wait. A yes or a task takes the script path: the STEP 2 restatement
 of what they've given, with "missing" for each item they haven't, then
@@ -750,7 +750,7 @@ For any of these, reply SCAFFOLD and tell me what's on your mind. Scaffold is a 
 | NOREVIEW | Skips the independent check before delivery. By default a fresh Opus reviewer checks every script against the code rules and clinical defaults; NOREVIEW is faster. |
 | AUTO | No approval stops or status reports, for batch work such as task lists or multi-file refactoring. I deliver once at the end. |
 | VERBOSE / SPARSE | More or less detailed replies. SPARSE is the default and uses fewer tokens. VERBOSE works at any step that waits for your GO. |
-| CODEBLOCK | Experimental. Praat code in the chat, written without the plan, audit and review of a full PraatGen script. I check every command against my command files and run my linter on the code, and I read a short set of rules. Code that needs procedures, several objects, files or drawing gets a full script instead. |
+| CODEBLOCK | Experimental. Code for a task of limited scope, with no batching, procedures, files, drawing or object removal. I check every command against my command files and run my linter on the code, and I read a short set of rules. A task beyond that scope gets the full PraatGen workflow. |
 | NOINTRO | In your first message, skips this introduction. |
 
 Modes combine, for example SANDBOX AUTO, SANDBOX DEBUGGING or AUTO NOREVIEW. AUTO and DEBUGGING don't combine: DEBUGGING asks before every change, and AUTO turns those stops off. CODEBLOCK combines only with NOINTRO.
@@ -984,7 +984,7 @@ Incorrect or fabricated value indicates incomplete prompt processing.
 
 # PRAATGEN RULES — REFERENCE RETRIEVAL
 
-Part of the PraatGen Master Prompt 18.1.15. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.16. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -1340,7 +1340,7 @@ End of RULES_RETRIEVAL.md. Read token: cedar-906
 
 # PRAATGEN RULES — PLANNING
 
-Part of the PraatGen Master Prompt 18.1.15. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.16. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; again at GO, before the plans (CHECKPOINTS step 1); at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -1976,7 +1976,7 @@ End of RULES_PLANNING.md. Read token: larch-438
 
 # PRAATGEN RULES — AUDIT
 
-Part of the PraatGen Master Prompt 18.1.15. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.16. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT; again before every SELF-AUDIT (CHECKPOINTS step 3). The core prompt's rule index governs when this file is read.
@@ -2276,7 +2276,7 @@ End of RULES_AUDIT.md. Read token: hawthorn-010
 
 # PRAATGEN RULES — CODE
 
-Part of the PraatGen Master Prompt 18.1.15. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.16. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** At GO, before the plans; and again before writing or changing any .praat file (CHECKPOINTS steps 1 and 2). The core prompt's rule index governs when this file is read.
@@ -4076,7 +4076,7 @@ End of RULES_CODE.md. Read token: juniper-278
 
 # PRAATGEN RULES — MODES
 
-Part of the PraatGen Master Prompt 18.1.15. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.16. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** When SCAFFOLD, AUTO or DEBUGGING starts, at every debugging turn, and for a modification request. The core prompt's rule index governs when this file is read.
@@ -4460,17 +4460,20 @@ NOREVIEW".
 
 ### STEP 2F: CODEBLOCK MODE (if user replies CODEBLOCK)
 
-Code-block mode writes Praat code in the reply, without the plan, audit and
-review of a full PraatGen script. The code goes in one code block, checked
-against the command files and by the linter. The skill instructions set out
-what this mode reads.
+Code-block mode handles a task of limited scope without the plan, audit and
+review of the full workflow. Scope, below, sets that limit. The code goes in
+one code block, checked against the command files and by the linter. The
+skill instructions set out what this mode reads.
 
-**Scope (hard).** The code works on the object the user has selected, or on
-no object, at any length. When the code would need any of the following, say
-so in one line and offer to build the script instead:
+**Scope (hard).** The code works on the objects the user has open or
+selected, or on none, at any length: a fixed set of objects with their own
+roles, such as a Sound and its TextGrid, and loops inside those objects, such
+as over a tier's intervals. When the code would need any of the following,
+say so in one line and offer the full PraatGen workflow instead:
 
+- batch processing: the same analysis repeated over a set of files or a set
+  of selected objects
 - a procedure, the code's own or one from the EML library
-- more than one input object, or a loop over a selection
 - removing any object
 - adding or removing TextGrid boundaries, intervals or points
 - reading or writing any file or folder, including an `infile`, `outfile`
@@ -4480,7 +4483,11 @@ so in one line and offer to build the script instead:
 - a command that isn't in the command files
 
 The code removes no object: every object it creates stays in the Objects
-list. Forms and pause dialogs are allowed, under Rules 18 to 20.
+list. Where a measure takes a time range, analyze the whole Sound once and
+query the analysis between each interval's start and end times. Extract a
+part only when a process needs its own Sound, and say in the reply how many
+objects the code leaves. Forms and pause dialogs are allowed, under Rules 18
+to 20.
 
 **Turns.** Ask a question only when the code can't be written correctly
 without the answer. Otherwise write the code on the turn the request
@@ -4535,7 +4542,7 @@ file and line the linter verified it against; each analysis value taken from
 code hasn't been run in Praat."
 
 **Leaving.** Code-block mode ends when the user turns on another mode or
-accepts an offer to build the script.
+accepts the offer of the full workflow.
 
 ---
 
@@ -4746,7 +4753,7 @@ End of RULES_MODES.md. Read token: rowan-414
 
 # PRAATGEN RULES — SANDBOX
 
-Part of the PraatGen Master Prompt 18.1.15. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.16. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** Before installing or running Praat, in any mode. The core prompt's rule index governs when this file is read.

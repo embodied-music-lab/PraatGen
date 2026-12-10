@@ -2078,18 +2078,19 @@ CB_READS = re.compile(r'^(Read |Open long sound file|Create Strings as (file|fol
 CB_READ_FUNCS = re.compile(r'\b(fileNames\$#|folderNames\$#|readFile\$?|readLinesFromFile\$#|'
                            r'fileReadable|folderExists|runScript)\s*[:(]')
 CB_SELECTION_LOOP = re.compile(r'\bnumberOfSelected\s*\(|\bselected\$?#\s*\(|'
-                               r'\bselected\$?\s*\(\s*"[^"]*"\s*,')
+                               r'\bselected\$?\s*\(\s*"[^"]*"\s*,(?!\s*\d+\s*\))')
 CB_PATH_FIELD = re.compile(r'^(infile|outfile|folder)\s*:')
 CB_DRAW_TYPES = {'PictureWindow', 'DemoWindow', 'Picture'}
 
 
 def check_codeblock_scope(lines, rows, curated):
-    """Code-block mode: procedures, several input objects, removals, TextGrid
-    edits, file and folder reads and drawing each need a full script."""
+    """Code-block mode: batch processing over the selected objects, procedures,
+    removals, TextGrid edits, file and folder reads and drawing each need the
+    full workflow."""
     findings = []
     def block(n, what):
-        findings.append(('BLOCKING', n, f'{what}; code in code-block mode leaves this to a full '
-                         'script, so offer to build one'))
+        findings.append(('BLOCKING', n, f'{what}; this is beyond code-block scope, so offer the '
+                         'full workflow'))
     drawn = set()
     for n, name, _arity, _sel, body in rows:
         if (name.startswith(('Draw', 'Paint')) or body.startswith('demo')
@@ -2109,7 +2110,7 @@ def check_codeblock_scope(lines, rows, curated):
         if CB_READS.match(body) or CB_READ_FUNCS.search(ln.code) or CB_PATH_FIELD.match(body):
             block(ln.n, f'reads a file or folder ({short(body)})')
         if CB_SELECTION_LOOP.search(ln.code):
-            block(ln.n, f'works on more than one selected object ({short(body)})')
+            block(ln.n, f'batch processing over the selected objects ({short(body)})')
     return findings
 
 
