@@ -1,6 +1,6 @@
 ---
 name: sparse
-description: "More or less detailed replies. SPARSE is the default and uses fewer tokens."
+description: "More or less detailed replies. /sparse is the default and uses fewer tokens."
 disable-model-invocation: true
 ---
 
