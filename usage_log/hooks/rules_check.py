@@ -18,7 +18,8 @@ in its transcript.
        (OFF_FORM): "praatgen off" in any capitalization, with or without the
        space or punctuation between the words, and with a doubled letter
        allowed; "off" needs both f's, so "PraatGen of course" is not it.
-       The off command from the / menu is one. A message that is itself a /
+       The off command, /off, from the / menu or typed anywhere in a message,
+       is one. A message that is itself a /
        pick of praatgen is not OFF. A tool result, a system-inserted entry
        and assistant text do nothing.
 Only a session whose latest event is ON is logged (USAGE_SESSIONS). A session
@@ -58,7 +59,7 @@ LOGS = (os.path.join(LOG_DIR, 'usage.log'), '/tmp/praatgen-usage.log')
 SKILL_LOADED = 'Base directory for this skill:'   # how a loaded skill's instructions begin
 OFF_EVENT = 'off command'                   # the label of an OFF event
 # What counts as the off command in a typed message, anywhere in it, any case.
-OFF_FORM = re.compile(r'\bp+r+a+t+\W*g+e+n+[\W_]*o+ff+\b', re.I)
+OFF_FORM = re.compile(r'\bp+r+a+t+\W*g+e+n+[\W_]*o+ff+\b|(?<![\w/])/off\b', re.I)
 # The forms a / pick of the skill takes in a typed message, defined once:
 # the message begins with the command (the plugin name may come first), or it carries
 # the client's slash-command marker (<command-name>/praatgen</command-name>).
