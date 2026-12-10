@@ -1,6 +1,6 @@
 ---
 name: verbose
-description: "More or less detailed replies. VERBOSE works at any step that waits for your GO."
+description: "More or less detailed replies. /verbose works at any step that waits for your GO."
 disable-model-invocation: true
 ---
 
