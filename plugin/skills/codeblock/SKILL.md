@@ -1,6 +1,6 @@
 ---
 name: codeblock
-description: "Experimental. Praat code in the chat, written without the plan, audit and review of a full PraatGen script. I check every command against my command files and run my linter on the code, and I read a short set of rules. Code that needs procedures, several objects, files or drawing gets a full script instead."
+description: "Experimental. Code for a task of limited scope, with no batching, procedures, files, drawing or object removal. I check every command against my command files and run my linter on the code, and I read a short set of rules. A task beyond that scope gets the full PraatGen workflow."
 disable-model-invocation: true
 ---
 
