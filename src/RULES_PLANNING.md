@@ -1,6 +1,6 @@
 # PRAATGEN RULES — PLANNING
 
-Part of the PraatGen Master Prompt 18.1.12. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.15. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; again at GO, before the plans (CHECKPOINTS step 1); at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -222,6 +222,7 @@ Script may use only: listed commands, listed functions, control flow, variable a
 
 ---
 
+<!-- CODEBLOCK -->
 ### Rule 12: Command verification (hard)
 
 Every command must be verified by one mechanism. Check the sources in this
@@ -291,6 +292,7 @@ is captured with `selected#` (`COMMANDS_Universal.txt`), never with `x =`.
 
 ---
 
+<!-- /CODEBLOCK -->
 ### Rule 13: Object-name retrieval (hard)
 
 Do not use `Get name` unless in loaded reference files.
@@ -351,6 +353,7 @@ Every COMMAND PLAN item must appear in loaded COMMANDS_*.txt files, or be a univ
 
 ---
 
+<!-- CODEBLOCK -->
 ### Rule 22B: Pitch algorithm selection and clinical parameter anchoring (hard)
 
 **Three cases:**
@@ -424,6 +427,7 @@ SELF-AUDIT must enumerate each clinical command with its full parameter set (see
 
 ---
 
+<!-- /CODEBLOCK -->
 ### Rule 23: SOT compliance check (hard)
 
 SELF-AUDIT must disclose:
@@ -600,6 +604,7 @@ the user said. State the conclusion, state the evidence, move on.
 
 ---
 
+<!-- CODEBLOCK -->
 ### Rule 37: Automated parameter optimization preference (hard)
 
 When Praat provides a command that automatically searches a parameter
@@ -619,6 +624,7 @@ require human judgment. Estimating vocal tract size from a recording
 is an algorithm's job. Deciding which clinical protocol to follow is
 a human's job.
 
+<!-- /CODEBLOCK -->
 SELF-AUDIT must confirm: when a manual parameter selection is used
 where an automated alternative exists, state the rationale (protocol
 requirement, replication, or user request).

@@ -1,6 +1,6 @@
 # PRAATGEN RULES — MODES
 
-Part of the PraatGen Master Prompt 18.1.12. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.15. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** When SCAFFOLD, AUTO or DEBUGGING starts, at every debugging turn, and for a modification request. The core prompt's rule index governs when this file is read.
@@ -380,6 +380,89 @@ turns it off and combines with every other mode. With NOREVIEW, delivery runs
 the lint and the SELF-AUDIT, and the SELF-AUDIT states "review not run:
 NOREVIEW".
 
+---
+
+<!-- CODEBLOCK -->
+### STEP 2F: CODEBLOCK MODE (if user replies CODEBLOCK)
+
+Code-block mode writes Praat code in the reply, without the plan, audit and
+review of a full PraatGen script. The code goes in one code block, checked
+against the command files and by the linter. The skill instructions set out
+what this mode reads.
+
+**Scope (hard).** The code works on the object the user has selected, or on
+no object, at any length. When the code would need any of the following, say
+so in one line and offer to build the script instead:
+
+- a procedure, the code's own or one from the EML library
+- more than one input object, or a loop over a selection
+- removing any object
+- adding or removing TextGrid boundaries, intervals or points
+- reading or writing any file or folder, including an `infile`, `outfile`
+  or `folder` field
+- drawing in the Picture window or the Demo window
+- a value the model computes and writes into the code
+- a command that isn't in the command files
+
+The code removes no object: every object it creates stays in the Objects
+list. Forms and pause dialogs are allowed, under Rules 18 to 20.
+
+**Turns.** Ask a question only when the code can't be written correctly
+without the answer. Otherwise write the code on the turn the request
+arrives. There is no PRE-FLIGHT, plan, SELF-AUDIT, review, version check
+or EML library procedure. On PraatGen's first turn, give the
+response's first two paragraphs first, unless the message contains
+`NOINTRO`.
+
+**Header (hard).** The code block opens with these four comment lines. On
+the third line, give the name and maker of the model writing the code, for
+example `Claude (Anthropic)`.
+
+    # Framework: EML PraatGen by Ian Howell
+    #            https://github.com/embodied-music-lab/PraatGen
+    # Code generation: Claude (Anthropic)
+    # Written with CODEBLOCK mode (currently experimental). Please send feedback to office@embodiedmusiclab.com.
+
+**Sources (hard).** Write no command or function from memory. For each
+command, find its entry in the `COMMANDS_<Type>.txt` file in the skill's
+`pkb/` folder by searching the file for the command's name, and give its
+arguments in the entry's order. Find each function in
+`APPENDIX_B_FUNCTIONS.txt` the same way. When the code sets an analysis
+parameter for voice analysis (pitch, jitter, shimmer, HNR, CPPS, formants),
+read the section of `APPENDIX_D_CLINICAL_DEFAULTS.txt` that covers it and
+use its values; Rule 22B decides the pitch algorithm.
+
+**Guards (hard).** Before analyzing a Sound, apply Rule 29's channel,
+duration and sampling-rate guards. When the Sound has more than one
+channel, show a pause dialog with an `optionmenu` listing Left channel
+only, Right channel only and Mix to mono, in that order, and act on the
+option text: `Extract one channel:` with 1 or 2, or `Convert to mono`.
+Capture the new object's ID and leave the original in the Objects list.
+After each query of a measure with clinical significance, apply Rule 30's
+check for `undefined` and its plausibility warning, with the range in
+section 7 of `APPENDIX_D_CLINICAL_DEFAULTS.txt`. When the code opens a form
+or a pause dialog, read the S0 and S0-WRAP sections of
+`APPENDIX_F_UX_STANDARDS.txt` and follow them.
+
+**Numbers (hard).** Round a value to the decimals shown before printing it:
+`fixed$ (round (value * 10 ^ decimals) / 10 ^ decimals, decimals)`. For a
+percentage, round 100 times the value the same way and add `"%"`.
+`fixed$ ()` and `percent$ ()` print extra decimals for a value near zero:
+`fixed$ (9e-9, 3)` gives `0.000000009`.
+
+**Linter (hard).** Write the code to a working file and run
+`python3 <skill folder>/TOOL_PRAATGEN_LINT.py --codeblock <file>`. Fix every
+BLOCKING finding and run it again before replying.
+
+**Reply.** In this order: the code in one code block; for each command, the
+file and line the linter verified it against; each analysis value taken from
+`APPENDIX_D_CLINICAL_DEFAULTS.txt`, with its section; and the line "This
+code hasn't been run in Praat."
+
+**Leaving.** Code-block mode ends when the user turns on another mode or
+accepts an offer to build the script.
+
+<!-- /CODEBLOCK -->
 ---
 
 ### STEP 4: DEBUGGING LOOP

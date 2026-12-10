@@ -1,6 +1,6 @@
 # PRAATGEN RULES — CODE
 
-Part of the PraatGen Master Prompt 18.1.12. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.15. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** At GO, before the plans; and again before writing or changing any .praat file (CHECKPOINTS steps 1 and 2). The core prompt's rule index governs when this file is read.
@@ -14,6 +14,7 @@ together with the six RULES files.
 
 ## Praat correctness contract (hard requirements)
 
+<!-- CODEBLOCK -->
 ### Rule 1: Modern syntax
 
 - No `...` in commands
@@ -37,6 +38,7 @@ Select an object by its ID before querying it, including directly after the comm
 
 ---
 
+<!-- /CODEBLOCK -->
 ### Rule 4: Object identity discipline
 
 - Use `numberOfSelected()` + `selected()` / `selected$()` / `selected#()` for iteration
@@ -67,6 +69,7 @@ Verified 6.4.39, 6.6.30 and 7.0.02, 2 Dec 2026: each stop above on a 0.02 s soun
 
 ---
 
+<!-- CODEBLOCK -->
 ### Rule 5: String/numeric typing
 
 - String variables end with `$`
@@ -464,6 +467,7 @@ object selection, executes as a statement, and cannot be composed.
 ---
 
 
+<!-- /CODEBLOCK -->
 ### Rule 5F: Positions in strings (hard)
 
 Take a position in a string from `index ()` plus the length of the key searched for, never from a number counted by hand:
@@ -514,6 +518,7 @@ Rule 5C. Verified Praat 6.4.67.)
 
 ---
 
+<!-- CODEBLOCK -->
 ### Rule 7: Comments
 
 **Every comment is on its own line and starts with `#` (hard).** `#` is the first non-space character on the line. Never put a comment after code on the same line.
@@ -526,12 +531,14 @@ SELF-AUDIT must verify: outside library copies, every comment is on its own line
 
 ---
 
+<!-- /CODEBLOCK -->
 ### Rule 8: Version stability
 
 Prefer stable constructs. Avoid editor-only commands unless required. Prefer numeric indexing over naming-based addressing.
 
 ---
 
+<!-- CODEBLOCK -->
 ### Rule 9: Time-domain queries (hard)
 
 Never access `xmin`/`xmax` directly. Objects may not start at 0.
@@ -555,6 +562,7 @@ attributes inside a Formula, use `object[id].xmin` or
 `object["Sound name"].nx`.
 ---
 
+<!-- /CODEBLOCK -->
 ### Rule 10: State-dependent operation discipline (hard)
 
 Operations are classified:
@@ -594,6 +602,7 @@ SELF-AUDIT must state which strategy.
 
 ---
 
+<!-- CODEBLOCK -->
 ### Rule 18: User input via `form` blocks (hard)
 
 **Placement:** Before any executable code. One per script.
@@ -766,6 +775,7 @@ COMMAND PLAN must include variable derivation table when form or beginPause used
 
 ---
 
+<!-- /CODEBLOCK -->
 ### Rule 21: `pauseScript` (hard)
 
 **Purpose:** Modal message with OK button. No input collected.
@@ -786,6 +796,7 @@ No C-style escapes. Use `beginPause` if input needed.
 
 ---
 
+<!-- CODEBLOCK -->
 ### Rule 22: Info window output (hard)
 
 **Commands:**
@@ -795,6 +806,7 @@ No C-style escapes. Use `beginPause` if input needed.
 
 **Pattern:** `writeInfoLine:` once to clear, then `appendInfoLine:` for subsequent lines.
 
+<!-- /CODEBLOCK -->
 **Formatting:** the house style in APPENDIX_F §S8D: header, titled
 sections, aligned label-value lines, units in labels. Convert numbers with
 `string$ ()` for full precision or `fixed$ ()` in running text. In a column
@@ -982,6 +994,7 @@ SELF-AUDIT must confirm compliance with all sub-rules (A–L) when Picture windo
 
 ---
 
+<!-- CODEBLOCK -->
 ### Rule 29: Input validation guards (hard)
 
 Before processing Sound objects, validate characteristics that affect downstream behavior:
@@ -990,6 +1003,7 @@ Guard pattern:
 
 **A) Channel count:** Query the number of channels. If stereo (2+), the script must offer the user a choice of channel handling: left channel only, right channel only, or mix to mono. Do not silently convert. Stereo Sounds drawn with `Draw:` stack channels vertically, displacing the zero axis. Stereo Sounds analyzed with `To Pitch:` or `To Formant:` give different results depending on how channels are combined.
 
+<!-- /CODEBLOCK -->
 **PRE-FLIGHT channel query (hard):** If the task involves Sound input and does not specify mono, ask during PRE-FLIGHT: "Will the input files be mono or stereo? If stereo, which channel handling do you want: left, right, or mono mix?" Use the answer to determine whether the script needs channel handling logic. If the user confirms mono-only, no channel handling code is generated. If stereo or uncertain, include channel handling per Appendix F §S14.
 
 **Single-file scripts:** Present a `beginPause` dialog when a stereo file is detected, with an `optionmenu` for channel selection. Process the selected channel or mix. The dialog appears only if the file is actually stereo.
@@ -1016,10 +1030,12 @@ Guard pattern (batch, with the pre-selected `channel_handling$` option text):
         soundId = emlPGApplyChannelChoice.resultId
     endif
 
+<!-- CODEBLOCK -->
 **B) Duration sanity:** For voice analysis, warn if duration is very short (< 0.1 s) or very long (> 60 s without batching).
 
 **C) Sampling rate awareness:** If the script computes formants or spectral measures, check that the sampling rate is sufficient (≥ 2× the highest frequency of interest).
 
+<!-- /CODEBLOCK -->
 **D) Multi-channel file handling:** When the input is a multi-channel Sound, query `Get number of channels` and verify against the expected count. If channel roles are task-critical (e.g., RIP recordings with sensor + audio channels), confirm the channel mapping with the user during PRE-FLIGHT — do not assume based on channel index. All channels in a WAV file share one sampling rate; note this constraint when the task mixes signal types (sub-audio sensors + audio) in the same file.
 
 **E) Unreadable files in a batch (hard):** One file Praat can't read must not stop the batch. `fileReadable ()` doesn't catch it: a zero-byte or corrupt `.wav` passes that test and then stops the script at `Read from file:`. Read every file in a batch through `nocheck` and test the outcome on the Objects list:
@@ -1048,6 +1064,7 @@ SELF-AUDIT must confirm which input validations are implemented.
 
 ---
 
+<!-- CODEBLOCK -->
 ### Rule 30: Post-query plausibility alerts (hard)
 
 After querying acoustic measures with clinical significance, check that results fall within plausible ranges. Emit non-blocking warnings via `appendInfoLine:` — never `exitScript:` for out-of-range values (the user may have valid reasons for unusual data).
@@ -1066,6 +1083,7 @@ Also check for `undefined` before any comparison — Praat returns `undefined` f
         appendInfoLine: "WARNING: [measure] returned undefined."
     endif
 
+<!-- /CODEBLOCK -->
 Use the `@emlCheckPlausibility` procedure from the EML library (see EML_PROCEDURE_REGISTRY.md) for a reusable pattern. Its `.fired` is 1 whenever it printed a warning line; its `.inRange` stays 1 for an undefined value.
 
 **Warnings in batch CSVs (hard).** A batch CSV has a status column (`ok`, or why the row has no measures) and a flags column, both named in the plan. Every warning printed for a file, including each "returned undefined" warning, adds a short code to that file's flags cell, codes joined by `;` (`@emlAddFlag`). A reader of the CSV alone can then tell which rows to check. The closing summary's warning count is the number of warning lines printed: add to the counter where each line prints, or add the count a procedure returns (`.fired` from `@emlCheckPlausibility` or from a limit guard such as `@emlWarnAboveHalfTop`, APPENDIX_D §7). Never derive the count from a procedure result that doesn't cover every line it prints.
@@ -1222,6 +1240,7 @@ variable (Rule 35, "Name every measurement number").
 
 ---
 
+<!-- CODEBLOCK -->
 ### Rule 35: Code elegance and DRY (hard)
 
 Inelegance caught during a session is fixed in that session, not queued.
@@ -1252,6 +1271,7 @@ manual implementation would do, use the built-in. And see the vectorization
 rule below — it is a correctness-of-craft requirement, not a style
 preference.
 
+<!-- /CODEBLOCK -->
 ### Vectorize by default; a per-element loop is a last resort (hard)
 
 **The default is the whole-object operation.** Praat's interpreter is slow and
