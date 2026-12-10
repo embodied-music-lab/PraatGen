@@ -112,7 +112,7 @@ check('codeblock: the skill reads the short rules file in place of the full one 
       and 'On that turn and on every later turn while CODEBLOCK mode is on' in BODY
       and 'codeblock mode is on."' not in BODY
       and 'CODEBLOCK mode ends when the user turns on another mode or accepts the offer of the full workflow.' in BODY
-      and '| CODEBLOCK | Experimental. Code for a task of limited scope, with no batching' in RULES
+      and '| `/codeblock` | Experimental. Code for a task of limited scope, with no batching' in RULES
       and '- batch processing: the same analysis repeated over a set of files or a set' in CODEBLOCK_RULES
       and 'more than one input object' not in CODEBLOCK_RULES and 'in the chat' not in CODEBLOCK_RULES[:CODEBLOCK_RULES.index('**Turns.**')]
       and 'build the script' not in CODEBLOCK_RULES[:CODEBLOCK_RULES.index('**Turns.**')]
@@ -154,21 +154,24 @@ for name, text in COMMANDS.items():
           and "If PraatGen isn't running" in body and 'load the praatgen skill with the Skill tool' in body, body)
     check(f'{name}: nothing in it reads as the off command', not re.search(OFF_FORM, text, re.I))
 modes = RULES[RULES.index('**Modes.**'):RULES.index('Modes combine,')]          # the introduction's Modes table
-table = {m.group(1): m.group(2) for m in re.finditer(r'^\| ([A-Z /]+) \| (.+) \|$', modes, re.M)}
-for name, row in {'scaffold': 'SCAFFOLD', 'sandbox': 'SANDBOX', 'auto': 'AUTO', 'debugging': 'DEBUGGING',
-                  'codeblock': 'CODEBLOCK', 'noreview': 'NOREVIEW'}.items():
-    check(f'{name}: its description is its row of the introduction\'s Modes table, word for word',
-          front(COMMANDS[name])[0]['description'] == table[row])
+table = {m.group(1): m.group(2) for m in re.finditer(r'^\| (`/[a-z]+`(?: and `/[a-z]+`)?) \| (.+) \|$', modes, re.M)}
+check('the Modes table: each mode by its command in code font, codeblock after scaffold, verbose and sparse last',
+      '| Command | What it does |' in modes and list(table) == [
+          '`/scaffold`', '`/codeblock`', '`/debugging`', '`/sandbox`', '`/noreview`', '`/auto`', '`/nointro`',
+          '`/verbose` and `/sparse`'], list(table))
+for name in ('scaffold', 'sandbox', 'auto', 'debugging', 'codeblock', 'noreview'):
+    check(f'{name}: its description is its row of the introduction\'s Modes table, word for word, without code font',
+          front(COMMANDS[name])[0]['description'] == table[f'`/{name}`'].replace('`', ''))
 SHARED = 'More or less detailed replies.'
-for name, text in {'sparse': 'SPARSE is the default and uses fewer tokens.',
-                   'verbose': 'VERBOSE works at any step that waits for your GO.'}.items():
-    check(f'{name}: its description is the VERBOSE / SPARSE row\'s shared sentence, then its own',
-          front(COMMANDS[name])[0]['description'] == f'{SHARED} {text}'
-          and table['VERBOSE / SPARSE'].startswith(SHARED) and text in table['VERBOSE / SPARSE'],
+for name, text in {'sparse': '`/sparse` is the default and uses fewer tokens.',
+                   'verbose': '`/verbose` works at any step that waits for your GO.'}.items():
+    check(f'{name}: its description is the verbose and sparse row\'s shared sentence, then its own',
+          front(COMMANDS[name])[0]['description'] == f'{SHARED} {text}'.replace('`', '')
+          and table['`/verbose` and `/sparse`'].startswith(SHARED) and text in table['`/verbose` and `/sparse`'],
           front(COMMANDS[name])[0]['description'])
-check('nointro: its description is the NOINTRO row with "this introduction" made "the introduction", a draft',
+check('nointro: its description is the nointro row with "this introduction" made "the introduction", a draft',
       front(COMMANDS['nointro'])[0]['description'] == P.NOINTRO_MENU
-      == table['NOINTRO'].replace('this introduction', 'the introduction') and P.NOINTRO_MENU in P.DRAFTS,
+      == table['`/nointro`'].replace('this introduction', 'the introduction') and P.NOINTRO_MENU in P.DRAFTS,
       front(COMMANDS['nointro'])[0]['description'])
 check('verify: its description is the introduction\'s sentence on what VERIFY YOUR STATE does',
       'On that command ' + front(COMMANDS['verify'])[0]['description'] in RULES)
@@ -179,6 +182,14 @@ check('SKILL.md states once how keywords and commands combine, with the SANDBOX 
       BODY.count(COMPOSE) == 1 and 'SANDBOX AUTO NOINTRO' in BODY
       and not any(COMPOSE in t for t in COMMANDS.values()), BODY)
 check('SKILL.md lists every command keyword', all(k in BODY for k, _ in B.COMMANDS.values()))
+check('SKILL.md: a mode typed as its command counts anywhere; PraatGen names a mode by its command in code font',
+      'A keyword typed as its command, such as /auto, counts as that keyword anywhere in the message, in any '
+      'capitalization. When you name a mode to the user, write it as its command in code font, such as '
+      '`/sandbox`.' in BODY, BODY)
+check('the introduction names no mode as a capitalized keyword',
+      not re.search(r'\b(SCAFFOLD|SANDBOX|NOREVIEW|DEBUGGING|CODEBLOCK|VERBOSE|SPARSE|NOINTRO|AUTO)\b', B.introduction())
+      and '`PRAATGEN OFF`' in B.introduction() and '`VERIFY YOUR STATE`' in B.introduction(),
+      re.findall(r'\b(SCAFFOLD|SANDBOX|NOREVIEW|DEBUGGING|CODEBLOCK|VERBOSE|SPARSE|NOINTRO|AUTO)\b', B.introduction()))
 check('SKILL.md: every command but off starts PraatGen first',
       'and, except for off, starts PraatGen first if it isn\'t running' in BODY, BODY)
 check('SKILL.md holds the one definition of the off rule',
@@ -198,14 +209,14 @@ check('a start after off reads the rules in full and returns to the current work
       "on. Don't give the introduction again." in BODY, BODY)
 
 # ==== 4. The rules file ====
-check('the full introduction opens with the off line and "I am PraatGen, and I offer expert help with ..."',
-      f'"{P.OFF_LINE}\n\n{P.INTRO_LINE}\n' in RULES and f'\n{P.TAGLINE}\n' not in RULES
+check('the full introduction opens with "I am PraatGen, and I offer expert help with ...", then the off line',
+      f'"{P.INTRO_LINE}\n\n{P.OFF_LINE}\n' in RULES and f'\n{P.TAGLINE}\n' not in RULES
       and P.INTRO_LINE == 'I am PraatGen, and I offer expert help with study design, measurement selection, '
                           'and signal analysis for voice research and clinical measures in Praat.')
 check('a first message that states the task gets the short opening: off line, tagline, restatement, offer',
       '**Second exception: a first message that already states the task.**' in RULES
-      and "Reply with a short opening: the\nresponse's first two paragraphs (the line on turning PraatGen off, "
-          "and the\nline that says what PraatGen is)" in RULES
+      and "Reply with a short opening: the\nresponse's first two paragraphs (the line that says what PraatGen is, "
+          "and\nthe line on turning PraatGen off)" in RULES
       and 'STEP 2 restatement (`RULES_PLANNING.md`)' in RULES and f'"{P.MISSING}" for each item' in RULES
       and f'"{P.OFFER_LINE}"' in RULES)
 check('second exception: a yes goes straight to the PRE-FLIGHT when all four items are present; with items '
@@ -252,7 +263,7 @@ check('third exception: a question with SCAFFOLD already on gets the off line an
       'exception does, then go to\nthe scaffold discussion, without this line.' in third, third)
 check('after a yes (or a by-name request), the first reply opens with the off line once, defined in one place',
       "**After a yes.** When PraatGen started from a yes (skill instructions),\nits first reply opens with the "
-      "response's first paragraph, the line on\nturning PraatGen off, once, then follows the exception that "
+      "response's second paragraph, the line on\nturning PraatGen off, once, then follows the exception that "
       'applies.' in RULES and RULES.count('**After a yes.**') == 1 and RULES.count(P.OFF_LINE) == 1)
 check('the question line is defined once: one copy in the rules, none in SKILL.md, the commands or the README',
       RULES.count(P.QUESTION_LINE) == 1 and P.QUESTION_LINE not in SKILL and P.QUESTION_LINE not in README
@@ -373,7 +384,7 @@ check('first turn: the skill file carries the short opening word for word (off l
       and f'{P.FOLDER_LINE}\n\n{P.OFFER_LINE}' in BODY and 'exactly these five parts' in BODY
       and B.restatement() in RULES and B.restatement().endswith('Producing: [outputs]'))
 check('first turn: the skill file carries the full introduction word for word, for a first message with no task',
-      B.introduction() in BODY and B.introduction() in RULES and B.introduction().startswith(P.OFF_LINE)
+      B.introduction() in BODY and B.introduction() in RULES and B.introduction().startswith(f'{P.INTRO_LINE}\n\n{P.OFF_LINE}\n')
       and '**Models and effort.**' in B.introduction()
       and 'states no task and asks no question' in BODY)
 check('first turn: no read when the first message states a task; every other first turn reads',
@@ -410,7 +421,7 @@ check('checks before delivery: the reviewer starts only after the SELF-AUDIT is 
       and 'While the reviewer works, change nothing in the script, the plan or the audit, and run no checks.' in FLAT)
 check('checks before delivery: the SELF-AUDIT is complete before the review starts',
       'The SELF-AUDIT is complete before the review starts. The review entry is the one part added afterward: '
-      'the result, or "review not run: NOREVIEW".' in FLAT
+      'the result, or "review not run: `/noreview`".' in FLAT
       and 'Its review entry is filled in after the independent review' not in FLAT)
 def _pkb_src(name):
     with open(os.path.join(COWORK, 'pkb', name), encoding='utf-8') as f:
@@ -453,10 +464,10 @@ check('introduction: the four items for a script, then the other things, which l
           "- Explain what a measurement or a result shows and what it can't.",
           '- Show you what Praat can do that you may not know to ask for.',
           '- Plan a larger project, such as a plugin or a multi-step workflow, before any code.'))
-      and "For any of these, reply SCAFFOLD and tell me what's on your mind. Scaffold is a conversation with no code." in RULES
+      and "For any of these, reply `/scaffold` and tell me what's on your mind. Scaffold is a conversation with no code." in RULES
       and "**If you know you'd like me to create a script, please give me:**" in BODY)
 check('SCAFFOLD: the Modes table row and the / menu text say what scaffold is for',
-      '| SCAFFOLD | A conversation with no code: thinking through a research question, choosing measurements, or '
+      '| `/scaffold` | A conversation with no code: thinking through a research question, choosing measurements, or '
       'planning a project.' in RULES and 'A design discussion before any code, for larger projects.' not in RULES
       and 'A conversation with no code: thinking through a research question' in COMMANDS['scaffold'])
 check('PRE-FLIGHT: the starting value of a field with no canonical default is a required question',
@@ -498,7 +509,7 @@ check('after the script is written: the stop for unplanned decisions and open qu
       and 'When the list holds a question, end the turn there. Put every question in one message, as a numbered '
           'list, each with your recommendation, and end the message with this line:' in FLAT
       and P.STOP_LINE == 'Reply GO to continue with my recommendations, answer by number to change any of them, '
-                         'or reply SCAFFOLD to talk them through first.'
+                         'or reply `/scaffold` to talk them through first.'
       and f'"{P.STOP_LINE}" That line is the final content of the turn, and nothing follows it. GO or EXECUTE accepts '
           'every recommendation.' in FLAT
       and 'ask any further question the same way, one per message' not in FLAT
@@ -569,7 +580,7 @@ check('the reference list holds the two sound level sources',
       '10.1044/2017_JSLHR-S-17-0095' in _REFS and '10.1044/2018_AJSLP-17-0009' in _REFS
       and '8. Sound Level' in _REFS)
 check('the delivery message offers a test run beside the test data offer',
-      "\"If you'd like me to test it in my own copy of Praat, reply SANDBOX.\"" in _RULES_FLAT
+      "\"If you'd like me to test it in my own copy of Praat, reply `/sandbox`.\"" in _RULES_FLAT
       and 'Reply TESTDATA for synthetic input files.' in _RULES_FLAT)
 check('self-containment is stated without the plugin',
       'EML plugin installed' not in _RULES_FLAT and 'no plugin installation required' not in _RULES_FLAT
