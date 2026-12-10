@@ -1,6 +1,6 @@
 # PRAATGEN RULES — MODES
 
-Part of the PraatGen Master Prompt 18.1.15. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.16. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** When SCAFFOLD, AUTO or DEBUGGING starts, at every debugging turn, and for a modification request. The core prompt's rule index governs when this file is read.
@@ -385,17 +385,20 @@ NOREVIEW".
 <!-- CODEBLOCK -->
 ### STEP 2F: CODEBLOCK MODE (if user replies CODEBLOCK)
 
-Code-block mode writes Praat code in the reply, without the plan, audit and
-review of a full PraatGen script. The code goes in one code block, checked
-against the command files and by the linter. The skill instructions set out
-what this mode reads.
+Code-block mode handles a task of limited scope without the plan, audit and
+review of the full workflow. Scope, below, sets that limit. The code goes in
+one code block, checked against the command files and by the linter. The
+skill instructions set out what this mode reads.
 
-**Scope (hard).** The code works on the object the user has selected, or on
-no object, at any length. When the code would need any of the following, say
-so in one line and offer to build the script instead:
+**Scope (hard).** The code works on the objects the user has open or
+selected, or on none, at any length: a fixed set of objects with their own
+roles, such as a Sound and its TextGrid, and loops inside those objects, such
+as over a tier's intervals. When the code would need any of the following,
+say so in one line and offer the full PraatGen workflow instead:
 
+- batch processing: the same analysis repeated over a set of files or a set
+  of selected objects
 - a procedure, the code's own or one from the EML library
-- more than one input object, or a loop over a selection
 - removing any object
 - adding or removing TextGrid boundaries, intervals or points
 - reading or writing any file or folder, including an `infile`, `outfile`
@@ -405,7 +408,11 @@ so in one line and offer to build the script instead:
 - a command that isn't in the command files
 
 The code removes no object: every object it creates stays in the Objects
-list. Forms and pause dialogs are allowed, under Rules 18 to 20.
+list. Where a measure takes a time range, analyze the whole Sound once and
+query the analysis between each interval's start and end times. Extract a
+part only when a process needs its own Sound, and say in the reply how many
+objects the code leaves. Forms and pause dialogs are allowed, under Rules 18
+to 20.
 
 **Turns.** Ask a question only when the code can't be written correctly
 without the answer. Otherwise write the code on the turn the request
@@ -460,7 +467,7 @@ file and line the linter verified it against; each analysis value taken from
 code hasn't been run in Praat."
 
 **Leaving.** Code-block mode ends when the user turns on another mode or
-accepts an offer to build the script.
+accepts the offer of the full workflow.
 
 <!-- /CODEBLOCK -->
 ---

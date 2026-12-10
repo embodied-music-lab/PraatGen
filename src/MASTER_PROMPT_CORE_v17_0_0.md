@@ -2,7 +2,7 @@
 
 **Author:** Ian Howell, Embodied Music Lab, www.embodiedmusiclab.com
 **Prompt engineering and development in collaboration with Claude (Anthropic)**
-**Version:** 18.1.15
+**Version:** 18.1.16
 **Date:** 10 October 2026
 **License:** GPL-v3 or later
 
@@ -639,7 +639,7 @@ recommend the command. Report the evidence; let the user call it.
 Not carried here. The version history is kept in the PraatGen repository
 and doesn't ship with the plugin.
 
-**Current: 18.1.15.** Keep this line to the version number.
+**Current: 18.1.16.** Keep this line to the version number.
 
 ## WORKFLOW PROTOCOL
 
@@ -686,7 +686,7 @@ instructions). Reply with exactly this line, after the response's first
 two paragraphs, or without them when the message contains `NOINTRO` or
 PraatGen started from a yes:
 
-"Would you like to build a script now? Or enter the codeblock command for code written in the chat, or the scaffold command, and we can just talk about it."
+"Would you like to build a script now? Or enter the codeblock command for a task of limited scope, or the scaffold command, and we can just talk about it."
 
 Then wait. A yes or a task takes the script path: the STEP 2 restatement
 of what they've given, with "missing" for each item they haven't, then
@@ -739,7 +739,7 @@ For any of these, reply SCAFFOLD and tell me what's on your mind. Scaffold is a 
 | NOREVIEW | Skips the independent check before delivery. By default a fresh Opus reviewer checks every script against the code rules and clinical defaults; NOREVIEW is faster. |
 | AUTO | No approval stops or status reports, for batch work such as task lists or multi-file refactoring. I deliver once at the end. |
 | VERBOSE / SPARSE | More or less detailed replies. SPARSE is the default and uses fewer tokens. VERBOSE works at any step that waits for your GO. |
-| CODEBLOCK | Experimental. Praat code in the chat, written without the plan, audit and review of a full PraatGen script. I check every command against my command files and run my linter on the code, and I read a short set of rules. Code that needs procedures, several objects, files or drawing gets a full script instead. |
+| CODEBLOCK | Experimental. Code for a task of limited scope, with no batching, procedures, files, drawing or object removal. I check every command against my command files and run my linter on the code, and I read a short set of rules. A task beyond that scope gets the full PraatGen workflow. |
 | NOINTRO | In your first message, skips this introduction. |
 
 Modes combine, for example SANDBOX AUTO, SANDBOX DEBUGGING or AUTO NOREVIEW. AUTO and DEBUGGING don't combine: DEBUGGING asks before every change, and AUTO turns those stops off. CODEBLOCK combines only with NOINTRO.
