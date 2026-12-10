@@ -207,13 +207,15 @@ OFF_FORMS = {'lowercase': OFF.lower(), 'mixed case': OFF.title(), 'no space': 'P
              'extra words before it': 'Turn PRAATGENOFF', 'extra words after it': f'{OFF} please',
              'not on the first line': f'Hello\n{OFF}', 'inside a sentence': 'Please turn praatgen off for now.',
              'a doubled letter': 'PRaaaTGEnOFF', 'punctuation between': 'PraatGen: off',
-             'surrounding whitespace': f'  {OFF}  \nPlease continue.'}
+             'surrounding whitespace': f'  {OFF}  \nPlease continue.', 'the command typed': '/off',
+             'the command typed inside a message': 'Thanks, that is all. /off'}
 for why, msg in OFF_FORMS.items():
     check(f'off: {why}', state([*FIRST, prompt(msg), reply('PraatGen is off.')]) == 'off')
 NEAR_MISSES = {'a system-inserted entry': meta(OFF), 'a tool result': result(OFF), 'assistant text': reply(OFF),
                'text an assistant passes to a tool': reply('', tool('SendUserMessage', 'sm', message=OFF)),
                'PraatGen named without off': prompt('PraatGen is on. To start, tell me the task.'),
                'off as part of another word': prompt('praatgen offers this'),
+               '/off inside a path': prompt('the file is in data/off/takes'), '/offer': prompt('see /offer'),
                'praatgen and off far apart': prompt('Use praatgen for this, and switch the lights off.'),
                '"of" with one f': prompt('PraatGen of course'),
                '"of" with one f, lowercase, mid-sentence': prompt('Is praatgen of any use for vibrato?')}

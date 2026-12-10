@@ -54,8 +54,8 @@ WHEN = FIELDS['when_to_use']
 check('the / menu text is the tagline', FIELDS['description'] == P.TAGLINE, FIELDS['description'])
 check('when_to_use starts PraatGen by name in any wording or capitalization, and on a yes',
       'asks for PraatGen by name in any wording or capitalization' in WHEN and 'says yes' in WHEN, WHEN)
-check('when_to_use carries the suggestion line, with "type / and choose praatgen"',
-      P.SUGGESTION in WHEN and 'typing / and choosing praatgen' in P.SUGGESTION, WHEN)
+check('when_to_use carries the suggestion line, with "typing `/praatgen`"',
+      P.SUGGESTION in WHEN and 'typing `/praatgen`' in P.SUGGESTION, WHEN)
 check('when_to_use waits after the suggestion', 'reply with one plain line and wait' in WHEN, WHEN)
 check('when_to_use: a reply that could mean yes, such as "yes, go ahead", is a yes',
       'A reply that could mean yes, such as "yes, go ahead", is a yes.' in WHEN, WHEN)
@@ -173,7 +173,7 @@ check('nointro: its description is the nointro row with "this introduction" made
       front(COMMANDS['nointro'])[0]['description'] == P.NOINTRO_MENU
       == table['`/nointro`'].replace('this introduction', 'the introduction') and P.NOINTRO_MENU in P.DRAFTS,
       front(COMMANDS['nointro'])[0]['description'])
-check('verify: its description is the introduction\'s sentence on what VERIFY YOUR STATE does',
+check('verify: its description is the introduction\'s sentence on what /verify does',
       'On that command ' + front(COMMANDS['verify'])[0]['description'] in RULES)
 check('off: its description is the introduction\'s sentence on what turning PraatGen off does',
       front(COMMANDS['off'])[0]['description'] == P.OFF_EFFECT and P.OFF_EFFECT in RULES)
@@ -184,11 +184,13 @@ check('SKILL.md states once how keywords and commands combine, with the SANDBOX 
 check('SKILL.md lists every command keyword', all(k in BODY for k, _ in B.COMMANDS.values()))
 check('SKILL.md: a mode typed as its command counts anywhere; PraatGen names a mode by its command in code font',
       'A keyword typed as its command, such as /auto, counts as that keyword anywhere in the message, in any '
-      'capitalization. When you name a mode to the user, write it as its command in code font, such as '
-      '`/sandbox`.' in BODY, BODY)
+      'capitalization. When you name a mode or command to the user, write it as its command in code font, such as '
+      '`/sandbox` or `/off`.' in BODY, BODY)
 check('the introduction names no mode as a capitalized keyword',
       not re.search(r'\b(SCAFFOLD|SANDBOX|NOREVIEW|DEBUGGING|CODEBLOCK|VERBOSE|SPARSE|NOINTRO|AUTO)\b', B.introduction())
-      and '`PRAATGEN OFF`' in B.introduction() and '`VERIFY YOUR STATE`' in B.introduction(),
+      and 'type `/off` in any message' in B.introduction() and 'type `/verify`' in B.introduction()
+      and 'PRAATGEN OFF' not in B.introduction() and 'VERIFY YOUR STATE' not in B.introduction()
+      and 'choose praatgen' not in B.introduction() and 'type `/praatgen`' in B.introduction(),
       re.findall(r'\b(SCAFFOLD|SANDBOX|NOREVIEW|DEBUGGING|CODEBLOCK|VERBOSE|SPARSE|NOINTRO|AUTO)\b', B.introduction()))
 check('SKILL.md: every command but off starts PraatGen first',
       'and, except for off, starts PraatGen first if it isn\'t running' in BODY, BODY)
