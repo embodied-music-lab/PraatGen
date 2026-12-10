@@ -47,7 +47,7 @@ form: "Input"
     infile: "Sound file", "take.wav"
 endform
 '''),
-    ('removing an object blocks', 1, ['Code-block scope: 1 BLOCKING', 'removes an object'], '''
+    ('removing an object blocks', 1, ['Code-block scope: 1 BLOCKING', 'removes an object', 'offer the full workflow'], '''
 sound = selected ("Sound")
 intensity = To Intensity: 100, 0, "yes"
 removeObject: intensity
@@ -59,10 +59,45 @@ procedure half: .x
     .result = .x / 2
 endproc
 '''),
-    ('a loop over the selection blocks', 2, ['Code-block scope: 2 BLOCKING', 'more than one selected object'], '''
+    ('a loop over the selection blocks as batch processing', 2, ['Code-block scope: 2 BLOCKING', 'batch processing'], '''
 nSounds = numberOfSelected ("Sound")
 for iSound to nSounds
     sound = selected ("Sound", iSound)
+endfor
+'''),
+    ('a Sound and its TextGrid, measured per labeled interval, pass', 0, ['Code-block scope: no findings'], '''
+sound = selected ("Sound")
+textGrid = selected ("TextGrid")
+selectObject: sound
+intensity = To Intensity: 100, 0, "yes"
+selectObject: textGrid
+nIntervals = Get number of intervals: 1
+for iInterval to nIntervals
+    selectObject: textGrid
+    startTime = Get start time of interval: 1, iInterval
+    endTime = Get end time of interval: 1, iInterval
+    selectObject: intensity
+    meanDb = Get mean: startTime, endTime, "energy"
+endfor
+'''),
+    ('two Sounds selected by position pass', 0, ['Code-block scope: no findings'], '''
+first = selected ("Sound", 1)
+second = selected ("Sound", 2)
+selectObject: first
+firstDuration = Get total duration
+selectObject: second
+secondDuration = Get total duration
+'''),
+    ('extracting each labeled interval passes', 0, ['Code-block scope: no findings'], '''
+sound = selected ("Sound")
+textGrid = selected ("TextGrid")
+nIntervals = Get number of intervals: 1
+for iInterval to nIntervals
+    selectObject: textGrid
+    startTime = Get start time of interval: 1, iInterval
+    endTime = Get end time of interval: 1, iInterval
+    selectObject: sound
+    part = Extract part: startTime, endTime, "rectangular", 1, "no"
 endfor
 '''),
     ('a TextGrid boundary edit blocks', 1, ['Code-block scope: 1 BLOCKING', 'TextGrid boundary'], '''
