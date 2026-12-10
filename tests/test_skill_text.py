@@ -105,9 +105,32 @@ check('the naming rule governs text written to the user, and says the Skill tool
       in B.NAMING, B.NAMING)
 
 # ==== 3. Mode commands ====
-check('one command per mode: scaffold, sandbox, auto, debugging, noreview, verbose, sparse, nointro, off, verify',
-      sorted(COMMANDS) == sorted(['scaffold', 'sandbox', 'auto', 'debugging', 'noreview', 'verbose', 'sparse',
-                                  'nointro', 'off', 'verify']), sorted(COMMANDS))
+CODEBLOCK_RULES = read('skills', 'praatgen', 'pkb', 'PRAATGEN_RULES_CODEBLOCK.md')
+check('codeblock: the skill reads the short rules file in place of the full one on every codeblock turn, the '
+      'short file opens with STEP 2F and ends with its own marker, and code opens with the credit header',
+      "The other exception is code-block mode." in BODY and 'PRAATGEN_RULES_CODEBLOCK.md' in BODY
+      and 'On that turn and on every later turn while CODEBLOCK mode is on' in BODY
+      and 'codeblock mode is on."' not in BODY
+      and 'CODEBLOCK mode ends when the user turns on another mode or accepts an offer to build the script.' in BODY
+      and '| CODEBLOCK | Experimental. Praat code in the chat, written without the plan' in RULES
+      and 'a few lines' not in RULES.lower() and 'a few lines' not in CODEBLOCK_RULES.lower()
+      and '**Header (hard).**' in CODEBLOCK_RULES and '# Framework: EML PraatGen by Ian Howell' in CODEBLOCK_RULES
+      and '# Code generation: Claude (Anthropic)' in CODEBLOCK_RULES
+      and '# Written with CODEBLOCK mode (currently experimental). Please send feedback to office@embodiedmusiclab.com.' in CODEBLOCK_RULES
+      and '**Guards (hard).**' in CODEBLOCK_RULES and '**Numbers (hard).**' in CODEBLOCK_RULES
+      and '- removing any object' in CODEBLOCK_RULES and 'The code removes no object' in CODEBLOCK_RULES
+      and '### Rule 29: Input validation guards (hard)' in CODEBLOCK_RULES and '**B) Duration sanity:**' in CODEBLOCK_RULES
+      and '**C) Sampling rate awareness:**' in CODEBLOCK_RULES and '**D) Multi-channel' not in CODEBLOCK_RULES
+      and '**PRE-FLIGHT channel query' not in CODEBLOCK_RULES and '### Rule 30: Post-query plausibility alerts (hard)' in CODEBLOCK_RULES
+      and '@emlCheckPlausibility' not in CODEBLOCK_RULES and '### Rule 22: Info window output (hard)' in CODEBLOCK_RULES
+      and '@eml_fixed' not in CODEBLOCK_RULES and '### Rule 37:' in CODEBLOCK_RULES and '### Rule 28:' not in CODEBLOCK_RULES
+      and 'script header' not in CODEBLOCK_RULES[:CODEBLOCK_RULES.index('**Sources (hard).**')]
+      and CODEBLOCK_RULES.index('### STEP 2F: CODEBLOCK MODE') < CODEBLOCK_RULES.index('### Rule 1: Modern syntax')
+      and CODEBLOCK_RULES.rstrip().endswith('Marker: reed-4820') and '<!-- CODEBLOCK -->' not in CODEBLOCK_RULES
+      and '<!-- CODEBLOCK -->' not in RULES and '### STEP 2F: CODEBLOCK MODE' in RULES)
+check('one command per mode: scaffold, sandbox, auto, debugging, codeblock, noreview, verbose, sparse, nointro, off, verify',
+      sorted(COMMANDS) == sorted(['scaffold', 'sandbox', 'auto', 'debugging', 'codeblock', 'noreview', 'verbose',
+                                  'sparse', 'nointro', 'off', 'verify']), sorted(COMMANDS))
 TEMPLATE = None
 for name, text in COMMANDS.items():
     fields, body = front(text)
@@ -130,7 +153,7 @@ for name, text in COMMANDS.items():
 modes = RULES[RULES.index('**Modes.**'):RULES.index('Modes combine,')]          # the introduction's Modes table
 table = {m.group(1): m.group(2) for m in re.finditer(r'^\| ([A-Z /]+) \| (.+) \|$', modes, re.M)}
 for name, row in {'scaffold': 'SCAFFOLD', 'sandbox': 'SANDBOX', 'auto': 'AUTO', 'debugging': 'DEBUGGING',
-                  'noreview': 'NOREVIEW'}.items():
+                  'codeblock': 'CODEBLOCK', 'noreview': 'NOREVIEW'}.items():
     check(f'{name}: its description is its row of the introduction\'s Modes table, word for word',
           front(COMMANDS[name])[0]['description'] == table[row])
 SHARED = 'More or less detailed replies.'
@@ -216,9 +239,10 @@ check('third exception: exactly the approved line, after the off line and taglin
 check('third exception: a yes or a task takes the script path (restatement, then PRE-FLIGHT as NOINTRO sets out)',
       'A yes or a task takes the script path: the STEP 2 restatement\nof what they\'ve given, with '
       f'"{P.MISSING}" for each item they haven\'t, then\nthe PRE-FLIGHT as NOINTRO sets out.' in third, third)
-check('third exception: the scaffold command or SCAFFOLD goes to scaffold, and the two paths never mix',
-      'The scaffold command or `SCAFFOLD`\nstarts scaffold (STEP 2A, `RULES_MODES.md`). Take one path, never a mix '
-      'of\nthe two.' in third, third)
+check('third exception: the scaffold command or SCAFFOLD goes to scaffold, the codeblock command or CODEBLOCK '
+      'to code-block mode, and the paths never mix',
+      'The scaffold command or `SCAFFOLD`\nstarts scaffold (STEP 2A, `RULES_MODES.md`). The codeblock command or\n'
+      '`CODEBLOCK` starts code-block mode (STEP 2F, `RULES_MODES.md`). Take one\npath, never a mix.' in third, third)
 check('third exception: a question with SCAFFOLD already on gets the off line and tagline as for a task, then '
       'the scaffold discussion, without the line',
       "When the first message itself turns `SCAFFOLD` on, give the\nresponse's first two paragraphs as the second "
@@ -353,7 +377,7 @@ check('first turn: no read when the first message states a task; every other fir
       "Don't read the file on that turn." in BODY and 'Every other first turn reads the file first.' in BODY
       and 'Read the file in full at the start of the next turn' in BODY
       and 'Always read the file in full on the first turn of the conversation' not in BODY
-      and 'with one exception: scaffold discussion.' in BODY and 'two exceptions' not in BODY
+      and 'with two exceptions: scaffold discussion and code-block mode.' in BODY and 'one exception' not in BODY
       and 'second exception' not in BODY and 'The exception is scaffold discussion. While SCAFFOLD mode is on,' in BODY)
 check('first turn: the skill file checks the first turn before it states the read rule, and that turn gets no '
       'announcement line and no rules line',
