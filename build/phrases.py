@@ -9,8 +9,8 @@ his approval; BUILD.md quotes each one under "Copy awaiting Ian".
 # The / menu text, and the plugin's one-line description.
 TAGLINE = ('Expert help with study design, measurement selection, and signal analysis '
            'for voice research and clinical measures in Praat.')
-# The introduction's second paragraph, in PraatGen's own voice: the tagline as a sentence
-# (approved 3 Dec 2026).
+# The introduction's opening line, in PraatGen's own voice: the tagline as a sentence
+# (approved 3 Dec 2026; first since 9 Dec 2026).
 INTRO_LINE = 'I am PraatGen, and I offer e' + TAGLINE[1:]
 # The off command as the user is told to type it.
 OFF_COMMAND = 'PRAATGEN OFF'
@@ -19,8 +19,8 @@ OFF_EFFECT = ("I'll stop reading and applying my rules for the rest of this sess
               'so ordinary conversation costs nothing extra.')
 # How to turn PraatGen back on (the end of the introduction's off line).
 BACK_ON = 'To turn me back on, type / and choose praatgen.'
-# The introduction's opening line.
-OFF_LINE = f'To turn PraatGen off, type {OFF_COMMAND} in any message. {OFF_EFFECT} {BACK_ON}'
+# The introduction's second paragraph.
+OFF_LINE = f'To turn PraatGen off, type `{OFF_COMMAND}` in any message. {OFF_EFFECT} {BACK_ON}'
 # The line Claude gives a user who asks for work in PraatGen's areas while it isn't running.
 SUGGESTION = ("PraatGen can help with this; start it by typing / and choosing praatgen, "
               "or tell me to go ahead without it.")
@@ -33,7 +33,7 @@ WAIT_LINE = ('Hold on, I have to go read my rules and reference files. This may 
              'depending on how complicated your task is.')
 # The line that ends the message at the stop for unplanned decisions and open questions (approved 3 Dec 2026).
 STOP_LINE = ('Reply GO to continue with my recommendations, answer by number to change any of them, '
-             'or reply SCAFFOLD to talk them through first.')
+             'or reply `/scaffold` to talk them through first.')
 # The short opening's line on connecting a folder (approved 3 Dec 2026).
 FOLDER_LINE = 'If you connect a folder to this conversation, I save the script and my working files there as I work.'
 # The introduction's paragraph on saving files (approved 3 Dec 2026).
@@ -42,9 +42,9 @@ SAVING_FILES = ('**Saving files.** If you connect a folder to this conversation,
                 'Without one, I send each file in the chat.')
 # The same line when the first message also turns SCAFFOLD on (approved 28 Nov 2026).
 SCAFFOLD_OFFER_LINE = OFFER_TEMPLATE.format('the scaffold discussion')
-# The reply to a first message that is a question (3.1.17 wording, quoted to Ian 9 Dec 2026).
-QUESTION_LINE = ('Would you like to build a script now? Or enter the codeblock command for a task '
-                 'of limited scope, or the scaffold command, and we can just talk about it.')
+# The reply to a first message that is a question (3.1.18 wording, quoted to Ian 9 Dec 2026).
+QUESTION_LINE = ('Would you like to build a script now? Or enter `/codeblock` for a task '
+                 'of limited scope, or `/scaffold`, and we can just talk about it.')
 # The plugin's description (plugin.json) and its README's "What PraatGen is" section are the
 # repository README's section of that name, taken by build_plugin.py (what_it_is).
 

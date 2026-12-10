@@ -34,7 +34,7 @@ USAGE_LOG_SUFFIX = 'usagelog'                    # names the test build's folder
 
 NAME = 'praatgen'
 PLUGIN_FOLDER = 'plugin'                        # the built plugin, the folder the marketplace points at
-VERSION = '3.1.17'
+VERSION = '3.1.18'
 MODES_DIR = 'skills'                             # one skill folder per mode command, beside the praatgen skill
 LEGACY_COMMANDS_DIR = 'commands'                 # the older format, removed if an earlier build left it
 # Only the user runs a mode command; Claude never loads one on its own.
@@ -124,20 +124,25 @@ def found(pattern, text):
     return m.group(1)
 
 
-MODES_TABLE = '| Keyword | What it does |'      # the header of the introduction's Modes table
+MODES_TABLE = '| Command | What it does |'      # the header of the introduction's Modes table
+
+
+def plain(text):
+    """Text for the / menu, which shows no code font."""
+    return text.replace('`', '')
 
 
 def row(key):
-    """A keyword's row of the introduction's Modes table, as its / menu text."""
-    return lambda rules: found(rf'^\| {re.escape(key)} \| (.+) \|$', rules[rules.index(MODES_TABLE):])
+    """A command's row of the introduction's Modes table, as its / menu text."""
+    return lambda rules: plain(found(rf'^\| {re.escape(key)} \| (.+) \|$', rules[rules.index(MODES_TABLE):]))
 
 
-def shared_and_own(key, keyword):
-    """A shared Modes table row's first sentence, then its sentence that starts with the keyword, as that
-    keyword's / menu text."""
+def shared_and_own(key, command):
+    """A shared Modes table row's first sentence, then its sentence that starts with the command, as that
+    command's / menu text."""
     def text(rules):
         r = row(key)(rules)
-        return f"{found(r'^([^.]*\.)', r)} {found(rf'\b({re.escape(keyword)} [^.]*\.)', r)}"
+        return f"{found(r'^([^.]*\.)', r)} {found(rf'(?<!\S)({re.escape(command)} [^.]*\.)', r)}"
     return text
 
 
@@ -156,16 +161,17 @@ def phrase(text):
 
 
 # The mode commands: file name -> (the keyword it applies, its / menu text from the rules text).
+SHARED_ROW = '`/verbose` and `/sparse`'     # the Modes table row the verbose and sparse commands share
 COMMANDS = {
-    'scaffold': ('SCAFFOLD', row('SCAFFOLD')),
-    'sandbox': ('SANDBOX', row('SANDBOX')),
-    'auto': ('AUTO', row('AUTO')),
-    'debugging': ('DEBUGGING', row('DEBUGGING')),
-    'codeblock': ('CODEBLOCK', row('CODEBLOCK')),
-    'noreview': ('NOREVIEW', row('NOREVIEW')),
-    'verbose': ('VERBOSE', shared_and_own('VERBOSE / SPARSE', 'VERBOSE')),
-    'sparse': ('SPARSE', shared_and_own('VERBOSE / SPARSE', 'SPARSE')),
-    'nointro': ('NOINTRO', reworded('NOINTRO', 'this introduction', 'the introduction', P.NOINTRO_MENU)),
+    'scaffold': ('SCAFFOLD', row('`/scaffold`')),
+    'codeblock': ('CODEBLOCK', row('`/codeblock`')),
+    'debugging': ('DEBUGGING', row('`/debugging`')),
+    'sandbox': ('SANDBOX', row('`/sandbox`')),
+    'noreview': ('NOREVIEW', row('`/noreview`')),
+    'auto': ('AUTO', row('`/auto`')),
+    'nointro': ('NOINTRO', reworded('`/nointro`', 'this introduction', 'the introduction', P.NOINTRO_MENU)),
+    'verbose': ('VERBOSE', shared_and_own(SHARED_ROW, '/verbose')),
+    'sparse': ('SPARSE', shared_and_own(SHARED_ROW, '/sparse')),
     'off': (P.OFF_COMMAND, phrase(P.OFF_EFFECT)),
     'verify': ('VERIFY YOUR STATE', lambda rules: found(r'On that command (I .+)$', rules)),
 }
@@ -197,7 +203,9 @@ def commands_paragraph():
             'after a command, or several in one message, with or without a command (for example, pick '
             'praatgen, then type SANDBOX AUTO NOINTRO followed by the task). Apply them together, as if '
             'typed together at the start of the message, within the combinations the rules allow. The '
-            "text after them is the user's message.")
+            "text after them is the user's message. A keyword typed as its command, such as /auto, counts as "
+            'that keyword anywhere in the message, in any capitalization. When you name a mode to the user, '
+            'write it as its command in code font, such as `/sandbox`.')
 
 
 def off_paragraph():
@@ -243,7 +251,7 @@ def restatement():
 def introduction():
     """The full introduction, as the rules file has it (the core's "Respond with:" text)."""
     with open(os.path.join(WORK, 'pkb', RULES), encoding='utf-8') as f:
-        m = re.search(r'^Respond with:\n\n"(To turn PraatGen off, .*?)"\n\nDo not proceed to PRE-FLIGHT', f.read(), re.M | re.S)
+        m = re.search(r'^Respond with:\n\n"(I am PraatGen, .*?)"\n\nDo not proceed to PRE-FLIGHT', f.read(), re.M | re.S)
     if not m:
         sys.exit(f'{RULES}: the introduction was not found')
     return m.group(1)
@@ -258,7 +266,7 @@ def first_turn_paragraph():
             'in full at the start of the next turn, whatever the user replies. Every other first turn reads '
             'the file first.\n\n'
             'The first message states a task. Reply with exactly these five parts and nothing else:\n\n'
-            f'{P.OFF_LINE}\n\n{P.INTRO_LINE}\n\n{restatement()}\n\n{P.FOLDER_LINE}\n\n{P.OFFER_LINE}\n\n'
+            f'{P.INTRO_LINE}\n\n{P.OFF_LINE}\n\n{restatement()}\n\n{P.FOLDER_LINE}\n\n{P.OFFER_LINE}\n\n'
             f'Write "{P.MISSING}" for an item the message didn\'t give. Then wait.\n\n'
             'The first message states no task and asks no question, such as a greeting or "I\'d like to '
             'write a script". Reply with exactly this introduction and nothing else, then wait:\n\n'
