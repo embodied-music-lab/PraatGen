@@ -12,17 +12,20 @@ TAGLINE = ('Expert help with study design, measurement selection, and signal ana
 # The introduction's opening line, in PraatGen's own voice: the tagline as a sentence
 # (approved 3 Dec 2026; first since 9 Dec 2026).
 INTRO_LINE = 'I am PraatGen, and I offer e' + TAGLINE[1:]
-# The off command as the user is told to type it.
+# The typed off phrase, still accepted anywhere in a message.
 OFF_COMMAND = 'PRAATGEN OFF'
+# The commands as the user is told to type them.
+OFF_SLASH = '/off'
+START_SLASH = '/praatgen'
 # What turning PraatGen off does (the introduction's off line, and the off command's / menu text).
 OFF_EFFECT = ("I'll stop reading and applying my rules for the rest of this session, "
               'so ordinary conversation costs nothing extra.')
 # How to turn PraatGen back on (the end of the introduction's off line).
-BACK_ON = 'To turn me back on, type / and choose praatgen.'
+BACK_ON = f'To turn me back on, type `{START_SLASH}`.'
 # The introduction's second paragraph.
-OFF_LINE = f'To turn PraatGen off, type `{OFF_COMMAND}` in any message. {OFF_EFFECT} {BACK_ON}'
+OFF_LINE = f'To turn PraatGen off, type `{OFF_SLASH}` in any message. {OFF_EFFECT} {BACK_ON}'
 # The line Claude gives a user who asks for work in PraatGen's areas while it isn't running.
-SUGGESTION = ("PraatGen can help with this; start it by typing / and choosing praatgen, "
+SUGGESTION = (f"PraatGen can help with this; start it by typing `{START_SLASH}`, "
               "or tell me to go ahead without it.")
 # The opening, when the first message already states the task: the line after the restatement,
 # naming the step a yes goes straight to (approved 28 Nov 2026).

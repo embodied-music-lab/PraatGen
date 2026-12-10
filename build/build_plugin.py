@@ -34,7 +34,7 @@ USAGE_LOG_SUFFIX = 'usagelog'                    # names the test build's folder
 
 NAME = 'praatgen'
 PLUGIN_FOLDER = 'plugin'                        # the built plugin, the folder the marketplace points at
-VERSION = '3.1.18'
+VERSION = '3.1.19'
 MODES_DIR = 'skills'                             # one skill folder per mode command, beside the praatgen skill
 LEGACY_COMMANDS_DIR = 'commands'                 # the older format, removed if an earlier build left it
 # Only the user runs a mode command; Claude never loads one on its own.
@@ -204,14 +204,14 @@ def commands_paragraph():
             'praatgen, then type SANDBOX AUTO NOINTRO followed by the task). Apply them together, as if '
             'typed together at the start of the message, within the combinations the rules allow. The '
             "text after them is the user's message. A keyword typed as its command, such as /auto, counts as "
-            'that keyword anywhere in the message, in any capitalization. When you name a mode to the user, '
-            'write it as its command in code font, such as `/sandbox`.')
+            'that keyword anywhere in the message, in any capitalization. When you name a mode or command to the user, '
+            'write it as its command in code font, such as `/sandbox` or `/off`.')
 
 
 def off_paragraph():
     """The off rule, defined here only."""
     return (f'When a message from the user asks to turn PraatGen off ({P.OFF_COMMAND} in any capitalization, '
-            f'anywhere in the message, with or without the space, or the {OFF_NAME} command), PraatGen is off '
+            f'anywhere in the message, with or without the space, or /{OFF_NAME} anywhere in the message), PraatGen is off '
             f"from that message on. Don't read {RULES}, don't open replies with the rules line, and don't "
             f'apply PraatGen\'s rules. Reply "{P.OFF_REPLY}", then answer the rest of the message as usual. '
             'When PraatGen starts again later in the conversation (the / menu pick, any command, or a request '
