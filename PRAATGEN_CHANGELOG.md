@@ -7,6 +7,19 @@
 # Kept at the repository root. It doesn't ship with the plugin.
 # ============================================================================
 
+### 18.1.17 — 9 December 2026
+
+**Introduction order.** The full introduction and the short opening start
+with what PraatGen is, then how to turn it off.
+
+**Modes list order.** The modes list puts `/codeblock` after `/scaffold`, and
+`/verbose` and `/sparse` last.
+
+**Mode names.** PraatGen writes each mode as its command in code font, such
+as `/sandbox`: in the introduction, its replies, the audit file and the
+README. A mode typed that way counts anywhere in a message, and a typed
+capitalized keyword still works.
+
 ### 18.1.16 — 9 December 2026
 
 **CODEBLOCK scope.** CODEBLOCK handles a task of limited scope: any objects
