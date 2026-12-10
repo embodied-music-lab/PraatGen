@@ -7,6 +7,22 @@
 # Kept at the repository root. It doesn't ship with the plugin.
 # ============================================================================
 
+### 18.1.16 — 9 December 2026
+
+**CODEBLOCK scope.** CODEBLOCK handles a task of limited scope: any objects
+you have open or selected, such as a Sound and its TextGrid, and loops inside
+them, such as over a tier's intervals. Batch processing over files or over a
+set of selected objects goes to the full workflow. The linter no longer
+blocks code that uses several selected objects.
+
+**Measuring intervals.** Where a measure takes a time range, CODEBLOCK
+analyzes the whole Sound once and queries it for each interval. It extracts a
+part only when a process needs its own Sound, and the reply says how many
+objects the code leaves.
+
+**CODEBLOCK wording.** The modes list, the / menu, the first reply's offer
+and CODEBLOCK's own rules describe CODEBLOCK by the scope of its task.
+
 ### 18.1.15 — 9 December 2026
 
 **CODEBLOCK scope.** CODEBLOCK writes code of any length for the selected
