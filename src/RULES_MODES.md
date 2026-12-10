@@ -1,6 +1,6 @@
 # PRAATGEN RULES — MODES
 
-Part of the PraatGen Master Prompt 18.1.16. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.17. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** When SCAFFOLD, AUTO or DEBUGGING starts, at every debugging turn, and for a modification request. The core prompt's rule index governs when this file is read.
@@ -378,7 +378,7 @@ CHECKPOINTS step 3). It is the last check, after the lint and the SELF-AUDIT;
 in DEBUGGING it covers only the changed code. NOREVIEW
 turns it off and combines with every other mode. With NOREVIEW, delivery runs
 the lint and the SELF-AUDIT, and the SELF-AUDIT states "review not run:
-NOREVIEW".
+`/noreview`".
 
 ---
 

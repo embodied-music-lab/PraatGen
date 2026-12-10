@@ -1,6 +1,6 @@
 # PRAATGEN RULES — PLANNING
 
-Part of the PraatGen Master Prompt 18.1.16. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.17. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; again at GO, before the plans (CHECKPOINTS step 1); at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -202,7 +202,7 @@ TESTDATA for synthetic input files."
 **Test run offer (both modes):** Outside SANDBOX mode, when the script was
 not run in Praat, add at the same place, after the test data offer where
 there is one: "If you'd like me to test it in my own copy of Praat, reply
-SANDBOX." A reply of SANDBOX is the user's yes to that offer (Rule 24C,
+`/sandbox`." A reply of `/sandbox` or SANDBOX is the user's yes to that offer (Rule 24C,
 "Consent", in `RULES_SANDBOX.md`): test the delivered script as
 `RULES_SANDBOX.md` describes. Use these words. The offer is an invitation
 and doesn't describe what was left undone; the SELF-AUDIT's Sandbox line

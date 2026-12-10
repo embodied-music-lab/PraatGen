@@ -1,6 +1,6 @@
 # PRAATGEN RULES — AUDIT
 
-Part of the PraatGen Master Prompt 18.1.16. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.17. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT; again before every SELF-AUDIT (CHECKPOINTS step 3). The core prompt's rule index governs when this file is read.
@@ -157,7 +157,7 @@ attest "compliant."
        sent before code: yes/no / written, not sent (AUTO) / n/a (DEBUGGING,
        Step 5); RULES_CODE.md read in full before code: yes/no; lint output
        pasted below, or "not run: reason"; review result on Opus or higher,
-       or "review not run: NOREVIEW", or "not run: reason"]
+       or "review not run: `/noreview`", or "not run: reason"]
 
     ✓ **Lint notes (CHECKPOINTS step 3):** [each NOTE in the final lint output, with its lint line and the reason the script is right as it stands; notes from one check that share one reason may share one line; or "no notes". A NOTE with no reason is an open item]
 
@@ -171,7 +171,7 @@ attest "compliant."
        changed and why; or "none"]
 
     ✓ **Sandbox (SANDBOX mode):** [platform, Praat version and result of each
-       test, or "not SANDBOX"]
+       test, or "`/sandbox` off"]
 
     ✓ **Task coverage:** [each row of the plan's `Requested | Produced by`
        table with the script line that produces it; each dropped item with
