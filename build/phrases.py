@@ -42,9 +42,9 @@ SAVING_FILES = ('**Saving files.** If you connect a folder to this conversation,
                 'Without one, I send each file in the chat.')
 # The same line when the first message also turns SCAFFOLD on (approved 28 Nov 2026).
 SCAFFOLD_OFFER_LINE = OFFER_TEMPLATE.format('the scaffold discussion')
-# The reply to a first message that is a question (approved 28 Nov 2026).
-QUESTION_LINE = ('Would you like to build a script now? Or enter the scaffold command, '
-                 'and we can just talk about it.')
+# The reply to a first message that is a question (3.1.16 wording, quoted to Ian 9 Dec 2026).
+QUESTION_LINE = ('Would you like to build a script now? Or enter the codeblock command for code '
+                 'written in the chat, or the scaffold command, and we can just talk about it.')
 # The plugin's description (plugin.json) and its README's "What PraatGen is" section are the
 # repository README's section of that name, taken by build_plugin.py (what_it_is).
 

@@ -34,7 +34,7 @@ USAGE_LOG_SUFFIX = 'usagelog'                    # names the test build's folder
 
 NAME = 'praatgen'
 PLUGIN_FOLDER = 'plugin'                        # the built plugin, the folder the marketplace points at
-VERSION = '3.1.13'
+VERSION = '3.1.16'
 MODES_DIR = 'skills'                             # one skill folder per mode command, beside the praatgen skill
 LEGACY_COMMANDS_DIR = 'commands'                 # the older format, removed if an earlier build left it
 # Only the user runs a mode command; Claude never loads one on its own.
@@ -161,6 +161,7 @@ COMMANDS = {
     'sandbox': ('SANDBOX', row('SANDBOX')),
     'auto': ('AUTO', row('AUTO')),
     'debugging': ('DEBUGGING', row('DEBUGGING')),
+    'codeblock': ('CODEBLOCK', row('CODEBLOCK')),
     'noreview': ('NOREVIEW', row('NOREVIEW')),
     'verbose': ('VERBOSE', shared_and_own('VERBOSE / SPARSE', 'VERBOSE')),
     'sparse': ('SPARSE', shared_and_own('VERBOSE / SPARSE', 'SPARSE')),
@@ -218,7 +219,7 @@ def command_body(name, keyword):
                 f'answer the message as usual. The rest of the message: {ARGUMENTS}')
     return (f'Apply the PraatGen keyword {keyword} exactly as PraatGen\'s rules define it. If PraatGen '
             "isn't running in this conversation, start it first: load the praatgen skill with the Skill "
-            'tool and follow its instructions, including the full read of its rules. Treat what follows '
+            'tool and follow its instructions, which say what to read. Treat what follows '
             f'as the user\'s message, typed after {keyword}: {ARGUMENTS}')
 
 
