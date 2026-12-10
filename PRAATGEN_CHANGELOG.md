@@ -7,6 +7,49 @@
 # Kept at the repository root. It doesn't ship with the plugin.
 # ============================================================================
 
+### 18.1.15 — 9 December 2026
+
+**CODEBLOCK scope.** CODEBLOCK writes code of any length for the selected
+object. It offers a full script when the code needs a procedure, several
+input objects or a loop over a selection, removing an object, adding or
+removing TextGrid boundaries, intervals or points, reading or writing a file
+or folder, drawing, a computed value, or a command outside the command files.
+The linter blocks each of these that it can find. Code from CODEBLOCK removes
+no object.
+
+**CODEBLOCK guards.** Code from CODEBLOCK checks the channel count, duration
+and sampling rate of the Sound it analyzes, warns about undefined and
+implausible measures, rounds numbers before it prints them, and follows the
+dialog conventions.
+
+**CODEBLOCK header.** A fourth header line says the code was written with
+CODEBLOCK mode, which is experimental, and where to send feedback.
+
+### 18.1.14 — 9 December 2026
+
+**CODEBLOCK reads its rules every turn.** In CODEBLOCK mode, PraatGen reads
+its short set of rules on every turn, so each new request is written under
+them. The mode ends when you turn on another mode or accept PraatGen's offer
+to build a script.
+
+**CODEBLOCK header.** Code from CODEBLOCK mode opens with three comment lines
+crediting EML PraatGen by Ian Howell and the model that wrote the code.
+
+**CODEBLOCK is experimental.** The list of modes, and the codeblock command
+in the / menu, mark CODEBLOCK as experimental.
+
+### 18.1.13 — 9 December 2026
+
+**CODEBLOCK mode.** Type CODEBLOCK, or pick codeblock from the / menu, to get
+a few lines of Praat code for a specific question, in the chat. PraatGen
+reads a short set of rules once, checks each command against its command
+files and runs its linter on the code, with no plan, audit or review. The
+code never writes a file; for that, PraatGen offers to build a script.
+
+**First-message questions.** The reply to a first message that is a
+question offers the codeblock command alongside building a script and
+scaffold.
+
 ### 18.1.12 — 6 December 2026
 
 **The version check always refuses an old Praat.** A script doesn't run on a

@@ -90,6 +90,13 @@ check that it is current before a release:
 The build fails if the file reaches 262,144 bytes, the most the Claude app
 returns from one read of a text project file.
 
+The same script writes `pkb/PRAATGEN_RULES_CODEBLOCK.md`, which code-block
+mode reads in place of the full file (`RULES_MODES.md` STEP 2F): every part
+of the sources between a line `<!-- CODEBLOCK -->` and a line
+`<!-- /CODEBLOCK -->`, word for word, with STEP 2F first. The marker lines
+appear in neither built file. To change what code-block mode reads, move
+the marker lines.
+
 The core's rule index says which file
 holds which rule; update it whenever a rule moves or a new one is added, and
 keep rule numbers unchanged across files. `tools/split_prompt_v16.py` is the
@@ -141,6 +148,7 @@ After a change to the linter, run its tests:
     python3 tools/test_lint_audit_items.py
     python3 tools/test_lint_dialogs.py
     python3 tools/test_lint_plan_features.py
+    python3 tools/test_lint_codeblock.py
 
 The linter checks copied EML procedures against the library files in the
 `pkb/` folder beside it (in the plugin's skill folder) or one level up (in the
