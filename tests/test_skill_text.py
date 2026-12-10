@@ -111,8 +111,11 @@ check('codeblock: the skill reads the short rules file in place of the full one 
       "The other exception is code-block mode." in BODY and 'PRAATGEN_RULES_CODEBLOCK.md' in BODY
       and 'On that turn and on every later turn while CODEBLOCK mode is on' in BODY
       and 'codeblock mode is on."' not in BODY
-      and 'CODEBLOCK mode ends when the user turns on another mode or accepts an offer to build the script.' in BODY
-      and '| CODEBLOCK | Experimental. Praat code in the chat, written without the plan' in RULES
+      and 'CODEBLOCK mode ends when the user turns on another mode or accepts the offer of the full workflow.' in BODY
+      and '| CODEBLOCK | Experimental. Code for a task of limited scope, with no batching' in RULES
+      and '- batch processing: the same analysis repeated over a set of files or a set' in CODEBLOCK_RULES
+      and 'more than one input object' not in CODEBLOCK_RULES and 'in the chat' not in CODEBLOCK_RULES[:CODEBLOCK_RULES.index('**Turns.**')]
+      and 'build the script' not in CODEBLOCK_RULES[:CODEBLOCK_RULES.index('**Turns.**')]
       and 'a few lines' not in RULES.lower() and 'a few lines' not in CODEBLOCK_RULES.lower()
       and '**Header (hard).**' in CODEBLOCK_RULES and '# Framework: EML PraatGen by Ian Howell' in CODEBLOCK_RULES
       and '# Code generation: Claude (Anthropic)' in CODEBLOCK_RULES
