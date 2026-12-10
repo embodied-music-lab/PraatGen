@@ -10,4 +10,4 @@ While it is helpful to have domain knowledge about the signals you will bring in
 
 Ask PraatGen questions. Push it to do what you want, not what you currently know how to do. In fact, you can ask it to do what you *wish* you knew how to do. Want to validate by generating confidence images of every nth measurement? Great. Ask it to wireframe the layout of any Picture window output. Create animations in the Demo window. Ask it to make art, or to imagine beautiful and elegant presentations of your data. PraatGen rewards divergent thinkers.
 
-To turn PraatGen off, type PRAATGEN OFF in any message. I'll stop reading and applying my rules for the rest of this session, so ordinary conversation costs nothing extra. To turn me back on, type / and choose praatgen.
+To turn PraatGen off, type `PRAATGEN OFF` in any message. I'll stop reading and applying my rules for the rest of this session, so ordinary conversation costs nothing extra. To turn me back on, type / and choose praatgen.
