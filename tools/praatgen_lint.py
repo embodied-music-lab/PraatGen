@@ -5,12 +5,20 @@ Usage:  python3 praatgen_lint.py SCRIPT.praat [PLAN.md] [PKB_FOLDER]
         python3 praatgen_lint.py --procedure NAME [NAME ...]
         python3 praatgen_lint.py --procedures-for SCRIPT.praat
         python3 praatgen_lint.py --audit AUDIT.md [--review-start]
+        python3 praatgen_lint.py --codeblock CODE.praat
 
 --audit checks a SELF-AUDIT file: every item of the SELF-AUDIT template is
 there, a folder listing with file times and the script's name comes before
 the first item, and the lint output is in the file. With --review-start it
 also requires the section "Listing at review start", holding the audit
 file's own row.
+
+--codeblock checks code written in code-block mode (RULES_MODES.md STEP 2F).
+It needs no plan and runs only the checks that apply to a short piece of
+code: command references, functions, form numeric defaults, non-ASCII text,
+procedure calls resolve, reserved names, old syntax, pause dialogs, field
+labels, nested queries, the perturbation pitch track, words before a
+command, and File writes, which blocks every line that writes a file.
 
 --procedure prints EML library procedures ready to paste at the end of a
 script: each named procedure and every library procedure it calls or whose
@@ -2049,6 +2057,66 @@ def check_paths(lines):
     return findings
 
 
+# Code-block mode (RULES_MODES.md STEP 2F): the checks that apply to a short piece of code.
+CODEBLOCK_CHECKS = ('Command references', 'Form numeric defaults', 'Non-ASCII text',
+                    'Procedure calls resolve', 'Reserved names', 'Old syntax', 'Pause dialogs',
+                    'Field labels', 'Nested queries', 'Perturbation pitch track',
+                    'Words before a command', 'Functions')
+
+
+# Code-block mode's scope (RULES_MODES.md STEP 2F): each of these needs a full script.
+CB_TEXTGRID_EDIT = re.compile(r'^(Insert (boundary|point|interval)|Add point|'
+                              r'Remove (left |right )?boundar|Remove points?\b|Remove interval)')
+CB_READS = re.compile(r'^(Read |Open long sound file|Create Strings as (file|folder|directory) list)')
+CB_READ_FUNCS = re.compile(r'\b(fileNames\$#|folderNames\$#|readFile\$?|readLinesFromFile\$#|'
+                           r'fileReadable|folderExists|runScript)\s*[:(]')
+CB_SELECTION_LOOP = re.compile(r'\bnumberOfSelected\s*\(|\bselected\$?#\s*\(|'
+                               r'\bselected\$?\s*\(\s*"[^"]*"\s*,')
+CB_PATH_FIELD = re.compile(r'^(infile|outfile|folder)\s*:')
+CB_DRAW_TYPES = {'PictureWindow', 'DemoWindow', 'Picture'}
+
+
+def check_codeblock_scope(lines, rows, curated):
+    """Code-block mode: procedures, several input objects, removals, TextGrid
+    edits, file and folder reads and drawing each need a full script."""
+    findings = []
+    def block(n, what):
+        findings.append(('BLOCKING', n, f'{what}; code in code-block mode leaves this to a full '
+                         'script, so offer to build one'))
+    drawn = set()
+    for n, name, _arity, _sel, body in rows:
+        if (name.startswith(('Draw', 'Paint')) or body.startswith('demo')
+                or any(e[0] in CB_DRAW_TYPES for e in curated.get(name, []))):
+            drawn.add(n)
+            block(n, f'draws ({short(body)})')
+    for ln in lines:
+        _t, body = statement(ln.text)
+        if re.match(r'^procedure\b', body):
+            block(ln.n, f'defines a procedure ({short(body)})')
+        elif calls(ln):
+            block(ln.n, f'calls a procedure ({short(body)})')
+        if re.match(r'^(removeObject\s*:|Remove\s*$)', body):
+            block(ln.n, f'removes an object ({short(body)})')
+        if CB_TEXTGRID_EDIT.match(body):
+            block(ln.n, f'adds or removes a TextGrid boundary, interval or point ({short(body)})')
+        if CB_READS.match(body) or CB_READ_FUNCS.search(ln.code) or CB_PATH_FIELD.match(body):
+            block(ln.n, f'reads a file or folder ({short(body)})')
+        if CB_SELECTION_LOOP.search(ln.code):
+            block(ln.n, f'works on more than one selected object ({short(body)})')
+    return findings
+
+
+def check_file_writes(lines):
+    """Code-block mode: no line writes a file."""
+    findings = []
+    for ln in lines:
+        _t, body = statement(ln.text)
+        if writes_file(body):
+            findings.append(('BLOCKING', ln.n, f'writes a file ({short(body)}); code in code-block mode '
+                             'never writes one, so this needs a script'))
+    return findings
+
+
 def check_overwrite(lines):
     writer = None
     guarded = False
@@ -3169,6 +3237,11 @@ def main():
         main_procedures_for(args[1:])
     if args[:1] == ['--audit']:
         main_audit(args[1:])
+    codeblock = args[:1] == ['--codeblock']
+    if codeblock:
+        args = args[1:]
+        if len(args) != 1:
+            usage()
     if not 1 <= len(args) <= 3:
         usage()
     script, plan, pkb = args[0], None, None
@@ -3257,6 +3330,10 @@ def main():
         ('Read tokens', tok_findings),
         ('Test list', check_test_list(script, lines)),
     ]
+    if codeblock:
+        checks = [c for c in checks if c[0] in CODEBLOCK_CHECKS] + [
+            ('File writes', check_file_writes(lines)),
+            ('Code-block scope', check_codeblock_scope(lines, rows, curated))]
     blocking = sum(1 for _c, fs in checks for f in fs if f[0] == 'BLOCKING')
     notes = sum(1 for _c, fs in checks for f in fs if f[0] == 'NOTE')
     print(f'PraatGen lint: {script}: {blocking} BLOCKING, {notes} NOTE, '
@@ -3286,8 +3363,9 @@ def main():
     if alt_changed:
         print('Library procedures changed by this script, not compared with the '
               'library: ' + ', '.join(alt_changed))
-    for line in inventory_text(inventory(lines), lib_ranges):
-        print(line)
+    if not codeblock:
+        for line in inventory_text(inventory(lines), lib_ranges):
+            print(line)
     print(tally(checks))
     sys.exit(1 if blocking else 0)
 
