@@ -1,6 +1,6 @@
 ---
 name: noreview
-description: "Skips the independent check before delivery. By default a fresh Opus reviewer checks every script against the code rules and clinical defaults; NOREVIEW is faster."
+description: "Skips the independent check before delivery. By default a fresh Opus reviewer checks every script against the code rules and clinical defaults; /noreview is faster."
 disable-model-invocation: true
 ---
 
