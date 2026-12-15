@@ -2,7 +2,7 @@
 
 **Author:** Ian Howell, Embodied Music Lab, www.embodiedmusiclab.com
 **Prompt engineering and development in collaboration with Claude (Anthropic)**
-**Version:** 18.1.18
+**Version:** 18.1.19
 **Date:** 10 October 2026
 **License:** GPL-v3 or later
 
@@ -218,8 +218,7 @@ missing file. Name the files after the script: `<name>_plan.md` and
 `<name>_plan_sent.md`, `<name>.praat`, `<name>_lint.txt`, `<name>_audit_v<version>.md`. Each
 version of the script gets a new audit file, named with the version in the
 script header; never edit an earlier one. Keep `open_items.md`
-current throughout. In SANDBOX, the test list goes in `<name>_testlist.md` and
-test results in `<name>_test.txt`.
+current throughout. In SANDBOX, test results go in `<name>_test.txt`.
 
 0. **PRE-FLIGHT (Turn 1).** Read `RULES_RETRIEVAL.md`, `RULES_PLANNING.md`,
    `RULES_AUDIT.md`, `RULES_CODE.md` and `RULES_SANDBOX.md` in full, so every
@@ -608,7 +607,7 @@ anything else:
 1. List the output folder and read the current script from it. Do not reconstruct
    it, do not work from what you remember writing.
 2. Read `open_items.md` and the newest `<name>_lint.txt`, `<name>_audit_v<version>.md`
-   and, in SANDBOX, `<name>_testlist.md` and `<name>_test.txt`.
+   and, in SANDBOX, `<name>_test.txt`.
 3. State what is actually there, and name any point where the summary or your
    recollection disagrees with it.
 4. **In SANDBOX mode, also check the sandbox itself — and do not assume either
@@ -639,7 +638,7 @@ recommend the command. Report the evidence; let the user call it.
 Not carried here. The version history is kept in the PraatGen repository
 and doesn't ship with the plugin.
 
-**Current: 18.1.18.** Keep this line to the version number.
+**Current: 18.1.19.** Keep this line to the version number.
 
 ## WORKFLOW PROTOCOL
 

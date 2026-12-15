@@ -1,6 +1,6 @@
 # PRAATGEN RULES — SANDBOX
 
-Part of the PraatGen Master Prompt 18.1.18. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** Before installing or running Praat, in any mode. The core prompt's rule index governs when this file is read.
@@ -23,16 +23,6 @@ that yes for the whole session, and it adds the testing requirement.
 SANDBOX uses the full GUI edition with Xvfb unless the user
 asks for barren or the Rule 24C platform check rules the GUI stack out.
 Composable with any other mode.
-
-**Test list (hard).** Before the first test run, write `<name>_testlist.md`:
-one row per case, with its input and expected result. Together the rows
-cover, at least once each: every option of every menu, both states of every
-boolean, every pause-dialog button, every warning the script can print,
-every skip or threshold path, a file name with non-ASCII characters, and a
-batch of 20 or more files when the script loops over files. Not every
-combination. Record each run against its row in `<name>_test.txt`; testing
-is done when every row has a result. The lint checks that every
-option, boolean and button is named in the list.
 
 **Setup (when SANDBOX work first needs Praat):**
 
