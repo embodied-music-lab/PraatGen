@@ -7,6 +7,13 @@
 # Kept at the repository root. It doesn't ship with the plugin.
 # ============================================================================
 
+### 18.1.19 — 15 December 2026
+
+**Sandbox testing.** In `/sandbox`, PraatGen runs each script in Praat through
+its real dialogs before delivery. It no longer writes a test list that covers
+every menu option, checkbox, button, warning, and threshold path, and the
+linter no longer checks for one.
+
 ### 18.1.18 — 9 December 2026
 
 **Command names.** PraatGen writes its other commands in slash form in code

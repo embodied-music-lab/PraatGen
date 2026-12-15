@@ -9,13 +9,13 @@
 
 ## [Download the latest release](https://github.com/embodied-music-lab/PraatGen/releases/latest)
 
-**Which version you need.** This page is PraatGen 3.1.19, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
+**Which version you need.** This page is PraatGen 3.1.20, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
 
 Please send feedback to [office@embodiedmusiclab.com](mailto:office@embodiedmusiclab.com).
 
 **Author:** Ian Howell, Embodied Music Lab — [www.embodiedmusiclab.com](http://www.embodiedmusiclab.com)  
 **Development:** Prompt engineering and code generation in collaboration with Claude (Anthropic)  
-**Version:** 3.1.19  
+**Version:** 3.1.20  
 **Release:** 9 December 2026  
 **License:** Part of EML PraatGen GPL-3.0-or-later — Ian Howell, Embodied Music Lab
 
@@ -332,14 +332,15 @@ PraatGen tracks three version numbers:
 
 | Component | Current | What it tracks |
 |-----------|---------|----------------|
-| **Release** | 3.1.19 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
-| **Master Prompt** | 18.1.18 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.1.19. |
+| **Release** | 3.1.20 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
+| **Master Prompt** | 18.1.19 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.1.20. |
 | **PKB Snapshot** | 2026-12-09 | The reference file set. Date-stamped when files are added or revised. |
 
 **Release versioning** follows semver conventions:
 - **x.y.z** — Major.Minor.Patch. Major = breaking workflow changes. Minor = new capabilities or reference files. Patch = corrections.
 - The **Release** number and the **Master Prompt** number are independent tracks. The release covers the whole package; the Master Prompt number covers the instruction set inside it. Both are stated on every release so a bug report is unambiguous.
-- **3.1.19 (9 December 2026)** is the current stable release. It ships Master Prompt 18.1.18. PraatGen writes its other commands in slash form too: `/off` turns it off, `/verify` checks its state against its saved files, and `/praatgen` starts it. Typing `PRAATGEN OFF` or `VERIFY YOUR STATE` still works. `PRAATGEN_CHANGELOG.md` lists every change.
+- **3.1.20 (15 December 2026)** is the current stable release. It ships Master Prompt 18.1.19. In `/sandbox`, PraatGen runs each script in Praat through its real dialogs before delivery, without writing a test list that covers every menu option, checkbox, button, warning, and threshold path. `PRAATGEN_CHANGELOG.md` lists every change.
+- **3.1.19 (9 December 2026)** shipped Master Prompt 18.1.18. PraatGen writes its other commands in slash form too: `/off` turns it off, `/verify` checks its state against its saved files, and `/praatgen` starts it. Typing `PRAATGEN OFF` or `VERIFY YOUR STATE` still works. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.1.18 (9 December 2026)** shipped Master Prompt 18.1.17. The introduction opens with what PraatGen is, then how to turn it off. The modes list puts `/codeblock` after `/scaffold`, and `/verbose` and `/sparse` last. PraatGen names each mode by its command in code font, such as `/sandbox`, and accepts a mode typed that way anywhere in a message. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.1.17 (9 December 2026)** shipped Master Prompt 18.1.16. `/codeblock`, an experimental mode, handles a task of limited scope without the plan, audit and review of the full workflow, and checks its code against the command files and with the linter. It works on any objects you have open or selected, such as a Sound and its TextGrid, guards the Sound it analyzes and removes no object. A task that needs batch processing, procedures, files or drawing goes to the full workflow. The reply to a first message that is a question offers `/codeblock` alongside building a script and scaffold. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.1.16 (9 December 2026)** shipped Master Prompt 18.1.15 and added `/codeblock`. `PRAATGEN_CHANGELOG.md` lists every change.
