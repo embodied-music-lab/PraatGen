@@ -123,7 +123,7 @@ endform
 ]
 SKIPPED = ('Plan coverage', 'Task coverage', 'Checkpoint files', 'Library copies', 'Stop sentinel',
            'Overwrite guard', 'CSV text fields', 'Pitch tracks:', 'Progress windows', 'Read tokens',
-           'Test list', 'Hardcoded paths', 'Comments:')
+           'Hardcoded paths', 'Comments:')
 
 failed = 0
 with tempfile.TemporaryDirectory() as tmp:
