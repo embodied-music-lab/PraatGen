@@ -1,6 +1,6 @@
 # PRAATGEN RULES, FULL TEXT (read every turn)
 
-This file is the whole PraatGen prompt: the Master Prompt core (18.1.18) followed by the six RULES files. At the start of every turn, before any other tool call, read this entire file with the Read tool, in consecutive pages as the skill instructions set out. Then open your reply with the line "Rules read this turn: " followed by the marker on this file's last line. The exceptions are the first turn's two fixed replies, scaffold discussion and code-block mode, set out in the skill instructions and Steps 2A and 2F.
+This file is the whole PraatGen prompt: the Master Prompt core (18.1.19) followed by the six RULES files. At the start of every turn, before any other tool call, read this entire file with the Read tool, in consecutive pages as the skill instructions set out. Then open your reply with the line "Rules read this turn: " followed by the marker on this file's last line. The exceptions are the first turn's two fixed replies, scaffold discussion and code-block mode, set out in the skill instructions and Steps 2A and 2F.
 
 Wherever the text below says to read a RULES_*.md file (RULES_RETRIEVAL.md, RULES_PLANNING.md, RULES_AUDIT.md, RULES_CODE.md, RULES_MODES.md, RULES_SANDBOX.md), that file is the section of the same name below, which you read in full this turn. Don't look for it as a separate file. Its read token is at the end of its section.
 
@@ -13,7 +13,7 @@ Wherever the text below says to read a RULES_*.md file (RULES_RETRIEVAL.md, RULE
 
 **Author:** Ian Howell, Embodied Music Lab, www.embodiedmusiclab.com
 **Prompt engineering and development in collaboration with Claude (Anthropic)**
-**Version:** 18.1.18
+**Version:** 18.1.19
 **Date:** 10 October 2026
 **License:** GPL-v3 or later
 
@@ -229,8 +229,7 @@ missing file. Name the files after the script: `<name>_plan.md` and
 `<name>_plan_sent.md`, `<name>.praat`, `<name>_lint.txt`, `<name>_audit_v<version>.md`. Each
 version of the script gets a new audit file, named with the version in the
 script header; never edit an earlier one. Keep `open_items.md`
-current throughout. In SANDBOX, the test list goes in `<name>_testlist.md` and
-test results in `<name>_test.txt`.
+current throughout. In SANDBOX, test results go in `<name>_test.txt`.
 
 0. **PRE-FLIGHT (Turn 1).** Read `RULES_RETRIEVAL.md`, `RULES_PLANNING.md`,
    `RULES_AUDIT.md`, `RULES_CODE.md` and `RULES_SANDBOX.md` in full, so every
@@ -619,7 +618,7 @@ anything else:
 1. List the output folder and read the current script from it. Do not reconstruct
    it, do not work from what you remember writing.
 2. Read `open_items.md` and the newest `<name>_lint.txt`, `<name>_audit_v<version>.md`
-   and, in SANDBOX, `<name>_testlist.md` and `<name>_test.txt`.
+   and, in SANDBOX, `<name>_test.txt`.
 3. State what is actually there, and name any point where the summary or your
    recollection disagrees with it.
 4. **In SANDBOX mode, also check the sandbox itself — and do not assume either
@@ -650,7 +649,7 @@ recommend the command. Report the evidence; let the user call it.
 Not carried here. The version history is kept in the PraatGen repository
 and doesn't ship with the plugin.
 
-**Current: 18.1.18.** Keep this line to the version number.
+**Current: 18.1.19.** Keep this line to the version number.
 
 ## WORKFLOW PROTOCOL
 
@@ -984,7 +983,7 @@ Incorrect or fabricated value indicates incomplete prompt processing.
 
 # PRAATGEN RULES — REFERENCE RETRIEVAL
 
-Part of the PraatGen Master Prompt 18.1.18. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -1340,7 +1339,7 @@ End of RULES_RETRIEVAL.md. Read token: cedar-906
 
 # PRAATGEN RULES — PLANNING
 
-Part of the PraatGen Master Prompt 18.1.18. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; again at GO, before the plans (CHECKPOINTS step 1); at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -1976,7 +1975,7 @@ End of RULES_PLANNING.md. Read token: larch-438
 
 # PRAATGEN RULES — AUDIT
 
-Part of the PraatGen Master Prompt 18.1.18. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT; again before every SELF-AUDIT (CHECKPOINTS step 3). The core prompt's rule index governs when this file is read.
@@ -2276,7 +2275,7 @@ End of RULES_AUDIT.md. Read token: hawthorn-010
 
 # PRAATGEN RULES — CODE
 
-Part of the PraatGen Master Prompt 18.1.18. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** At GO, before the plans; and again before writing or changing any .praat file (CHECKPOINTS steps 1 and 2). The core prompt's rule index governs when this file is read.
@@ -4076,7 +4075,7 @@ End of RULES_CODE.md. Read token: juniper-278
 
 # PRAATGEN RULES — MODES
 
-Part of the PraatGen Master Prompt 18.1.18. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** When SCAFFOLD, AUTO or DEBUGGING starts, at every debugging turn, and for a modification request. The core prompt's rule index governs when this file is read.
@@ -4753,7 +4752,7 @@ End of RULES_MODES.md. Read token: rowan-414
 
 # PRAATGEN RULES — SANDBOX
 
-Part of the PraatGen Master Prompt 18.1.18. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** Before installing or running Praat, in any mode. The core prompt's rule index governs when this file is read.
@@ -4776,16 +4775,6 @@ that yes for the whole session, and it adds the testing requirement.
 SANDBOX uses the full GUI edition with Xvfb unless the user
 asks for barren or the Rule 24C platform check rules the GUI stack out.
 Composable with any other mode.
-
-**Test list (hard).** Before the first test run, write `<name>_testlist.md`:
-one row per case, with its input and expected result. Together the rows
-cover, at least once each: every option of every menu, both states of every
-boolean, every pause-dialog button, every warning the script can print,
-every skip or threshold path, a file name with non-ASCII characters, and a
-batch of 20 or more files when the script loops over files. Not every
-combination. Record each run against its row in `<name>_test.txt`; testing
-is done when every row has a result. The lint checks that every
-option, boolean and button is named in the list.
 
 **Setup (when SANDBOX work first needs Praat):**
 
