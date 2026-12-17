@@ -54,19 +54,19 @@ TOOL_PRAATGEN_LINT.txt, carries one). With neither, the pkb folder beside the
 folder that holds this file is used. PLAN.md holds the command plan: a
 markdown table whose header row has the columns Command and Source.
 
-Every procedure PraatGen writes starts with emlPG. A name that is emlPG
-followed by an EML library procedure's name, less its leading eml, is a copy
-of that procedure (emlPGMedian copies emlMedian) and must match it. Any other
-emlPG name is the script's own procedure. A changed library procedure takes
-an emlPG name the library doesn't use, with the line "# Changed from
-@emlMedian: what changed and why" directly above it.
+Every procedure PraatGen writes takes one of three prefixes. emlPG followed by
+an EML library procedure's name, less its leading eml, is an unchanged copy of
+that procedure (emlPGMedian copies emlMedian), and must match it; an emlPG name
+the library doesn't have blocks. emlAltPG followed by a library name is that
+procedure changed for this script: it is listed and not compared. emlNewPG
+starts a procedure written for this script.
 
 A file that lives inside a plugin declares the plugin's procedure prefix in
 its plan, as a line "Plugin register: emlRt" (several, comma-separated, are
 allowed). It may then include a sibling file by bare name, a procedure it
 defines and doesn't call is a note, and only names that are EML library
-procedures count as unrenamed library copies. Its library copies take emlPG
-like any other.
+procedures count as unrenamed library copies. Its procedures take the three
+prefixes like any other.
 
 Each finding is BLOCKING or NOTE, with its script line. Resolve every
 BLOCKING finding before the script ships; a NOTE names what to check, and
@@ -101,13 +101,12 @@ Checks:
   Plugin includes      include only from a relative folder named *_lib, or
                        a sibling file by bare name inside a plugin.
   Library prefix       eml library procedures are copied as emlPG<Name>, and
-                       reads of their variables use the same name. A name
-                       under the retired emlAltPG prefix blocks, with the
-                       name it needs.
-  Procedure names      A procedure the file defines whose name doesn't start
-                       with emlPG is a note: a procedure PraatGen writes
-                       starts with emlPG, and one already in the user's
-                       script or plugin keeps its name.
+                       reads of their variables use the same name.
+  Procedure names      A procedure the file defines under none of the
+                       prefixes emlPG, emlAltPG and emlNewPG is a note: a
+                       procedure PraatGen writes for the script starts with
+                       emlNewPG, and one already in the user's script or
+                       plugin keeps its name.
   Procedure calls      Every @name call has a procedure definition, and every
                        emlPG<Name>.variable read names a procedure the script
                        defines.
@@ -129,18 +128,15 @@ Checks:
                        quotes a CSV text field by hand, and a line that pads
                        text one space at a time, each with the library
                        procedure the rules name for it.
-  Library copies       Every emlPG copy of a library procedure, in the script
-                       or an included file, matches its EML library source
-                       line for line, apart from the prefix on procedure
-                       names and on reads of their variables. An emlPG name
-                       the library doesn't have is the script's own.
+  Library copies       Every emlPG copy, in the script or an included file,
+                       matches its EML library source line for line, apart
+                       from the prefix on procedure names and on reads of
+                       their variables. An emlPG name the library doesn't
+                       have blocks.
   Changed library procedures
-                       A procedure with "# Changed from @emlName: what
-                       changed and why" directly above it is a library
+                       A procedure under the emlAltPG prefix is a library
                        procedure the script has changed. The library must
-                       have emlName, the procedure's own name starts with
-                       emlPG and isn't a library copy's name, and the line
-                       says what changed. It is listed in the report as
+                       have the original. It is listed in the report as
                        changed and is not compared with the library; every
                        other check treats it as the script's own code.
   Reserved names       No assignment, loop variable or procedure parameter
@@ -323,13 +319,10 @@ ABS_PATH = re.compile(r'(?:^|[\s=])(/Users\b|/home/|/Volumes/|/tmp/|/mnt/|'
                       r'/var/|/opt/|/Applications/|~/|file://|[A-Za-z]:[\\/])')
 # Forms recognized only at the start of a string: UNC path, C:folder.
 ABS_PATH_START = re.compile(r'^(\\\\|[A-Za-z]:[A-Za-z])')
-LIB_PREFIX = 'emlPG'
-# The retired prefix for a changed library procedure, reported with the name it needs.
-OLD_ALT_PREFIX = 'emlAltPG'
-# The line above a changed library procedure: # Changed from @emlMedian: what changed and why
-CHANGED_FROM = re.compile(r'^[#;]\s*Changed from @(eml\w+)(?:\s*:\s*(.*))?$')
-# The header --procedure writes above each copy: # --- emlPGMedian, copied verbatim from eml-x.txt ---
-COPY_HEADER = re.compile(r'^#\s*---\s*(emlPG\w+), copied verbatim from (\S+)\s*---$')
+LIB_PREFIX = 'emlPG'        # an unchanged library copy: emlPGMedian copies emlMedian
+ALT_PREFIX = 'emlAltPG'     # a library procedure changed for this script: emlAltPGMedian
+NEW_PREFIX = 'emlNewPG'     # a procedure written for this script: emlNewPGSummarizeVowels
+PG_PREFIXES = (LIB_PREFIX, ALT_PREFIX, NEW_PREFIX)
 BODY_WIDTH = 70
 LIST_WIDTH = 6
 
@@ -1062,14 +1055,25 @@ def plugin_registers(plan_path):
 
 
 def is_pg(name):
-    """A name PraatGen gave a procedure: emlPG followed by the rest of the name."""
+    """An unchanged library copy's name: emlPG followed by the library name less its eml."""
     return name.startswith(LIB_PREFIX) and len(name) > len(LIB_PREFIX)
 
 
+def pg_kind(name):
+    """'copy', 'alt' or 'new' for a name under one of PraatGen's three prefixes, else None."""
+    for prefix, kind in ((LIB_PREFIX, 'copy'), (ALT_PREFIX, 'alt'), (NEW_PREFIX, 'new')):
+        if name.startswith(prefix) and len(name) > len(prefix):
+            return kind
+    return None
+
+
 def library_original(name, procs):
-    """The library procedure an emlPG name copies, or None: emlPGMedian copies emlMedian."""
-    if is_pg(name) and 'eml' + name[len(LIB_PREFIX):] in procs:
-        return 'eml' + name[len(LIB_PREFIX):]
+    """The library procedure an emlPG or emlAltPG name comes from, or None:
+    emlPGMedian and emlAltPGMedian both come from emlMedian."""
+    for prefix in (LIB_PREFIX, ALT_PREFIX):
+        if name.startswith(prefix) and len(name) > len(prefix):
+            orig = 'eml' + name[len(prefix):]
+            return orig if orig in procs else None
     return None
 
 
@@ -1079,15 +1083,6 @@ def comment_above(raw, i):
     while k > 0 and raw[k - 1].strip().startswith(('#', ';')):
         k -= 1
     return [s.strip() for s in raw[k:i]]
-
-
-def changed_from(comment):
-    """(library name, what changed) from a "# Changed from @emlName: ..." line, or None."""
-    for s in comment:
-        m = CHANGED_FROM.match(s)
-        if m:
-            return m.group(1), (m.group(2) or '').strip()
-    return None
 
 
 def check_checkpoint_files(script_path, plan_path):
@@ -1355,58 +1350,48 @@ def calls(ln):
 
 
 def check_prefix(lines, registers=(), procs=None):
-    """An eml name that doesn't start with emlPG: a library procedure called, defined or
-    read under its library name, or a name under the retired emlAltPG prefix. Inside a
-    plugin (a plugin register is declared), only names that are library procedures
-    count: the plugin's own procedures keep the names they have."""
+    """An eml name under none of PraatGen's prefixes (emlPG, emlAltPG, emlNewPG): a library
+    procedure called, defined or read under its library name. Inside a plugin (a plugin
+    register is declared), only names that are library procedures count: the plugin's own
+    procedures keep the names they have."""
     def flagged(name):
-        if is_pg(name):
+        if pg_kind(name):
             return False
         if registers and procs is not None:
             return name in procs
         return True
-
-    def why(name):
-        if name.startswith(OLD_ALT_PREFIX) and name != OLD_ALT_PREFIX:
-            return (f'the {OLD_ALT_PREFIX} prefix is retired: a changed library procedure '
-                    f'takes an {LIB_PREFIX} name the library doesn\'t use, with '
-                    f'"# Changed from @eml{name[len(OLD_ALT_PREFIX):]}: what changed and why" '
-                    f'directly above it')
-        return f'library procedures are copied as {LIB_PREFIX}<Name>'
+    why = f'library procedures are copied as {LIB_PREFIX}<Name>'
     findings = []
     for ln in lines:
         for name, off in calls(ln):
             if re.match(r'eml[A-Z]', name) and flagged(name):
-                findings.append(('BLOCKING', ln.line_at(off), f'@{name} -- {why(name)}'))
+                findings.append(('BLOCKING', ln.line_at(off), f'@{name} -- {why}'))
     for name, n in procedures(lines).items():
         if re.match(r'eml[A-Z]', name) and flagged(name):
-            findings.append(('BLOCKING', n, f'procedure {name} -- {why(name)}'))
+            findings.append(('BLOCKING', n, f'procedure {name} -- {why}'))
     for ln in lines:
         for m in LIB_QUALIFIED.finditer(ln.code):
             name = m.group(1)
             if re.match(r'eml(?:[A-Z]|_[a-z])', name) and flagged(name):
                 var = re.match(r'\.([\w$#]+)', ln.code[m.end():]).group(1)
-                if name.startswith(OLD_ALT_PREFIX):
-                    msg = f'{name}.{var}: {why(name)}'
-                else:
-                    msg = (f'{name}.{var} reads a library procedure by its unprefixed '
-                           f'name; the copy is {LIB_PREFIX}{name[3:]}, so read '
-                           f'{LIB_PREFIX}{name[3:]}.{var}')
-                findings.append(('BLOCKING', ln.line_at(m.start()), msg))
+                findings.append(('BLOCKING', ln.line_at(m.start()),
+                                 f'{name}.{var} reads a library procedure by its unprefixed '
+                                 f'name; the copy is {LIB_PREFIX}{name[3:]}, so read '
+                                 f'{LIB_PREFIX}{name[3:]}.{var}'))
     return sorted(findings, key=lambda f: f[1])
 
 
 def check_procedure_names(lines, procs):
-    """A procedure this file defines whose name doesn't start with emlPG. Every procedure
-    PraatGen writes starts with emlPG; one already in the user's script or plugin keeps
-    its name, so this is a note the SELF-AUDIT answers. A library name or an emlAltPG
-    name is left to the Library prefix check, which blocks it."""
+    """A procedure this file defines under none of PraatGen's prefixes. A procedure
+    PraatGen writes takes emlPG, emlAltPG or emlNewPG; one already in the user's script or
+    plugin keeps its name, so this is a note the SELF-AUDIT answers. A library name is left
+    to the Library prefix check, which blocks it."""
     out = []
     for name, n in sorted(procedures(lines).items(), key=lambda kv: kv[1]):
-        if is_pg(name) or name in procs or name.startswith(OLD_ALT_PREFIX):
+        if pg_kind(name) or name in procs:
             continue
-        out.append(('NOTE', n, f'procedure {name} doesn\'t start with {LIB_PREFIX}: a '
-                               f'procedure PraatGen writes starts with {LIB_PREFIX}, and one '
+        out.append(('NOTE', n, f'procedure {name} has none of PraatGen\'s prefixes: a procedure '
+                               f'PraatGen writes for this script starts with {NEW_PREFIX}, and one '
                                f'already in the user\'s script or plugin keeps its name'))
     return out
 
@@ -1595,24 +1580,21 @@ def script_copies(path, seen=None):
 
 
 def check_library_copies(script_path, procs):
-    """Every emlPG copy of a library procedure matches its library source, apart from
-    the prefix. An emlPG name the library doesn't have is the script's own procedure,
-    unless the header --procedure writes above a copy says it was copied: then the
-    library has lost the procedure it came from. Returns (findings, verified names)."""
+    """Every emlPG copy matches its library source, apart from the prefix. An emlPG name
+    the library doesn't have blocks: emlPG is only for unchanged copies. Returns
+    (findings, verified names)."""
     findings, verified = [], []
     top = os.path.normpath(script_path)
-    for path, n, name, body, above in script_copies(script_path):
+    for path, n, name, body, _above in script_copies(script_path):
         where_ = '' if path == top else f'{os.path.basename(path)} '
         orig = library_original(name, procs)
         if orig is None:
-            header = next((m for s in above for m in [COPY_HEADER.match(s)]
-                           if m and m.group(1) == name), None)
-            if header:
-                findings.append(('BLOCKING', 0 if where_ else n,
-                                 f'{where_}{"line " + str(n) + ": " if where_ else ""}'
-                                 f'procedure {name}: its header says it was copied from '
-                                 f'{header.group(2)}, and the EML library has no '
-                                 f'eml{name[len(LIB_PREFIX):]}'))
+            findings.append(('BLOCKING', 0 if where_ else n,
+                             f'{where_}{"line " + str(n) + ": " if where_ else ""}'
+                             f'procedure {name}: the EML library has no '
+                             f'eml{name[len(LIB_PREFIX):]}. {LIB_PREFIX} is only for an unchanged '
+                             f'library copy; a procedure written for this script starts with '
+                             f'{NEW_PREFIX}'))
             continue
         lib = procs[orig][2].split('\n')
         got = from_pg('\n'.join(body)).split('\n')
@@ -1626,43 +1608,27 @@ def check_library_copies(script_path, procs):
                          f'{where_}{"line " + str(n + k) + ": " if where_ else ""}'
                          f'{name} differs from {orig} in {procs[orig][0]} '
                          f'at its line {k + 1}; the source has: {short(expected)}. '
-                         f'A copy keeps the library text: a changed procedure takes an '
-                         f'{LIB_PREFIX} name the library doesn\'t use, with "# Changed from '
-                         f'@{orig}: what changed and why" directly above it'))
+                         f'A copy keeps the library text: a changed copy is named '
+                         f'{ALT_PREFIX}{orig[3:]}'))
     return findings, verified
 
 
 def check_changed_procedures(script_path, procs):
-    """Procedures with "# Changed from @emlName: what changed and why" directly above
-    them: library procedures the script has changed. The library has emlName, the
-    procedure's name starts with emlPG and isn't a library copy's name, and the line
-    says what changed. Returns (findings, one description per changed procedure)."""
-    with open(script_path, encoding='utf-8', errors='replace') as f:
-        raw = [s.rstrip() for s in f.read().split('\n')]
+    """Procedures under the emlAltPG prefix: library procedures the script has changed.
+    The library must have the original. Returns (findings, one description per changed
+    procedure). A changed procedure is not compared with the library; every other check
+    treats it as the script's own code."""
     findings, changed = [], []
-    for i, s in enumerate(raw):
-        m = PROC_DEF.match(s.strip())
-        mark = changed_from(comment_above(raw, i)) if m else None
-        if mark is None:
+    for name, n in sorted(procedures(read_lines(script_path)).items(), key=lambda kv: kv[1]):
+        if pg_kind(name) != 'alt':
             continue
-        name, (orig, reason) = m.group(1), mark
-        if orig not in procs:
-            findings.append(('BLOCKING', i + 1,
-                             f'procedure {name}: the EML library has no {orig}; the '
-                             f'"Changed from" line names the library procedure this one changes'))
-        elif not is_pg(name):
-            findings.append(('BLOCKING', i + 1,
-                             f'procedure {name} changes {orig}: a changed library procedure\'s '
-                             f'name starts with {LIB_PREFIX}'))
-        elif library_original(name, procs):
-            findings.append(('BLOCKING', i + 1,
-                             f'procedure {name} changes {orig} under a library copy\'s name, '
-                             f'so it is compared with {library_original(name, procs)}: give '
-                             f'it an {LIB_PREFIX} name the library doesn\'t use'))
-        elif not reason:
-            findings.append(('BLOCKING', i + 1,
-                             f'procedure {name}: say what changed and why after '
-                             f'"Changed from @{orig}:"'))
+        orig = library_original(name, procs)
+        if orig is None:
+            findings.append(('BLOCKING', n,
+                             f'procedure {name}: the EML library has no '
+                             f'eml{name[len(ALT_PREFIX):]}. {ALT_PREFIX} is only for a changed '
+                             f'library procedure; a procedure written for this script starts '
+                             f'with {NEW_PREFIX}'))
         else:
             changed.append(f'{name} (from {orig} in {procs[orig][0]})')
     return findings, changed
@@ -1695,7 +1661,7 @@ def check_calls(lines, script_dir):
                 findings.append(('BLOCKING', ln.line_at(off),
                                  f'@{name} has no procedure definition'))
         for m in LIB_QUALIFIED.finditer(ln.code):
-            if is_pg(m.group(1)) and m.group(1) not in defined:
+            if pg_kind(m.group(1)) and m.group(1) not in defined:
                 findings.append(('BLOCKING', ln.line_at(m.start()),
                                  f'{m.group(1)}. reads the variables of a procedure '
                                  f'this script does not define'))
@@ -1703,9 +1669,9 @@ def check_calls(lines, script_dir):
 
 
 def check_unused_procedures(lines, script_path, registers=(), procs=None, changed=()):
-    """A procedure this file defines and no line in it calls (Rule 35). A copied
-    library procedure (an emlPG name the library has, or one in changed, the names
-    of changed library procedures) that nothing calls is dead code and blocks. The
+    """A procedure this file defines and no line in it calls (Rule 35). A library
+    copy (emlPG) or a changed library procedure (emlAltPG, or one in changed) that
+    nothing calls is dead code and blocks. The
     script's own procedure is a note, and so is any procedure in a plugin, where
     another file may call it. A file inside a *_lib folder holds procedures for other
     scripts and is left out."""
@@ -1717,9 +1683,10 @@ def check_unused_procedures(lines, script_path, registers=(), procs=None, change
     for name, n in sorted(procedures(lines).items(), key=lambda kv: kv[1]):
         if name in called:
             continue
-        copy = library_original(name, procs or {}) is not None or name in changed
+        kind = pg_kind(name)
+        copy = kind in ('copy', 'alt') or name in changed
         if copy and not registers:
-            what = 'changed library procedure' if name in changed else 'library copy'
+            what = 'changed library procedure' if kind == 'alt' or name in changed else 'library copy'
             findings.append(('BLOCKING', n, f'{what} {name} is defined and no line of this file '
                                             f'calls it: remove it, or call it'))
         else:
@@ -1816,9 +1783,8 @@ def body_shape(body, name):
 
 def script_procedures(path, procs):
     """(kind, first line, last line, name, comment, body) for each procedure in the file.
-    kind is 'alt' for a changed library procedure (a "Changed from" line above it, or
-    the retired emlAltPG prefix, which the Library prefix check blocks), 'copy' for a
-    library copy, 'own' otherwise. The comment is the block of comment
+    kind is 'alt' for a changed library procedure (emlAltPG), 'copy' for an unchanged
+    library copy (emlPG with a library original), 'own' otherwise. The comment is the block of comment
     lines directly above the procedure line."""
     with open(path, encoding='utf-8') as f:
         raw = [s.rstrip() for s in f.read().split('\n')]
@@ -1835,9 +1801,9 @@ def script_procedures(path, procs):
         above = comment_above(raw, i)
         comment = ' '.join(s.lstrip('#;').strip() for s in above
                            if re.search(r'[A-Za-z]{2}', s))
-        if changed_from(above) or name.startswith(OLD_ALT_PREFIX):
+        if pg_kind(name) == 'alt':
             kind = 'alt'
-        elif library_original(name, procs):
+        elif pg_kind(name) == 'copy' and library_original(name, procs):
             kind = 'copy'
         else:
             kind = 'own'
@@ -1859,7 +1825,7 @@ def pointer_candidates(name, comment, pointers, uses=()):
     and this name has it.
     Words the comment shares with the library name only order the matches. A library
     procedure this procedure already calls (uses) is not offered."""
-    mine = set(own_words(re.sub(r'^emlPG_?', '', name), letters=True))
+    mine = set(own_words(re.sub(r'^eml(?:New|Alt)?PG_?', '', name), letters=True))
     said = mine | set(own_words(comment))
     names = {lib: library_name_words(lib) for lib in pointers}
     count = {}
