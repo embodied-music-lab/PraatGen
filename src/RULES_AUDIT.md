@@ -1,6 +1,6 @@
 # PRAATGEN RULES — AUDIT
 
-Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT; again before every SELF-AUDIT (CHECKPOINTS step 3). The core prompt's rule index governs when this file is read.
@@ -69,7 +69,7 @@ standard of proof.
     ✓ File output (26,27) — [not used / cite the script line showing the overwrite guard and the derived (non-hardcoded) output path; confirm every written string literal is pure ASCII — by default one non-ASCII char makes Praat write the whole file UTF-16 BE even under --utf8; CSV text fields quoted and the UTF-8 text writing setting before the first write (Rule 27)]
     ✓ Folders (26B) — [script line that strips trailing separators from each folder; folderExists () line for each input folder; each output folder passed to @emlEnsureOutputFolder / not applicable]
     ✓ State ops (10) — [A-only / list B/C with guards]
-    ✓ Checkpoints — folder listing with times [above]; RULES read tokens [the lint's "Read tokens verified" line, copied]; web [Praat sources only / user-approved searches, each listed]; recordings of people [not read / read after the notice]; plan file and plans sent before code [y/n / written, not sent (AUTO) / n/a (DEBUGGING, Step 5)]; RULES_CODE.md read before code [y/n]; lint [output below / not run: reason]; audit [Opus result / not run: reason]
+    ✓ Checkpoints — folder listing with times [above]; RULES read tokens [the lint's "Read tokens verified" line, copied]; web [Praat sources only / user-approved searches, each listed]; recordings of people [not read / read after the notice]; plan file and plans sent before code [y/n / written, not sent (AUTO) / n/a (DEBUGGING, Step 5)]; RULES_CODE.md read before code [y/n]; lint [output below / not run: reason]; audit [result on Opus, with the model each review round ran on, read from its subagent call: this session's own Opus model, the same Opus model and version that runs this PraatGen session / not run: reason]
     ✓ Lint notes — [each NOTE in the final lint output, with the reason the script is right as it stands / no notes]
     ✓ Script inventory — [the lint's Script inventory rows, copied; every count and every "no", "every" and "all" claim about the script in this audit matches them / lint not run: counted from the full read]
     ✓ Changed library procedures — [each `emlAltPG` procedure in the lint's list, the library procedure it changes, what changed and why / none]
@@ -156,8 +156,9 @@ attest "compliant."
        not read, or read after the notice; plan file written and plans
        sent before code: yes/no / written, not sent (AUTO) / n/a (DEBUGGING,
        Step 5); RULES_CODE.md read in full before code: yes/no; lint output
-       pasted below, or "not run: reason"; review result on Opus or higher,
-       or "review not run: `/noreview`", or "not run: reason"]
+       pasted below, or "not run: reason"; review result on Opus,
+       with the model each review round ran on, read from its subagent call
+       (this session's own Opus model, the same Opus model and version that runs this PraatGen session), or "review not run: `/noreview`", or "not run: reason"]
 
     ✓ **Lint notes (CHECKPOINTS step 3):** [each NOTE in the final lint output, with its lint line and the reason the script is right as it stands; notes from one check that share one reason may share one line; or "no notes". A NOTE with no reason is an open item]
 

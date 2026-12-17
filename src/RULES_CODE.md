@@ -1,6 +1,6 @@
 # PRAATGEN RULES — CODE
 
-Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** At GO, before the plans; and again before writing or changing any .praat file (CHECKPOINTS steps 1 and 2). The core prompt's rule index governs when this file is read.
@@ -560,6 +560,32 @@ script-level code only, not Formula expressions. Use `Self.xmin` if a
 script variable of the same name exists. To reference another object's
 attributes inside a Formula, use `object[id].xmin` or
 `object["Sound name"].nx`.
+---
+
+### Rule 9B: Measuring parts of a Sound (hard)
+
+Extract a part of a Sound when a measure needs only that part. How to cut it
+depends on the analysis.
+
+- **Frame-by-frame analyses**, such as pitch, intensity, and harmonicity:
+  cut with a rectangular window and no fade. Praat makes frames only where a
+  whole analysis window fits inside the part, so no frame sees the cut, but
+  the start and end of the part go unmeasured: about 21 ms at each end for
+  pitch and 47 ms for intensity, with a 75 Hz floor. Ask the user whether to
+  extract with a margin on each side, which lets frames reach the interval's
+  edges but draws on sound outside it.
+- **A spectrum or an Ltas**, of a part or a whole Sound, including band
+  energies and the Ltas slope: offer the user a 5 ms fade in and fade out,
+  with `Fade in` and `Fade out` at the Sound's start and end times.
+  `To Spectrum` and `To Ltas` don't window the Sound, so a cut that isn't at
+  silence adds energy across the spectrum. For the AVQI, follow its script
+  as written.
+
+Before analyzing a part, check that it's as long as the analysis needs. When
+it isn't, warn the user, name the interval, and skip it. A part that's too
+short stops the code with a Praat error; intensity, for example, needs 6.4
+divided by the pitch floor, which is 0.064 s at 100 Hz. When a query returns
+undefined inside an interval, warn the user and name the interval.
 ---
 
 <!-- /CODEBLOCK -->
@@ -1475,14 +1501,6 @@ user-facing documentation that includes GUI step-by-step instructions
   on principle. The script never adds or drops a measure the user didn't
   confirm.
 - `ceiling()` not `ceil()`
-- **Known SOT style exception (do not "fix" the library):** the shipped EML
-  sources contain a small number of `+=` compound assignments
-  (`eml-vibrato-procedures.txt`, `eml-analysis.txt`) and two `elif` (in
-  `eml-inferential.txt`). Praat accepts all of these — verified 6.6.30. The PKB
-  copies are byte-faithful to plugin source so that Retrieval Protocol step 11 (`RULES_RETRIEVAL.md`) works, so these
-  survive deliberately; they are queued for an upstream fix in the plugin. Do
-  NOT emit `+=` or `elif` in generated code, and do NOT rewrite the library
-  when copying a procedure from it — copy exactly, as Retrieval Protocol step 11 requires.
 - No nested procedures
 - No passing procedure output inline
 - Every comment on its own line, starting with `#`; no comment after code (Rule 7)

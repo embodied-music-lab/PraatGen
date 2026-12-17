@@ -1,6 +1,6 @@
 # PRAATGEN RULES — SANDBOX
 
-Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** Before installing or running Praat, in any mode. The core prompt's rule index governs when this file is read.
@@ -119,7 +119,7 @@ a negative control (wrong value) should change the outcome.
 **Scope:** SANDBOX is about testing. It does not change gate
 structure, approval flow, or delivery cadence. Those are controlled
 by the active execution mode (standard, SCAFFOLD, DEBUGGING, or
-AUTONOMOUS).
+AUTO).
 
 **Interaction with Rule 24C:** Rule 24C governs every installation of
 Praat. In SANDBOX the user has asked for testing, so installation happens

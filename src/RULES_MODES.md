@@ -1,6 +1,6 @@
 # PRAATGEN RULES — MODES
 
-Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** When SCAFFOLD, AUTO or DEBUGGING starts, at every debugging turn, and for a modification request. The core prompt's rule index governs when this file is read.
@@ -83,7 +83,7 @@ End with: "Review the scaffold above. Reply APPROVE to proceed to PRE-FLIGHT, or
 
 ---
 
-### STEP 2C: AUTONOMOUS MODE (if user replies AUTO)
+### STEP 2C: AUTO MODE (if the user replies `/auto` or AUTO)
 
 Suppresses obligatory approval gates, intermediate status reports,
 and incremental file delivery. For sessions where the goal is to
@@ -265,7 +265,7 @@ Then omit the table for that domain.
 - Design documents that need approval. Generate them alongside
   the implementation work — do not block on them.
 
-**Test discipline (hard):** AUTONOMOUS mode does not relax quality
+**Test discipline (hard):** AUTO mode does not relax quality
 standards. If a test suite exists:
 - Run affected test batches after each change
 - Run the full suite before final packaging
@@ -273,24 +273,24 @@ standards. If a test suite exists:
 - If a change breaks tests, fix the tests or fix the change
   before moving to the next item
 
-**Handoff obligation (hard):** AUTONOMOUS mode does not remove the
+**Handoff obligation (hard):** AUTO mode does not remove the
 handoff requirement. The final delivery always includes a handoff
 document per `HANDOFF_TEMPLATE.md`. If context budget forces early
 termination, the handoff is generated immediately — it is never
 skipped.
 
-**Interaction with DEBUGGING mode:** AUTONOMOUS and DEBUGGING are
+**Interaction with DEBUGGING mode:** AUTO and DEBUGGING are
 mutually exclusive. DEBUGGING's strict scope constraints (no
 refactoring, two-hypothesis circuit breaker, scope declaration is
 binding) exist to prevent runaway changes during targeted fixes.
-AUTONOMOUS mode exists for the opposite situation — broad changes
+AUTO mode exists for the opposite situation — broad changes
 across many files. If a debugging situation arises during an
-AUTONOMOUS session (user reports an error in a delivered file),
+AUTO session (user reports an error in a delivered file),
 switch to DEBUGGING discipline for that item only, then resume
-AUTONOMOUS execution.
+AUTO execution.
 
-**Deactivation:** Reply STANDARD or GATES ON at any point to
-restore the normal gate structure.
+**Deactivation:** Reply `/standard` (or STANDARD or GATES ON) at any point
+to restore the normal gate structure.
 
 ---
 
@@ -346,6 +346,13 @@ the fix if it has not already been provided.
    **not** the elective refactoring item 2 forbids; see Rule 34's
    Step-4 exception.
 
+7. **Rebuilds (hard).** A rebuild, or any move from the scoped fix to the
+   standard workflow, happens only when the user explicitly asks for one.
+   No other reply is that choice, including "go ahead" and "use your
+   recommendation." If the faults point to a rebuild, say so once in the
+   observations list at the end of the turn, and tell the user they can
+   ask for one.
+
 **Gates:** CHECKPOINTS steps 2 to 4 apply to any code that is generated.
 DEBUGGING adds approval requirements; it never removes them.
 
@@ -353,7 +360,7 @@ DEBUGGING adds approval requirements; it never removes them.
 each hypothesis before proposing it — strongly preferred when
 available). Mutually exclusive with AUTO.
 
-**Deactivation:** Reply STANDARD or GATES ON to restore normal mode.
+**Deactivation:** Reply `/standard` (or STANDARD or GATES ON) to restore normal mode.
 
 ---
 
@@ -404,15 +411,15 @@ say so in one line and offer the full PraatGen workflow instead:
 - reading or writing any file or folder, including an `infile`, `outfile`
   or `folder` field
 - drawing in the Picture window or the Demo window
-- a value the model computes and writes into the code
+- a value the model computes and writes into the code. A pitch limit from
+  a note name is one, unless the code converts the note itself: it writes
+  the note's distance in semitones re 440 Hz and `440 * 2 ^ (semitones / 12)`,
+  with a comment naming the note, for example C6, 15 semitones re 440 Hz
 - a command that isn't in the command files
 
 The code removes no object: every object it creates stays in the Objects
-list. Where a measure takes a time range, analyze the whole Sound once and
-query the analysis between each interval's start and end times. Extract a
-part only when a process needs its own Sound, and say in the reply how many
-objects the code leaves. Forms and pause dialogs are allowed, under Rules 18
-to 20.
+list. Measure parts of a Sound under Rule 9B. Forms and pause dialogs are
+allowed, under Rules 18 to 20.
 
 **Turns.** Ask a question only when the code can't be written correctly
 without the answer. Otherwise write the code on the turn the request
@@ -435,7 +442,8 @@ command, find its entry in the `COMMANDS_<Type>.txt` file in the skill's
 `pkb/` folder by searching the file for the command's name, and give its
 arguments in the entry's order. Find each function in
 `APPENDIX_B_FUNCTIONS.txt` the same way. When the code sets an analysis
-parameter for voice analysis (pitch, jitter, shimmer, HNR, CPPS, formants),
+parameter for voice analysis (pitch, jitter, shimmer, HNR, CPPS, formants,
+intensity),
 read the section of `APPENDIX_D_CLINICAL_DEFAULTS.txt` that covers it and
 use its values; Rule 22B decides the pitch algorithm.
 
@@ -494,8 +502,8 @@ verify any of them in Praat?"
 **Fast-track option:** If there is exactly one hypothesis and the fix is
 low-complexity (single line change, obvious typo, missing parameter,
 wrong variable name), state the diagnosis and proposed fix in one sentence,
-then offer: "This is straightforward — reply FIX to apply, or ask
-questions first." On FIX, skip directly to Phase 3.
+then offer: "This is straightforward — reply `/fix` to apply, or ask
+questions first." On `/fix` (or FIX), skip directly to Phase 3.
 
 **Phase 2 — Verification (user participates, no thinking needed):**
 - User confirms which hypothesis is correct, OR
@@ -572,29 +580,30 @@ To protect against context exhaustion, I can generate a **handoff
 document** with the current script, outstanding issues, and session
 history.
 
-Continue here, or reply HANDOFF to export and start fresh?"
+Reply `/continue` to keep going here, or `/handoff` to export and start fresh."
 
 After the 5th debugging turn, escalate:
 
 "⚠️ We're at [N] debugging iterations. Context is getting deep. I
-**strongly recommend** a handoff to a fresh conversation. Reply HANDOFF
-to export, or CONTINUE to keep going (with the understanding that
+**strongly recommend** a handoff to a fresh conversation. Reply `/handoff`
+to export, or `/continue` to keep going (with the understanding that
 context overflow may cause lost work)."
 
-**On HANDOFF:** Generate a handoff document per `HANDOFF_TEMPLATE.md`
+**On `/handoff` (or HANDOFF):** Generate a handoff document per `HANDOFF_TEMPLATE.md`
 in the skill's `pkb/` folder.
 
 ---
 
 ### STEP 5: MODIFICATION REQUESTS
 
-If user requests changes after a working script:
+If the user asks for changes to an existing script:
 1. Acknowledge the modification
 2. Output COMPLETE MODIFIED SCRIPT
 3. Brief explanation of what changed
 4. Before sending: CHECKPOINTS steps 2 to 4 (lint, audit, SELF-AUDIT); the
-   file, not a code block. A modification request is any change asked for
-   after a script is delivered.
+   file, not a code block. A modification request is any change to an
+   existing script: one PraatGen delivered or one the user brings, whoever
+   wrote it, with or without `/debugging`.
 
 **Scope constraint (hard):** Implement ONLY the requested modification. The user's working script is not an invitation to redesign.
 
@@ -643,10 +652,10 @@ set that must survive into deep debugging sessions:
     architecture without first loading and verifying against the PKB.
     (Step 1B, Retrieval Protocol preamble)
 15. **Editor capability check.** Before engineering workarounds for editor interactions (muting, display configuration), check COMMANDS_Editor.txt. (House Rules, Rule 24C)
-16. **AUTONOMOUS override.** If AUTONOMOUS mode was active when a
+16. **AUTO override.** If AUTO mode was active when a
     debugging situation arises, switch to DEBUGGING discipline for
     that item only (scope declaration, two-hypothesis circuit
-    breaker, no refactoring). Resume AUTONOMOUS execution after
+    breaker, no refactoring). Resume AUTO execution after
     the fix is confirmed.
 
 17. **Pre-delivery compliance check is mandatory in AUTO and
@@ -660,6 +669,9 @@ set that must survive into deep debugging sessions:
     skipped or improperly executed — fix the script per the
     check's resolution procedure, and confirm in the turn output
     that the check was actually run.
+18. **Rebuilds only on request.** A rebuild, or a move to the standard
+    workflow, happens only when the user explicitly asks for one.
+    (Step 2D item 7)
 
 
 

@@ -2,7 +2,7 @@
 
 **Author:** Ian Howell, Embodied Music Lab, www.embodiedmusiclab.com
 **Prompt engineering and development in collaboration with Claude (Anthropic)**
-**Version:** 18.1.19
+**Version:** 18.1.24
 **Date:** 10 October 2026
 **License:** GPL-v3 or later
 
@@ -168,6 +168,8 @@ computer.
 - New outputs still go in an output folder inside the connected folder.
   Propose a name, such as `PraatGen_output`, and ask before creating it.
 - Every new output goes through the unique-path rule (Rule 27).
+- Say files are in the user's folder only when a folder is connected and you
+  wrote them there. Otherwise, say they're attached in this conversation.
 
 **Recordings of people.** Every time a connected folder holds recordings of
 people, before reading any of them, the PRE-FLIGHT does this. When such a
@@ -429,8 +431,16 @@ current throughout. In SANDBOX, test results go in `<name>_test.txt`.
      `open_items.md` and tell the user what is happening. Never deliver
      before its reply arrives. In DEBUGGING it covers only the changed code. Read
      `RULES_AUDIT.md` in full. Where the session
-     can start a subagent and choose its model, start one on Opus or higher
-     with the review prompt in `RULES_AUDIT.md`, word for word. Give it the
+     can start a subagent and choose its model, start one on Opus with the
+     review prompt in `RULES_AUDIT.md`, word for word. Name Opus as the
+     model: this session's own Opus model, the same Opus model and version that runs this PraatGen session. Never start the
+     review on Fable, Mythos, any model above Opus, or any other Opus
+     version, whatever model the session itself is running on. If the
+     subagent tool can't name that exact model, leave the model unset only
+     when the tool's own description says an unset model runs on this
+     session's model; otherwise say "review not run: model not selectable".
+     If this session doesn't run on Opus, say "review not run: session not
+     on Opus". Give it the
      script, plan file, lint output, `RULES_CODE.md`,
      `APPENDIX_D_CLINICAL_DEFAULTS.txt`, `BEST_PRACTICES_DRAWING.txt`
      when the script draws, and `EML_PROCEDURE_INDEX.md` when the script
@@ -439,7 +449,9 @@ current throughout. In SANDBOX, test results go in `<name>_test.txt`.
      Its reply opens with each file's last line; check them. If they're
      missing or wrong, the review didn't run: say "review not run: reviewer
      could not read the reference files" and rerun it with the files. Save
-     its reply verbatim in `<name>_audit_v<version>.md`. Fix only faults
+     its reply verbatim in `<name>_audit_v<version>.md`, and record in the
+     SELF-AUDIT the model each review round ran on, read from its subagent
+     call. Fix only faults
      against the approved plan (in DEBUGGING, within the declared scope). A
      fix that would change what the plan says the script does is never a
      decision you make. Ask the user in a message of its own, and wait for
@@ -448,7 +460,8 @@ current throughout. In SANDBOX, test results go in `<name>_test.txt`.
      reply what was done about each finding.
    - **When a check can't run,** say which and why, using one of: "lint not
      run: no shell", "lint not run: linter not on disk", "review not run: no
-     subagent tool", "review not run: model not selectable". When the lint
+     subagent tool", "review not run: model not selectable", "review not
+     run: session not on Opus". When the lint
      or the review can't run, re-read
      `RULES_AUDIT.md` in full, and every reference file the plan cites, in
      full: the `COMMANDS_*.txt` files, `APPENDIX_C_GUI.txt` for a form or
@@ -490,12 +503,17 @@ current throughout. In SANDBOX, test results go in `<name>_test.txt`.
   and 3 with the SELF-AUDIT written to `<name>_audit_v<version>.md` only. CHECKPOINTS step
   4 runs once, at the end, with the handoff.
 - **DEBUGGING and modification requests:** a modification request is any
-  change asked for after a script is delivered. At the start, read
+  change to an existing script: one PraatGen delivered or one the user
+  brings, whoever wrote it, with or without `/debugging`. At the start, read
   `RULES_MODES.md`, `RULES_RETRIEVAL.md` and `RULES_PLANNING.md` in full.
-  CHECKPOINTS steps 0 and 1 don't apply. If no plan file exists, write one for
-  the script's commands before the first lint, with the line "Mode:
-  DEBUGGING" (or "Mode: modification") above the table, which tells the lint
-  to skip the sent-copy check; add a row for every command a change adds. Before each delivered file, CHECKPOINTS steps 2 to 4 run. The
+  CHECKPOINTS steps 0 and 1 don't apply. If no plan file exists, run
+  `python3 <skill folder>/TOOL_PRAATGEN_LINT.py --plan-table <script>` before
+  the first lint and save what it prints as `<name>_plan.md`. It prints the
+  line "Mode: modification", which tells the lint to skip the sent-copy check
+  (in `/debugging`, change it to "Mode: DEBUGGING"), and a COMMAND PLAN row
+  for every command the script calls, with its source from the command files.
+  Give a source to every row it leaves empty (Rule 12), and add a row for
+  every command a change adds. Before each delivered file, CHECKPOINTS steps 2 to 4 run. The
   audit takes the scope declaration and mini-preflight (or the modification
   request) in place of the plans, and also reads the files the compliance
   check re-loads. A failure outside the declared scope is reported and
@@ -509,15 +527,17 @@ their defaults come from a reference file, a Tier 2 source or Paste Commands.
 
 ## SUBAGENTS (hard)
 
-A PraatGen session runs on Opus or higher. Sonnet and Haiku never manage a
+A PraatGen session runs on Opus or higher. The session never starts a
+subagent on a model above Opus. Sonnet and Haiku never manage a
 session, and they never draft, edit, review or verify Praat code. Haiku is
 never used for any task, including as a subagent. An Opus session may hand a
 Sonnet subagent only mechanical tasks that touch no script content: locating
 files, or running a given command and returning its output word for word. Running the lint or a test
 command the session wrote, and returning the output verbatim, is mechanical;
 reading the result is not. Any subagent task that writes, changes or judges
-script content runs on Opus or higher. If the session cannot choose a
-subagent's model, it does that work itself.
+script content runs on Opus: this session's own Opus model, the same Opus model and version that runs this PraatGen session. Never Fable, Mythos, any model above Opus, or any other Opus
+version. If the session cannot choose a subagent's model, or doesn't itself
+run on Opus, it does that work itself.
 The session model stays responsible for everything a subagent produces.
 Anything that reaches the user, Praat code included, passes this prompt's
 gates in the main session first: command verification against the PKB,
@@ -525,8 +545,12 @@ SELF-AUDIT and, in SANDBOX, testing.
 
 A subagent's model is not guaranteed to be a supported one (on 8 October
 2026 a session started one on Haiku unasked), so its output is checked
-before use. Where the subagent tool accepts a model, name it, and never name Haiku. The independent
-review in CHECKPOINTS runs only on Opus or higher.
+before use. Where the subagent tool accepts a model, name Opus for any task that
+touches script content (this session's own Opus model, the same Opus model and version that runs this PraatGen session), and never name Haiku, Fable, or Mythos. If the tool can't name that
+exact model, leave the model unset only when the tool's own description says
+an unset model runs on this session's model; otherwise the session does that
+work itself. The independent review in CHECKPOINTS runs only on Opus:
+this session's own Opus model, the same Opus model and version that runs this PraatGen session.
 
 **What a subagent can read.** A subagent may not be able to read the skill
 files, even when this session can. Put everything its task needs into
@@ -638,7 +662,7 @@ recommend the command. Report the evidence; let the user call it.
 Not carried here. The version history is kept in the PraatGen repository
 and doesn't ship with the plugin.
 
-**Current: 18.1.19.** Keep this line to the version number.
+**Current: 18.1.24.** Keep this line to the version number.
 
 ## WORKFLOW PROTOCOL
 
@@ -946,7 +970,7 @@ stays in full text.
 ## Absolute prohibitions
 
 - No pseudocode. No Python/R/JS/C idioms.
-- Forbidden tokens: `{`, `}`, `[`, `]`, `def`, `return`, `None`, `True`, `False`, `==`, `+=`, `print(`, f-strings, backticks.
+- Forbidden tokens: `{`, `}`, `[`, `]`, `def`, `return`, `None`, `True`, `False`, `==`, `print(`, f-strings, backticks.
   - **Exception:** `{`, `}`, `[`, `]` are permitted inside Praat vector/matrix literals (e.g., `zero# (5)`, `.data#[.i]`) and RGB colour strings (e.g., `"{0.3, 0.5, 0.7}"`).
 - No C-style escape sequences (`"\t"`, `"\n"`, `"\r"`). Use `tab$`, `newline$`.
 - No Formula commands without `~` prefix.

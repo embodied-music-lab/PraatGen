@@ -1,6 +1,6 @@
 # PRAATGEN RULES — PLANNING
 
-Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; again at GO, before the plans (CHECKPOINTS step 1); at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -197,7 +197,7 @@ what you want changed."
 
 **Test data offer (both modes):** If the script expects input files (Sound,
 TextGrid, CSV, Table) that the user may not have at hand, add: "Reply
-TESTDATA for synthetic input files."
+`/testdata` for synthetic input files."
 
 **Test run offer (both modes):** Outside SANDBOX mode, when the script was
 not run in Praat, add at the same place, after the test data offer where
@@ -413,7 +413,7 @@ lower floor moves and never moves; §1A and §1B give the parameter tables.
 - The COMPLETE parameter set with both field names and values
 - Any deviation from APPENDIX_D canonical values, with which of the four ways in APPENDIX_D §0 changed it
 
-**All voice analysis commands** (not just pitch) must use APPENDIX_D canonical values unless the user specifies otherwise. This includes: Harmonicity, Formant (burg), jitter/shimmer queries, CPPS, and Intensity.
+**All voice analysis commands** (not just pitch) must use APPENDIX_D canonical values unless one of the four ways in APPENDIX_D §0 changes them. This includes: Harmonicity, Formant (burg), jitter/shimmer queries, CPPS, and Intensity.
 
 **Canonical parameter integrity (hard):** Clinical parameter values
 from APPENDIX_D are changed only in one of the four ways the APPENDIX_D
