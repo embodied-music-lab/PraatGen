@@ -11,7 +11,7 @@
 Usage:  python3 praatgen_lint.py SCRIPT.praat [PLAN.md] [PKB_FOLDER]
         python3 praatgen_lint.py --procedure NAME [NAME ...]
         python3 praatgen_lint.py --procedures-for SCRIPT.praat
-        python3 praatgen_lint.py --audit AUDIT.md [--review-start]
+        python3 praatgen_lint.py --audit AUDIT.md [--review-start | --second-check-start]
         python3 praatgen_lint.py --codeblock CODE.praat
         python3 praatgen_lint.py --plan-table SCRIPT.praat [PKB_FOLDER]
 
@@ -19,7 +19,9 @@ Usage:  python3 praatgen_lint.py SCRIPT.praat [PLAN.md] [PKB_FOLDER]
 there, a folder listing with file times and the script's name comes before
 the first item, and the lint output is in the file. With --review-start it
 also requires the section "Listing at review start", holding the audit
-file's own row.
+file's own row. With --second-check-start it requires the section "Change
+list", with an entry, and the section "Listing at second check start",
+holding the audit file's own row.
 
 --codeblock checks code written in code-block mode (RULES_MODES.md STEP 2F).
 It needs no plan and runs only the checks that apply to a short piece of
@@ -52,11 +54,19 @@ TOOL_PRAATGEN_LINT.txt, carries one). With neither, the pkb folder beside the
 folder that holds this file is used. PLAN.md holds the command plan: a
 markdown table whose header row has the columns Command and Source.
 
+Every procedure PraatGen writes starts with emlPG. A name that is emlPG
+followed by an EML library procedure's name, less its leading eml, is a copy
+of that procedure (emlPGMedian copies emlMedian) and must match it. Any other
+emlPG name is the script's own procedure. A changed library procedure takes
+an emlPG name the library doesn't use, with the line "# Changed from
+@emlMedian: what changed and why" directly above it.
+
 A file that lives inside a plugin declares the plugin's procedure prefix in
 its plan, as a line "Plugin register: emlRt" (several, comma-separated, are
-allowed). Its library copies then carry that register in place of emlPG, it
-may include a sibling file by bare name, and only names that are EML library
-procedures count as unrenamed library copies.
+allowed). It may then include a sibling file by bare name, a procedure it
+defines and doesn't call is a note, and only names that are EML library
+procedures count as unrenamed library copies. Its library copies take emlPG
+like any other.
 
 Each finding is BLOCKING or NOTE, with its script line. Resolve every
 BLOCKING finding before the script ships; a NOTE names what to check, and
@@ -90,16 +100,22 @@ Checks:
                        writes info$ () to a file, since it can't reach one.
   Plugin includes      include only from a relative folder named *_lib, or
                        a sibling file by bare name inside a plugin.
-  Library prefix       eml library procedures are copied as emlPG<Name> (or
-                       the plugin register), and reads of their variables
-                       use the same name.
+  Library prefix       eml library procedures are copied as emlPG<Name>, and
+                       reads of their variables use the same name. A name
+                       under the retired emlAltPG prefix blocks, with the
+                       name it needs.
+  Procedure names      A procedure the file defines whose name doesn't start
+                       with emlPG is a note: a procedure PraatGen writes
+                       starts with emlPG, and one already in the user's
+                       script or plugin keeps its name.
   Procedure calls      Every @name call has a procedure definition, and every
                        emlPG<Name>.variable read names a procedure the script
                        defines.
   Unused procedures    A procedure the file defines and no line in it calls.
-                       A library copy blocks; the script's own procedure, or
-                       any procedure in a plugin, is a note. A file inside a
-                       *_lib folder is left out.
+                       A library copy or a changed library procedure blocks;
+                       the script's own procedure, or any procedure in a
+                       plugin, is a note. A file inside a *_lib folder is
+                       left out.
   Own procedures       Each procedure the script defines for itself (Rule 34).
                        One whose body is a library procedure's body, under
                        another name, blocks: copy the library procedure. A
@@ -113,14 +129,18 @@ Checks:
                        quotes a CSV text field by hand, and a line that pads
                        text one space at a time, each with the library
                        procedure the rules name for it.
-  Library copies       Every emlPG (or plugin-register) copy, in the script
+  Library copies       Every emlPG copy of a library procedure, in the script
                        or an included file, matches its EML library source
                        line for line, apart from the prefix on procedure
-                       names and on reads of their variables.
+                       names and on reads of their variables. An emlPG name
+                       the library doesn't have is the script's own.
   Changed library procedures
-                       A procedure under the emlAltPG prefix is a library
+                       A procedure with "# Changed from @emlName: what
+                       changed and why" directly above it is a library
                        procedure the script has changed. The library must
-                       have the original. It is listed in the report as
+                       have emlName, the procedure's own name starts with
+                       emlPG and isn't a library copy's name, and the line
+                       says what changed. It is listed in the report as
                        changed and is not compared with the library; every
                        other check treats it as the script's own code.
   Reserved names       No assignment, loop variable or procedure parameter
@@ -304,7 +324,12 @@ ABS_PATH = re.compile(r'(?:^|[\s=])(/Users\b|/home/|/Volumes/|/tmp/|/mnt/|'
 # Forms recognized only at the start of a string: UNC path, C:folder.
 ABS_PATH_START = re.compile(r'^(\\\\|[A-Za-z]:[A-Za-z])')
 LIB_PREFIX = 'emlPG'
-ALT_PREFIX = 'emlAltPG'
+# The retired prefix for a changed library procedure, reported with the name it needs.
+OLD_ALT_PREFIX = 'emlAltPG'
+# The line above a changed library procedure: # Changed from @emlMedian: what changed and why
+CHANGED_FROM = re.compile(r'^[#;]\s*Changed from @(eml\w+)(?:\s*:\s*(.*))?$')
+# The header --procedure writes above each copy: # --- emlPGMedian, copied verbatim from eml-x.txt ---
+COPY_HEADER = re.compile(r'^#\s*---\s*(emlPG\w+), copied verbatim from (\S+)\s*---$')
 BODY_WIDTH = 70
 LIST_WIDTH = 6
 
@@ -1036,11 +1061,32 @@ def plugin_registers(plan_path):
     return sorted(set(regs), key=len, reverse=True)
 
 
-def copy_prefix(name, registers):
-    """The prefix a library copy carries: emlPG, or a declared plugin register."""
-    for p in [LIB_PREFIX] + list(registers):
-        if name.startswith(p) and len(name) > len(p):
-            return p
+def is_pg(name):
+    """A name PraatGen gave a procedure: emlPG followed by the rest of the name."""
+    return name.startswith(LIB_PREFIX) and len(name) > len(LIB_PREFIX)
+
+
+def library_original(name, procs):
+    """The library procedure an emlPG name copies, or None: emlPGMedian copies emlMedian."""
+    if is_pg(name) and 'eml' + name[len(LIB_PREFIX):] in procs:
+        return 'eml' + name[len(LIB_PREFIX):]
+    return None
+
+
+def comment_above(raw, i):
+    """The comment lines directly above line i (0-based) of raw, stripped."""
+    k = i
+    while k > 0 and raw[k - 1].strip().startswith(('#', ';')):
+        k -= 1
+    return [s.strip() for s in raw[k:i]]
+
+
+def changed_from(comment):
+    """(library name, what changed) from a "# Changed from @emlName: ..." line, or None."""
+    for s in comment:
+        m = CHANGED_FROM.match(s)
+        if m:
+            return m.group(1), (m.group(2) or '').strip()
     return None
 
 
@@ -1309,38 +1355,60 @@ def calls(ln):
 
 
 def check_prefix(lines, registers=(), procs=None):
-    """An eml name that is not a library copy. Inside a plugin (a plugin
-    register is declared), only names that are library procedures count:
-    the plugin's own procedures use its register."""
+    """An eml name that doesn't start with emlPG: a library procedure called, defined or
+    read under its library name, or a name under the retired emlAltPG prefix. Inside a
+    plugin (a plugin register is declared), only names that are library procedures
+    count: the plugin's own procedures keep the names they have."""
     def flagged(name):
-        if name.startswith(LIB_PREFIX) and name != LIB_PREFIX:
-            return False
-        if name.startswith(ALT_PREFIX) and name != ALT_PREFIX:
+        if is_pg(name):
             return False
         if registers and procs is not None:
             return name in procs
         return True
-    as_ = ' or '.join(f'{p}<Name>' for p in [LIB_PREFIX] + list(registers))
+
+    def why(name):
+        if name.startswith(OLD_ALT_PREFIX) and name != OLD_ALT_PREFIX:
+            return (f'the {OLD_ALT_PREFIX} prefix is retired: a changed library procedure '
+                    f'takes an {LIB_PREFIX} name the library doesn\'t use, with '
+                    f'"# Changed from @eml{name[len(OLD_ALT_PREFIX):]}: what changed and why" '
+                    f'directly above it')
+        return f'library procedures are copied as {LIB_PREFIX}<Name>'
     findings = []
     for ln in lines:
         for name, off in calls(ln):
             if re.match(r'eml[A-Z]', name) and flagged(name):
-                findings.append(('BLOCKING', ln.line_at(off),
-                                 f'@{name} -- library procedures are copied as {as_}'))
+                findings.append(('BLOCKING', ln.line_at(off), f'@{name} -- {why(name)}'))
     for name, n in procedures(lines).items():
         if re.match(r'eml[A-Z]', name) and flagged(name):
-            findings.append(('BLOCKING', n,
-                             f'procedure {name} -- library procedures are copied as {as_}'))
+            findings.append(('BLOCKING', n, f'procedure {name} -- {why(name)}'))
     for ln in lines:
         for m in LIB_QUALIFIED.finditer(ln.code):
             name = m.group(1)
             if re.match(r'eml(?:[A-Z]|_[a-z])', name) and flagged(name):
                 var = re.match(r'\.([\w$#]+)', ln.code[m.end():]).group(1)
-                findings.append(('BLOCKING', ln.line_at(m.start()),
-                                 f'{name}.{var} reads a library procedure by its unprefixed '
-                                 f'name; the copy is {LIB_PREFIX}{name[3:]}, so read '
-                                 f'{LIB_PREFIX}{name[3:]}.{var}'))
+                if name.startswith(OLD_ALT_PREFIX):
+                    msg = f'{name}.{var}: {why(name)}'
+                else:
+                    msg = (f'{name}.{var} reads a library procedure by its unprefixed '
+                           f'name; the copy is {LIB_PREFIX}{name[3:]}, so read '
+                           f'{LIB_PREFIX}{name[3:]}.{var}')
+                findings.append(('BLOCKING', ln.line_at(m.start()), msg))
     return sorted(findings, key=lambda f: f[1])
+
+
+def check_procedure_names(lines, procs):
+    """A procedure this file defines whose name doesn't start with emlPG. Every procedure
+    PraatGen writes starts with emlPG; one already in the user's script or plugin keeps
+    its name, so this is a note the SELF-AUDIT answers. A library name or an emlAltPG
+    name is left to the Library prefix check, which blocks it."""
+    out = []
+    for name, n in sorted(procedures(lines).items(), key=lambda kv: kv[1]):
+        if is_pg(name) or name in procs or name.startswith(OLD_ALT_PREFIX):
+            continue
+        out.append(('NOTE', n, f'procedure {name} doesn\'t start with {LIB_PREFIX}: a '
+                               f'procedure PraatGen writes starts with {LIB_PREFIX}, and one '
+                               f'already in the user\'s script or plugin keeps its name'))
+    return out
 
 
 LIBRARY_FILE = re.compile(r'^eml-[\w-]+\.txt$')
@@ -1392,13 +1460,9 @@ def to_pg(text, names):
                              if m.group(1) in names else m.group(0), text)
 
 
-def from_pg(text, registers=()):
-    """Undo to_pg. The library has no emlPG names, so this is its exact inverse.
-    A declared plugin register is undone the same way."""
-    text = PG_NAME.sub('eml', text)
-    for r in registers:
-        text = re.sub(r'(?<!\w)' + re.escape(r) + r'(?=\w)', 'eml', text)
-    return text
+def from_pg(text):
+    """Undo to_pg. The library has no emlPG names, so this is its exact inverse."""
+    return PG_NAME.sub('eml', text)
 
 
 def reads_of(body, procs, own):
@@ -1505,10 +1569,9 @@ def extract(names, procs, settings=None):
     return '\n'.join(out) + '\n', unknown
 
 
-def script_copies(path, seen=None, registers=()):
-    """(file, line number, name, body) for every library copy (emlPG, or a
-    declared plugin register) in the script and in the files it includes
-    that exist on disk."""
+def script_copies(path, seen=None):
+    """(file, line number, name, body, comment above) for every emlPG procedure in the
+    script and in the files it includes that exist on disk."""
     seen = set() if seen is None else seen
     path = os.path.normpath(path)
     if path in seen or not os.path.isfile(path):
@@ -1519,38 +1582,40 @@ def script_copies(path, seen=None, registers=()):
     out = []
     for i, s in enumerate(raw):
         m = PROC_DEF.match(s.strip())
-        if m and copy_prefix(m.group(1), registers):
+        if m and is_pg(m.group(1)):
             j = i
             while j < len(raw) and not raw[j].strip().startswith('endproc'):
                 j += 1
-            out.append((path, i + 1, m.group(1), raw[i:j + 1]))
+            out.append((path, i + 1, m.group(1), raw[i:j + 1], comment_above(raw, i)))
     for ln in read_lines(path):
         target = include_target(ln)
         if target:
-            out += script_copies(os.path.join(os.path.dirname(path), target), seen,
-                                 registers)
+            out += script_copies(os.path.join(os.path.dirname(path), target), seen)
     return out
 
 
-def check_library_copies(script_path, procs, registers=()):
-    """Every library copy matches its library source, apart from the prefix.
-    Returns (findings, verified names)."""
+def check_library_copies(script_path, procs):
+    """Every emlPG copy of a library procedure matches its library source, apart from
+    the prefix. An emlPG name the library doesn't have is the script's own procedure,
+    unless the header --procedure writes above a copy says it was copied: then the
+    library has lost the procedure it came from. Returns (findings, verified names)."""
     findings, verified = [], []
     top = os.path.normpath(script_path)
-    for path, n, name, body in script_copies(script_path, registers=registers):
+    for path, n, name, body, above in script_copies(script_path):
         where_ = '' if path == top else f'{os.path.basename(path)} '
-        prefix = copy_prefix(name, registers)
-        orig = 'eml' + name[len(prefix):]
-        if orig not in procs:
-            if prefix != LIB_PREFIX:
-                continue  # the plugin's own procedure, not a copy
-            findings.append(('BLOCKING', 0 if where_ else n,
-                             f'{where_}{"line " + str(n) + ": " if where_ else ""}'
-                             f'procedure {name}: the EML library has no {orig}; '
-                             f'the {LIB_PREFIX} prefix is only for library copies'))
+        orig = library_original(name, procs)
+        if orig is None:
+            header = next((m for s in above for m in [COPY_HEADER.match(s)]
+                           if m and m.group(1) == name), None)
+            if header:
+                findings.append(('BLOCKING', 0 if where_ else n,
+                                 f'{where_}{"line " + str(n) + ": " if where_ else ""}'
+                                 f'procedure {name}: its header says it was copied from '
+                                 f'{header.group(2)}, and the EML library has no '
+                                 f'eml{name[len(LIB_PREFIX):]}'))
             continue
         lib = procs[orig][2].split('\n')
-        got = from_pg('\n'.join(body), registers).split('\n')
+        got = from_pg('\n'.join(body)).split('\n')
         if got == lib:
             verified.append(name)
             continue
@@ -1560,25 +1625,46 @@ def check_library_copies(script_path, procs, registers=()):
         findings.append(('BLOCKING', 0 if where_ else n + k,
                          f'{where_}{"line " + str(n + k) + ": " if where_ else ""}'
                          f'{name} differs from {orig} in {procs[orig][0]} '
-                         f'at its line {k + 1}; the source has: {short(expected)}'))
+                         f'at its line {k + 1}; the source has: {short(expected)}. '
+                         f'A copy keeps the library text: a changed procedure takes an '
+                         f'{LIB_PREFIX} name the library doesn\'t use, with "# Changed from '
+                         f'@{orig}: what changed and why" directly above it'))
     return findings, verified
 
 
-def check_changed_procedures(lines, procs):
-    """Procedures under the emlAltPG prefix: library procedures the script
-    has changed. Returns (findings, one description per changed procedure)."""
+def check_changed_procedures(script_path, procs):
+    """Procedures with "# Changed from @emlName: what changed and why" directly above
+    them: library procedures the script has changed. The library has emlName, the
+    procedure's name starts with emlPG and isn't a library copy's name, and the line
+    says what changed. Returns (findings, one description per changed procedure)."""
+    with open(script_path, encoding='utf-8', errors='replace') as f:
+        raw = [s.rstrip() for s in f.read().split('\n')]
     findings, changed = [], []
-    for name, n in sorted(procedures(lines).items(), key=lambda kv: kv[1]):
-        if not name.startswith(ALT_PREFIX) or name == ALT_PREFIX:
+    for i, s in enumerate(raw):
+        m = PROC_DEF.match(s.strip())
+        mark = changed_from(comment_above(raw, i)) if m else None
+        if mark is None:
             continue
-        orig = 'eml' + name[len(ALT_PREFIX):]
+        name, (orig, reason) = m.group(1), mark
         if orig not in procs:
-            findings.append(('BLOCKING', n,
-                             f'procedure {name}: the EML library has no {orig}; '
-                             f'the {ALT_PREFIX} prefix is only for a changed '
-                             f'library procedure'))
-            continue
-        changed.append(f'{name} (from {orig} in {procs[orig][0]})')
+            findings.append(('BLOCKING', i + 1,
+                             f'procedure {name}: the EML library has no {orig}; the '
+                             f'"Changed from" line names the library procedure this one changes'))
+        elif not is_pg(name):
+            findings.append(('BLOCKING', i + 1,
+                             f'procedure {name} changes {orig}: a changed library procedure\'s '
+                             f'name starts with {LIB_PREFIX}'))
+        elif library_original(name, procs):
+            findings.append(('BLOCKING', i + 1,
+                             f'procedure {name} changes {orig} under a library copy\'s name, '
+                             f'so it is compared with {library_original(name, procs)}: give '
+                             f'it an {LIB_PREFIX} name the library doesn\'t use'))
+        elif not reason:
+            findings.append(('BLOCKING', i + 1,
+                             f'procedure {name}: say what changed and why after '
+                             f'"Changed from @{orig}:"'))
+        else:
+            changed.append(f'{name} (from {orig} in {procs[orig][0]})')
     return findings, changed
 
 
@@ -1600,7 +1686,7 @@ def lib_procedures(lines, script_dir, seen=None):
     return out
 
 
-def check_calls(lines, script_dir, registers=()):
+def check_calls(lines, script_dir):
     defined = set(procedures(lines)) | set(lib_procedures(lines, script_dir))
     findings = []
     for ln in lines:
@@ -1609,19 +1695,20 @@ def check_calls(lines, script_dir, registers=()):
                 findings.append(('BLOCKING', ln.line_at(off),
                                  f'@{name} has no procedure definition'))
         for m in LIB_QUALIFIED.finditer(ln.code):
-            if copy_prefix(m.group(1), registers) and m.group(1) not in defined:
+            if is_pg(m.group(1)) and m.group(1) not in defined:
                 findings.append(('BLOCKING', ln.line_at(m.start()),
                                  f'{m.group(1)}. reads the variables of a procedure '
                                  f'this script does not define'))
     return findings
 
 
-def check_unused_procedures(lines, script_path, registers=()):
+def check_unused_procedures(lines, script_path, registers=(), procs=None, changed=()):
     """A procedure this file defines and no line in it calls (Rule 35). A copied
-    library procedure that nothing calls is dead code and blocks. The script's own
-    procedure is a note, and so is any procedure in a plugin, where another file may
-    call it. A file inside a *_lib folder holds procedures for other scripts and is
-    left out."""
+    library procedure (an emlPG name the library has, or one in changed, the names
+    of changed library procedures) that nothing calls is dead code and blocks. The
+    script's own procedure is a note, and so is any procedure in a plugin, where
+    another file may call it. A file inside a *_lib folder holds procedures for other
+    scripts and is left out."""
     folders = os.path.normpath(os.path.abspath(script_path)).split(os.sep)[:-1]
     if any(f.endswith('_lib') for f in folders):
         return []
@@ -1630,10 +1717,11 @@ def check_unused_procedures(lines, script_path, registers=()):
     for name, n in sorted(procedures(lines).items(), key=lambda kv: kv[1]):
         if name in called:
             continue
-        copy = name.startswith(LIB_PREFIX) or name.startswith(ALT_PREFIX)
+        copy = library_original(name, procs or {}) is not None or name in changed
         if copy and not registers:
-            findings.append(('BLOCKING', n, f'library copy {name} is defined and no line of this file '
-                                            f'calls it: remove the copy, or call it'))
+            what = 'changed library procedure' if name in changed else 'library copy'
+            findings.append(('BLOCKING', n, f'{what} {name} is defined and no line of this file '
+                                            f'calls it: remove it, or call it'))
         else:
             findings.append(('NOTE', n, f'procedure {name} is defined and no line of this file calls it'))
     return findings
@@ -1726,10 +1814,12 @@ def body_shape(body, name):
     return tuple(''.join(s.split()) for s in text.split('\n'))
 
 
-def script_procedures(path, procs, registers=()):
+def script_procedures(path, procs):
     """(kind, first line, last line, name, comment, body) for each procedure in the file.
-    kind is 'copy' for a library copy, 'alt' for a changed one, 'own' otherwise. The
-    comment is the block of comment lines directly above the procedure line."""
+    kind is 'alt' for a changed library procedure (a "Changed from" line above it, or
+    the retired emlAltPG prefix, which the Library prefix check blocks), 'copy' for a
+    library copy, 'own' otherwise. The comment is the block of comment
+    lines directly above the procedure line."""
     with open(path, encoding='utf-8') as f:
         raw = [s.rstrip() for s in f.read().split('\n')]
     out, i = [], 0
@@ -1742,15 +1832,12 @@ def script_procedures(path, procs, registers=()):
         j = i
         while j < len(raw) - 1 and not raw[j].strip().startswith('endproc'):
             j += 1
-        k = i
-        while k > 0 and raw[k - 1].strip().startswith(('#', ';')):
-            k -= 1
-        comment = ' '.join(s.strip().lstrip('#;').strip() for s in raw[k:i]
+        above = comment_above(raw, i)
+        comment = ' '.join(s.lstrip('#;').strip() for s in above
                            if re.search(r'[A-Za-z]{2}', s))
-        prefix = copy_prefix(name, registers)
-        if name.startswith(ALT_PREFIX) and name != ALT_PREFIX:
+        if changed_from(above) or name.startswith(OLD_ALT_PREFIX):
             kind = 'alt'
-        elif prefix == LIB_PREFIX or (prefix and 'eml' + name[len(prefix):] in procs):
+        elif library_original(name, procs):
             kind = 'copy'
         else:
             kind = 'own'
@@ -1772,7 +1859,7 @@ def pointer_candidates(name, comment, pointers, uses=()):
     and this name has it.
     Words the comment shares with the library name only order the matches. A library
     procedure this procedure already calls (uses) is not offered."""
-    mine = set(own_words(name, letters=True))
+    mine = set(own_words(re.sub(r'^emlPG_?', '', name), letters=True))
     said = mine | set(own_words(comment))
     names = {lib: library_name_words(lib) for lib in pointers}
     count = {}
@@ -1800,14 +1887,14 @@ PAD_BY_SPACE = re.compile(r'^(\.?[A-Za-z_][\w.]*\$)\s*=\s*\1\s*\+\s*" "$')
 QUOTE_BY_HAND = re.compile(r'""""\s*\+\s*replace\$\s*\(.*,\s*""""\s*,\s*""""""\s*,\s*0\s*\)\s*\+\s*""""')
 
 
-def check_own_procedures(script_path, procs, pointers, registers=()):
+def check_own_procedures(script_path, procs, pointers):
     """The procedures the script defines for itself, compared with the library (Rule 34).
     A body that is a library procedure's body under other names blocks. The rest are
     notes: library procedures the rules point to whose names match, and three patterns
     the rules name a library procedure for."""
     if not procs:
         return []
-    found = script_procedures(script_path, procs, registers)
+    found = script_procedures(script_path, procs)
     shapes = {}
     for lib, entry in procs.items():
         shape = body_shape(entry[2].split('\n'), lib)
@@ -1828,7 +1915,7 @@ def check_own_procedures(script_path, procs, pointers, registers=()):
             inside.append((n, end))
             continue
         code = [s.strip() for s in body[1:] if s.strip() and s.strip()[0] not in '#;!']
-        uses = {from_pg(c, registers) for s in code for c in re.findall(r'@([A-Za-z_]\w*)', s)}
+        uses = {from_pg(c) for s in code for c in re.findall(r'@([A-Za-z_]\w*)', s)}
         pads = {'emlPadCell', 'emlPadRight'}
         builds_row = (bool(uses & pads) and 'emlInfoRow' not in uses
                       and any(s.startswith('for ') for s in code))
@@ -3019,6 +3106,8 @@ FILE_TIME = re.compile(r'(?<!\d)\d{1,2}:\d{2}(?!\d)')
 PRAAT_FILE = re.compile(r'[\w.-]+\.praat\b')
 AUDIT_FILE = re.compile(r'[\w.-]*_audit_v[\w.-]*\.md\b')
 REVIEW_LISTING = 'listing at review start'
+SECOND_LISTING = 'listing at second check start'
+CHANGE_LIST = 'change list'
 
 
 def audit_bare(line):
@@ -3026,10 +3115,25 @@ def audit_bare(line):
     return line.strip().lstrip('>#*-` ').strip()
 
 
-def check_audit_parts(audit_text, templates, key, review_start=False):
+def section_rows(lines, bare, title):
+    """The lines under a section of an audit file, up to the next heading, or None when the
+    file has no section with that title."""
+    at = next((i for i, s in enumerate(bare) if s.rstrip(':').strip().lower() == title), None)
+    if at is None:
+        return None
+    rows = []
+    for ln in lines[at + 1:]:
+        if ln.lstrip().startswith('#'):
+            break
+        rows.append(ln)
+    return rows
+
+
+def check_audit_parts(audit_text, templates, key, review_start=False, second_check=False):
     """The parts of an audit file beyond its items (CHECKPOINTS step 3): the folder listing
-    it opens with, the lint output, and, when the review is about to start, the listing
-    made then. Returns one message per missing part."""
+    it opens with, the lint output, the listing made when the review is about to start, and,
+    when the second check is about to start, the change list and the listing made then.
+    Returns one message per missing part."""
     lines = audit_text.split('\n')
     names = [name for name, _label in templates.get(key, [])]
     first = next((i for i, ln in enumerate(lines)
@@ -3045,17 +3149,19 @@ def check_audit_parts(audit_text, templates, key, review_start=False):
         missing.append('the lint output: no "PraatGen lint:" line followed by its "Tally:" '
                        'line; paste the final lint output whole')
     if review_start:
-        at = next((i for i, s in enumerate(bare)
-                   if s.rstrip(':').strip().lower() == REVIEW_LISTING), None)
-        rows = []
-        if at is not None:
-            for ln in lines[at + 1:]:
-                if ln.lstrip().startswith('#'):
-                    break
-                rows.append(ln)
+        rows = section_rows(lines, bare, REVIEW_LISTING) or []
         if not any(FILE_TIME.search(ln) and AUDIT_FILE.search(ln) for ln in rows):
             missing.append('the section "Listing at review start": no such section with a row '
                            'that shows a file time and the audit file\'s own name')
+    if second_check:
+        rows = section_rows(lines, bare, CHANGE_LIST)
+        if not rows or not any(r.strip() for r in rows):
+            missing.append('the section "Change list": no such section with an entry for '
+                           'each finding')
+        rows = section_rows(lines, bare, SECOND_LISTING) or []
+        if not any(FILE_TIME.search(ln) and AUDIT_FILE.search(ln) for ln in rows):
+            missing.append('the section "Listing at second check start": no such section with '
+                           'a row that shows a file time and the audit file\'s own name')
     return missing
 
 
@@ -3074,9 +3180,11 @@ def review_hint_due(text, templates, key, review_start):
 
 def main_audit(args):
     review_start = '--review-start' in args
-    args = [a for a in args if a != '--review-start']
+    second_check = '--second-check-start' in args
+    args = [a for a in args if a not in ('--review-start', '--second-check-start')]
     if len(args) != 1 or not os.path.isfile(args[0]):
-        print('Usage: TOOL_PRAATGEN_LINT.py --audit <name>_audit_v<version>.md [--review-start]')
+        print('Usage: TOOL_PRAATGEN_LINT.py --audit <name>_audit_v<version>.md '
+              '[--review-start | --second-check-start]')
         sys.exit(2)
     rules, where = audit_rules_text()
     templates = audit_templates(rules) if rules else {}
@@ -3086,7 +3194,7 @@ def main_audit(args):
     with open(args[0], encoding='utf-8') as f:
         text = f.read()
     key, missing, total = check_audit_items(text, templates)
-    parts = check_audit_parts(text, templates, key, review_start)
+    parts = check_audit_parts(text, templates, key, review_start, second_check)
     blocking = len(missing) + len(parts)
     print(f'PraatGen audit check: {args[0]}: {blocking} BLOCKING')
     if missing:
@@ -3307,11 +3415,12 @@ def main():
     fn_findings, fn_verified = check_functions(lines, functions, ghosts)
     tok_findings, tok_verified = check_read_tokens(plan, token_hashes)
     registers = plugin_registers(plan)
-    lib_findings, lib_verified = check_library_copies(script, procs, registers)
-    alt_findings, alt_changed = check_changed_procedures(lines, procs)
+    lib_findings, lib_verified = check_library_copies(script, procs)
+    alt_findings, alt_changed = check_changed_procedures(script, procs)
+    changed_names = {d.split(' ', 1)[0] for d in alt_changed}
     top_script = os.path.normpath(script)
     lib_ranges = [(n, n + len(body) - 1)
-                  for path, n, name, body in script_copies(script, registers=registers)
+                  for path, n, name, body, _above in script_copies(script)
                   if path == top_script and name in lib_verified]
     task_findings, task_summary = check_task_coverage(plan)
     checks = [
@@ -3324,10 +3433,11 @@ def main():
         ('Non-ASCII text', check_non_ascii(lines, lib_ranges)),
         ('Plugin includes', check_includes(lines, registers)),
         ('Library procedure prefix', check_prefix(lines, registers, procs)),
-        ('Procedure calls resolve', check_calls(lines, os.path.dirname(os.path.abspath(script)),
-                                                registers)),
-        ('Unused procedures', check_unused_procedures(lines, script, registers)),
-        ('Own procedures', check_own_procedures(script, procs, pointers, registers)),
+        ('Procedure names', check_procedure_names(lines, procs)),
+        ('Procedure calls resolve', check_calls(lines, os.path.dirname(os.path.abspath(script)))),
+        ('Unused procedures', check_unused_procedures(lines, script, registers, procs,
+                                                      changed_names)),
+        ('Own procedures', check_own_procedures(script, procs, pointers)),
         ('Library copies', lib_findings),
         ('Changed library procedures', alt_findings),
         ('Reserved names', check_reserved(lines)),
