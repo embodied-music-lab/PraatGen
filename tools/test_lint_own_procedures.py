@@ -3,8 +3,8 @@
 
     python3 tools/test_lint_own_procedures.py
 
-Each case is a short script, the plugin registers in force, and the findings the check
-must give as (level, line, a phrase the message holds). A procedure of the script's own
+Each case is a short script and the findings the check must give as (level, line, a
+phrase the message holds). A procedure of the script's own
 whose body is a library procedure's body under other names blocks. A note names the
 library procedures the rules point to whose names match. Three patterns the rules name
 a library procedure for are notes. Library copies and changed copies are left out.
@@ -132,9 +132,10 @@ PAD_IN_COPY = '''
 
 ''' + PAD_COPY
 CHANGED_COPY = '''
-@emlAltPGPadRight: "a", 12
+@emlPGPadRightSpaces: "a", 12
 
-procedure emlAltPGPadRight: .text$, .targetLength
+# Changed from @emlPadRight: pads with spaces only
+procedure emlPGPadRightSpaces: .text$, .targetLength
     .result$ = .text$
     while length (.result$) < .targetLength
         .result$ = .result$ + " "
@@ -165,49 +166,52 @@ endproc
 '''
 
 CASES = [
-    ("a library procedure's body under other names blocks", SAME_BODY, (),
+    ("a library procedure's body under other names blocks", SAME_BODY,
      [('BLOCKING', 4, 'emlPadCell')]),
     ('the same procedure with one line changed is not a copy; its padding line is a note',
-     CHANGED_BODY, (), [('NOTE', 10, '@emlPadRight')]),
-    ('every word of a library name in the procedure name is a note', WHOLE_NAME, (),
+     CHANGED_BODY, [('NOTE', 10, '@emlPadRight')]),
+    ('every word of a library name in the procedure name is a note', WHOLE_NAME,
      [('NOTE', 4, '@emlRange (')]),
-    ('a utility word that starts a library name is a note, with both procedures', HEAD_WORD, (),
+    ('a utility word that starts a library name is a note, with both procedures', HEAD_WORD,
      [('NOTE', 4, '@emlPadCell (')]),
-    ('two common words shared with library names raise nothing', GENERIC_NAME, (), []),
+    ('two common words shared with library names raise nothing', GENERIC_NAME, []),
     ('a name that shares only format with @emlFormatP raises nothing',
-     GENERIC_NAME.replace('runAnalysis', 'formatRow'), (), []),
-    ('all but one word of a library name, one of them rare, is a note', TWO_WORDS, (),
+     GENERIC_NAME.replace('runAnalysis', 'formatRow'), []),
+    ('all but one word of a library name, one of them rare, is a note', TWO_WORDS,
      [('NOTE', 3, '@emlEnsureOutputFolder (')]),
-    ('a task procedure whose name matches nothing raises nothing', NO_MATCH, (), []),
-    ('a CSV text field quoted by hand is a note naming @eml_csvQuote', CSV_QUOTER, (),
+    ('a task procedure whose name matches nothing raises nothing', NO_MATCH, []),
+    ('a CSV text field quoted by hand is a note naming @eml_csvQuote', CSV_QUOTER,
      [('NOTE', 5, '@eml_csvQuote')]),
     ('a procedure that writes a number or a stand-in for undefined is a note naming @emlNumberCell',
-     FIXED_WRAPPER, (), [('NOTE', 4, '@emlNumberCell')]),
-    ('a procedure that only wraps fixed$ () is a note naming @eml_fixed', FIXED_ONLY, (),
+     FIXED_WRAPPER, [('NOTE', 4, '@emlNumberCell')]),
+    ('a procedure that only wraps fixed$ () is a note naming @eml_fixed', FIXED_ONLY,
      [('NOTE', 3, '@eml_fixed')]),
-    ('a procedure that pads cells in a loop is one note, naming @emlInfoRow', ROW_BUILDER, (),
+    ('a procedure that pads cells in a loop is one note, naming @emlInfoRow', ROW_BUILDER,
      [('NOTE', 4, '@emlInfoRow')]),
-    ('info$ () written to a file by hand is a note', INFO_BY_HAND, (),
+    ('info$ () written to a file by hand is a note', INFO_BY_HAND,
      [('NOTE', 2, '@emlSaveInfoToFile')]),
-    ('the same line inside the library copy raises nothing', INFO_IN_COPY, (), []),
-    ('text padded one space at a time is a note', PAD_BY_HAND, (),
+    ('the same line inside the library copy raises nothing', INFO_IN_COPY, []),
+    ('text padded one space at a time is a note', PAD_BY_HAND,
      [('NOTE', 3, '@emlPadRight')]),
-    ('the same line inside the library copy raises nothing', PAD_IN_COPY, (), []),
-    ('a changed library copy is left out', CHANGED_COPY, (), []),
-    ("in a plugin, the plugin's own procedure is checked", PLUGIN_OWN, ('vox',),
+    ('the same line inside the library copy raises nothing', PAD_IN_COPY, []),
+    ('a changed library copy is left out', CHANGED_COPY, []),
+    ("in a plugin, the plugin's own procedure is checked", PLUGIN_OWN,
      [('NOTE', 3, '@emlPadCell (')]),
-    ('in a plugin, a copy under the register is left out', PLUGIN_COPY, ('vox',), []),
-    ('a body of fewer than three lines never blocks', SHORT_BODY, (), []),
+    ("a library copy under a plugin's prefix blocks: copies take emlPG", PLUGIN_COPY,
+     [('BLOCKING', PLUGIN_COPY.lstrip('\n').split('\n').index(
+         next(s for s in PLUGIN_COPY.lstrip('\n').split('\n') if s.startswith('procedure '))) + 1,
+       'emlPadRight')]),
+    ('a body of fewer than three lines never blocks', SHORT_BODY, []),
 ]
 
 
 def run(case):
-    name, text, registers, want = case
+    name, text, want = case
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, 'case.praat')
         with open(path, 'w', encoding='utf-8') as f:
             f.write(text.lstrip('\n'))
-        got = lint.check_own_procedures(path, PROCS, POINTERS, registers)
+        got = lint.check_own_procedures(path, PROCS, POINTERS)
     ok = (len(got) == len(want)
           and all(g[0] == w[0] and g[1] == w[1] and w[2] in g[2] for g, w in zip(got, want)))
     print(('pass  ' if ok else 'FAIL  ') + name)

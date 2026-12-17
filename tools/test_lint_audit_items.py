@@ -8,7 +8,8 @@ audit file lacks. Cases: an audit with every compressed item passes; one with an
 removed names that item; items written with the verbose names pass against the verbose
 template; lines without a check mark still count; a renamed item is reported missing.
 The check also reports the parts of the file beyond its items: the folder listing before
-the first item, the lint output, and, with --review-start, the listing made then.
+the first item, the lint output, with --review-start the listing made then, and with
+--second-check-start the change list and the listing made then.
 Exit 0 when every case passes.
 """
 import importlib.util
@@ -111,6 +112,34 @@ check('with --review-start, the section with the audit file\'s own row passes',
 got = parts(WHOLE + '\n' + AT_REVIEW.replace('take_audit_v1.0.md', 'take_lint.txt'), review_start=True)
 check('with --review-start, a section whose listing leaves out the audit file is reported',
       len(got) == 1 and got[0].startswith('the section "Listing at review start"'), got)
+
+AT_SECOND = ('## Change list\n\n'
+             '- Finding 1: lines 40 to 44 changed; line 90 reads pitchFloor.\n\n'
+             '## Listing at second check start\n\n'
+             '    -rw-r--r-- 1 root root 69120 2026-12-03 20:52:10 take.praat\n'
+             '    -rw-r--r-- 1 root root 44410 2026-12-03 20:53:31 take_audit_v1.0.md\n')
+
+
+def second(text):
+    return lint.check_audit_parts(text, T, 'compressed', False, True)
+
+
+check('both templates carry the second-check item',
+      all(any(n == 'second check' for n, _l in v) for v in T.values()), T)
+got = second(WHOLE)
+check('with --second-check-start, an audit with neither section names both',
+      len(got) == 2 and got[0].startswith('the section "Change list"')
+      and got[1].startswith('the section "Listing at second check start"'), got)
+check('with --second-check-start, the change list and the listing pass',
+      second(WHOLE + '\n' + AT_SECOND) == [], second(WHOLE + '\n' + AT_SECOND))
+got = second(WHOLE + '\n' + AT_SECOND.replace('take_audit_v1.0.md', 'take_lint.txt'))
+check('with --second-check-start, a listing that leaves out the audit file is reported',
+      len(got) == 1 and got[0].startswith('the section "Listing at second check start"'), got)
+got = second(WHOLE + '\n' + AT_SECOND.replace('- Finding 1: lines 40 to 44 changed; line 90 reads pitchFloor.\n', ''))
+check('with --second-check-start, an empty change list is reported',
+      len(got) == 1 and got[0].startswith('the section "Change list"'), got)
+check('the review-start check alone doesn\'t ask for the second-check sections',
+      parts(WHOLE + '\n' + AT_REVIEW, review_start=True) == [])
 
 print(f'{sum(results)} of {len(results)} pass')
 sys.exit(0 if all(results) else 1)

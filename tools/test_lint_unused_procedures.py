@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('lint', os.path.join(HERE, 'praatgen_lint.py'))
 lint = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lint)
+PROCS = lint.library_procedures()
 
 USED = '''
 @emlPGProposeName: "a"
@@ -51,7 +52,15 @@ endproc
 ALT = '''
 x = 1
 
-procedure emlAltPGInfoBar: .done
+# Changed from @emlInfoBar: draws no bar
+procedure emlPGInfoLine: .done
+    .result$ = ""
+endproc
+'''
+OWN_PG = '''
+x = 1
+
+procedure emlPGNoSuchLibraryName: .done
     .result$ = ""
 endproc
 '''
@@ -60,7 +69,9 @@ CASES = [
     ('a copy the script calls, and a copy only another copy calls, raise nothing', USED, '', (), []),
     ('a library copy no line calls blocks at its procedure line', DEAD, '', (), [('BLOCKING', 13)]),
     ("the script's own procedure that nothing calls is a note", OWN, '', (), [('NOTE', 7)]),
-    ('a changed library copy no line calls blocks', ALT, '', (), [('BLOCKING', 3)]),
+    ('a changed library procedure no line calls blocks', ALT, '', (), [('BLOCKING', 4)]),
+    ("an emlPG procedure of the script's own that nothing calls is a note", OWN_PG, '', (),
+     [('NOTE', 3)]),
     ('a file inside a *_lib folder is left out', DEAD, 'shared_lib', (), []),
     ('in a plugin, an unused copy is a note', DEAD, '', ('vox',), [('NOTE', 13)]),
 ]
@@ -75,7 +86,8 @@ def run(case):
         with open(path, 'w', encoding='utf-8') as f:
             f.write(text.lstrip('\n'))
         lines = lint.read_lines(path)
-        got = lint.check_unused_procedures(lines, path, registers)
+        changed = {d.split(' ', 1)[0] for d in lint.check_changed_procedures(path, PROCS)[1]}
+        got = lint.check_unused_procedures(lines, path, registers, PROCS, changed)
     ok = [(level, n) for level, n, _m in got] == want
     print(('pass  ' if ok else 'FAIL  ') + name)
     if not ok:
