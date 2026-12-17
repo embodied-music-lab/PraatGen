@@ -13,6 +13,7 @@ Usage:  python3 praatgen_lint.py SCRIPT.praat [PLAN.md] [PKB_FOLDER]
         python3 praatgen_lint.py --procedures-for SCRIPT.praat
         python3 praatgen_lint.py --audit AUDIT.md [--review-start]
         python3 praatgen_lint.py --codeblock CODE.praat
+        python3 praatgen_lint.py --plan-table SCRIPT.praat [PKB_FOLDER]
 
 --audit checks a SELF-AUDIT file: every item of the SELF-AUDIT template is
 there, a folder listing with file times and the script's name comes before
@@ -37,6 +38,13 @@ library doesn't have.
 --procedures-for prints the same text for exactly the library procedures
 SCRIPT.praat calls, and the procedures those call or read, so the pasted
 copies hold no procedure the script never calls.
+
+--plan-table prints the plan for an existing script: the line "Mode:
+modification" and a COMMAND PLAN table with one row for each command the
+script calls, its object type, the arguments of its first call, and its
+source in the command files. A command the command files don't verify gets
+an empty Source and a line under the table saying why. Class is A except for
+Rule 10's B and C commands.
 
 With PKB_FOLDER, the command reference files are read from that folder.
 Without it, the index embedded at the end of this file is used (the PKB copy,
@@ -3192,9 +3200,81 @@ def main_procedures_for(args):
     main_procedure(names)
 
 
+def load_references(pkb):
+    """The command, function and library references, from PKB_FOLDER, the
+    embedded index, or the pkb folder beside this file."""
+    global LIBRARY_SOURCE
+    beside = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, 'pkb')
+    if pkb is None and EMBEDDED_INDEX is None and os.path.isdir(beside):
+        pkb = os.path.normpath(beside)
+    if pkb is not None:
+        LIBRARY_SOURCE = f'the EML library files in {os.path.abspath(pkb)}'
+        return (load_curated(pkb), load_catalogue(pkb), load_functions(pkb), load_ghosts(pkb),
+                load_token_hashes(pkb), load_procedures(pkb), load_pointers(pkb))
+    if EMBEDDED_INDEX is not None:
+        return ({k: [tuple(e) for e in v] for k, v in EMBEDDED_INDEX['curated'].items()},
+                {k: [tuple(e) for e in v] for k, v in EMBEDDED_INDEX['catalogue'].items()},
+                dict(EMBEDDED_INDEX['functions']), dict(EMBEDDED_INDEX.get('ghosts', [])),
+                dict(EMBEDDED_INDEX['tokens']), library_procedures(), library_pointers())
+    print('No reference folder given, no embedded index and no pkb folder '
+          'beside this file.')
+    sys.exit(2)
+
+
+RULE10_CLASS = {'Insert boundary': 'B', 'Insert point': 'B', 'Add point': 'B', 'Insert interval': 'B',
+                'Remove boundary': 'C', 'Remove point': 'C', 'Remove interval': 'C'}
+
+
+def main_plan_table(args):
+    """The COMMAND PLAN of an existing script, with each source filled in."""
+    if not 1 <= len(args) <= 2 or not os.path.isfile(args[0]) or (len(args) == 2 and not os.path.isdir(args[1])):
+        usage()
+    curated, catalogue, *_rest = load_references(args[1] if len(args) == 2 else None)
+    types = {t for v in curated.values() for (t, *_r) in v}
+    types |= {t for v in catalogue.values() for (t, *_r) in v}
+    lines = read_lines(args[0])
+    rows = command_rows(lines, types, sole_owners(curated, catalogue))
+    table, unverified = {}, []
+    for row in rows:
+        n, name, _arity, _sel, body = row
+        findings, verified = check_commands([row], curated, catalogue)
+        entry = table.setdefault(name, {'types': [], 'args': '', 'source': '', 'lines': []})
+        entry['lines'].append(n)
+        if not entry['args'] and ':' in body:
+            entry['args'] = body.split(':', 1)[1].strip()
+        if verified:
+            m = re.search(r' -- (.+) \((.+)\)$', verified[0])
+            if m:
+                scope = 'any' if m.group(2) == 'any type' else re.sub(r'^creates ', '', m.group(2))
+                if scope not in entry['types']:
+                    entry['types'].append(scope)
+                if not entry['source']:
+                    entry['source'] = m.group(1)
+        else:
+            unverified.extend(f'line {n}: {f[2]}' for f in findings)
+    name = os.path.basename(args[0])
+    print('Mode: modification')
+    print()
+    print(f'COMMAND PLAN of {name}, written by TOOL_PRAATGEN_LINT.py --plan-table from the command files.')
+    print()
+    print('| Command | Class | Object type | Arguments | Source |')
+    print('|---|---|---|---|---|')
+    for cmd, e in table.items():
+        args_ = e['args'].replace('|', '\\|')
+        print(f"| {cmd} | {RULE10_CLASS.get(cmd, 'A')} | {', '.join(e['types'])} | {args_} | {e['source']} |")
+    if unverified:
+        print()
+        print('No source filled in for these; give each one a source (Rule 12) before the lint passes:')
+        for u in unverified:
+            print(f'- {u}')
+    sys.exit(0)
+
+
 def main():
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     args = sys.argv[1:]
+    if args[:1] == ['--plan-table']:
+        main_plan_table(args[1:])
     if args[:1] == ['--procedure']:
         main_procedure(args[1:])
     if args[:1] == ['--procedures-for']:
@@ -3217,33 +3297,7 @@ def main():
         else:
             print(f'Not a file or folder: {a}')
             sys.exit(2)
-    beside = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, 'pkb')
-    if pkb is None and EMBEDDED_INDEX is None and os.path.isdir(beside):
-        pkb = os.path.normpath(beside)
-    if pkb is not None:
-        curated = load_curated(pkb)
-        catalogue = load_catalogue(pkb)
-        functions = load_functions(pkb)
-        ghosts = load_ghosts(pkb)
-        token_hashes = load_token_hashes(pkb)
-        procs = load_procedures(pkb)
-        pointers = load_pointers(pkb)
-        global LIBRARY_SOURCE
-        LIBRARY_SOURCE = f'the EML library files in {os.path.abspath(pkb)}'
-    elif EMBEDDED_INDEX is not None:
-        curated = {k: [tuple(e) for e in v]
-                   for k, v in EMBEDDED_INDEX['curated'].items()}
-        catalogue = {k: [tuple(e) for e in v]
-                     for k, v in EMBEDDED_INDEX['catalogue'].items()}
-        functions = dict(EMBEDDED_INDEX['functions'])
-        ghosts = dict(EMBEDDED_INDEX.get('ghosts', []))
-        token_hashes = dict(EMBEDDED_INDEX['tokens'])
-        procs = library_procedures()
-        pointers = library_pointers()
-    else:
-        print('No reference folder given, no embedded index and no pkb folder '
-              'beside this file.')
-        sys.exit(2)
+    curated, catalogue, functions, ghosts, token_hashes, procs, pointers = load_references(pkb)
     types = {t for v in curated.values() for (t, *_r) in v}
     types |= {t for v in catalogue.values() for (t, *_r) in v}
 
@@ -3656,7 +3710,7 @@ EMBEDDED_INDEX = {
 "Sound",
 2,
 "COMMANDS_Sound.txt",
-339
+347
 ]
 ],
 "Axes":[
@@ -3720,7 +3774,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 1,
 "COMMANDS_Spectrum.txt",
-72
+81
 ]
 ],
 "Change gender":[
@@ -3728,7 +3782,7 @@ EMBEDDED_INDEX = {
 "Sound",
 6,
 "COMMANDS_Sound.txt",
-351
+359
 ]
 ],
 "Check spelling in interval":[
@@ -3796,7 +3850,7 @@ EMBEDDED_INDEX = {
 "Ltas",
 2,
 "COMMANDS_Ltas.txt",
-58
+65
 ]
 ],
 "Concatenate":[
@@ -3804,13 +3858,13 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-278
+286
 ],
 [
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-280
+288
 ],
 [
 "TextGrid",
@@ -3864,7 +3918,7 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-341
+349
 ]
 ],
 "Convert to stereo":[
@@ -3872,7 +3926,7 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-343
+351
 ]
 ],
 "Copy":[
@@ -4266,7 +4320,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-338
+346
 ]
 ],
 "Deepen band modulation":[
@@ -4274,7 +4328,7 @@ EMBEDDED_INDEX = {
 "Sound",
 6,
 "COMMANDS_Sound.txt",
-349
+357
 ]
 ],
 "Delete log file 1":[
@@ -4364,7 +4418,7 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-263
+271
 ],
 [
 "Table",
@@ -4516,7 +4570,7 @@ EMBEDDED_INDEX = {
 "Ltas",
 6,
 "COMMANDS_Ltas.txt",
-55
+62
 ],
 [
 "Pitch",
@@ -4558,19 +4612,19 @@ EMBEDDED_INDEX = {
 "Sound",
 6,
 "COMMANDS_Sound.txt",
-285
+293
 ],
 [
 "Sound",
 6,
 "COMMANDS_Sound.txt",
-286
+294
 ],
 [
 "Spectrum",
 5,
 "COMMANDS_Spectrum.txt",
-62
+71
 ],
 [
 "Pitch & TextGrid",
@@ -4614,7 +4668,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 5,
 "COMMANDS_Spectrum.txt",
-63
+72
 ]
 ],
 "Draw (phonetogram)":[
@@ -5138,13 +5192,13 @@ EMBEDDED_INDEX = {
 "Sound",
 7,
 "COMMANDS_Sound.txt",
-287
+295
 ],
 [
 "Sound",
 7,
 "COMMANDS_Sound.txt",
-288
+296
 ]
 ],
 "Duplicate tier":[
@@ -5264,13 +5318,13 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-269
+277
 ],
 [
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-271
+279
 ]
 ],
 "Extract duration tier":[
@@ -5318,7 +5372,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-267
+275
 ]
 ],
 "Extract one tier":[
@@ -5348,7 +5402,7 @@ EMBEDDED_INDEX = {
 "Sound",
 5,
 "COMMANDS_Sound.txt",
-273
+281
 ],
 [
 "Strings",
@@ -5368,7 +5422,7 @@ EMBEDDED_INDEX = {
 "Sound",
 3,
 "COMMANDS_Sound.txt",
-275
+283
 ]
 ],
 "Extract pitch tier":[
@@ -5545,6 +5599,34 @@ EMBEDDED_INDEX = {
 481
 ]
 ],
+"Fade in":[
+[
+"Sound",
+4,
+"COMMANDS_Sound.txt",
+115
+],
+[
+"Sound",
+4,
+"COMMANDS_Sound.txt",
+116
+]
+],
+"Fade out":[
+[
+"Sound",
+4,
+"COMMANDS_Sound.txt",
+117
+],
+[
+"Sound",
+4,
+"COMMANDS_Sound.txt",
+118
+]
+],
 "Fill":[
 [
 "PointProcess",
@@ -5564,7 +5646,7 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-313
+321
 ]
 ],
 "Filter (de-emphasis)":[
@@ -5572,7 +5654,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-365
+373
 ]
 ],
 "Filter (formula)":[
@@ -5580,7 +5662,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-357
+365
 ]
 ],
 "Filter (gammatone)":[
@@ -5588,7 +5670,7 @@ EMBEDDED_INDEX = {
 "Sound",
 2,
 "COMMANDS_Sound.txt",
-367
+375
 ]
 ],
 "Filter (no scale)":[
@@ -5602,7 +5684,7 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-315
+323
 ]
 ],
 "Filter (one formant)":[
@@ -5610,7 +5692,7 @@ EMBEDDED_INDEX = {
 "Sound",
 2,
 "COMMANDS_Sound.txt",
-361
+369
 ]
 ],
 "Filter (pass Hann band)":[
@@ -5618,13 +5700,13 @@ EMBEDDED_INDEX = {
 "Sound",
 3,
 "COMMANDS_Sound.txt",
-353
+361
 ],
 [
 "Spectrum",
 3,
 "COMMANDS_Spectrum.txt",
-70
+79
 ]
 ],
 "Filter (pre-emphasis)":[
@@ -5632,7 +5714,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-363
+371
 ]
 ],
 "Filter (stop Hann band)":[
@@ -5640,13 +5722,13 @@ EMBEDDED_INDEX = {
 "Sound",
 3,
 "COMMANDS_Sound.txt",
-355
+363
 ],
 [
 "Spectrum",
 3,
 "COMMANDS_Spectrum.txt",
-71
+80
 ]
 ],
 "Filter with one formant (in-place)":[
@@ -5654,7 +5736,7 @@ EMBEDDED_INDEX = {
 "Sound",
 2,
 "COMMANDS_Sound.txt",
-336
+344
 ]
 ],
 "Find":[
@@ -5764,7 +5846,7 @@ EMBEDDED_INDEX = {
 "Ltas",
 1,
 "COMMANDS_Ltas.txt",
-48
+55
 ],
 [
 "Matrix",
@@ -5812,7 +5894,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 1,
 "COMMANDS_Spectrum.txt",
-35
+44
 ],
 [
 "Table",
@@ -6013,6 +6095,34 @@ EMBEDDED_INDEX = {
 3,
 "COMMANDS_Formant.txt",
 437
+]
+],
+"Get band energy":[
+[
+"Spectrum",
+2,
+"COMMANDS_Spectrum.txt",
+35
+],
+[
+"Spectrum",
+2,
+"COMMANDS_Spectrum.txt",
+36
+]
+],
+"Get band energy difference":[
+[
+"Spectrum",
+4,
+"COMMANDS_Spectrum.txt",
+38
+],
+[
+"Spectrum",
+4,
+"COMMANDS_Spectrum.txt",
+39
 ]
 ],
 "Get bandwidth":[
@@ -6252,13 +6362,13 @@ EMBEDDED_INDEX = {
 "Ltas",
 1,
 "COMMANDS_Ltas.txt",
-38
+45
 ],
 [
 "Ltas",
 1,
 "COMMANDS_Ltas.txt",
-39
+46
 ]
 ],
 "Get group mean":[
@@ -6850,7 +6960,7 @@ EMBEDDED_INDEX = {
 "Ltas",
 0,
 "COMMANDS_Ltas.txt",
-34
+41
 ]
 ],
 "Get number of candidates":[
@@ -7956,13 +8066,13 @@ EMBEDDED_INDEX = {
 "Ltas",
 1,
 "COMMANDS_Ltas.txt",
-42
+49
 ],
 [
 "Ltas",
 1,
 "COMMANDS_Ltas.txt",
-43
+50
 ]
 ],
 "Get value in cell":[
@@ -8270,7 +8380,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 2,
 "COMMANDS_Spectrum.txt",
-74
+83
 ]
 ],
 "Lag plot":[
@@ -8286,7 +8396,7 @@ EMBEDDED_INDEX = {
 "Sound",
 3,
 "COMMANDS_Sound.txt",
-347
+355
 ]
 ],
 "Line graph":[
@@ -8672,13 +8782,13 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-309
+317
 ],
 [
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-310
+318
 ]
 ],
 "Multiply by window":[
@@ -8686,7 +8796,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-332
+340
 ]
 ],
 "Multiply frequencies":[
@@ -8776,7 +8886,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-335
+343
 ]
 ],
 "Paint":[
@@ -8902,13 +9012,13 @@ EMBEDDED_INDEX = {
 "Sound",
 8,
 "COMMANDS_Sound.txt",
-295
+303
 ],
 [
 "Sound",
 8,
 "COMMANDS_Sound.txt",
-296
+304
 ]
 ],
 "Paste after selection":[
@@ -9002,7 +9112,7 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-318
+326
 ]
 ],
 "Play (LPC)":[
@@ -9112,7 +9222,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-337
+345
 ]
 ],
 "Pulse listing":[
@@ -9238,7 +9348,7 @@ EMBEDDED_INDEX = {
 "Sound",
 5,
 "COMMANDS_Sound.txt",
-307
+315
 ]
 ],
 "Rectangle text (maximal fit)":[
@@ -9274,7 +9384,7 @@ EMBEDDED_INDEX = {
 "Sound",
 8,
 "COMMANDS_Sound.txt",
-359
+367
 ]
 ],
 "Reflect rows":[
@@ -9700,7 +9810,7 @@ EMBEDDED_INDEX = {
 "Ltas",
 4,
 "COMMANDS_Ltas.txt",
-57
+64
 ]
 ],
 "Report two-way anova":[
@@ -9716,7 +9826,7 @@ EMBEDDED_INDEX = {
 "Sound",
 2,
 "COMMANDS_Sound.txt",
-345
+353
 ]
 ],
 "Reverse":[
@@ -9724,7 +9834,7 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-330
+338
 ]
 ],
 "Reverse selection":[
@@ -9822,7 +9932,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-320
+328
 ]
 ],
 "Save as PDF file":[
@@ -9852,13 +9962,13 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-303
+311
 ],
 [
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-304
+312
 ],
 [
 "Universal",
@@ -9960,7 +10070,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-323
+331
 ]
 ],
 "Save as raw 16-bit little-endian file":[
@@ -9968,7 +10078,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-324
+332
 ]
 ],
 "Save as raw 24-bit big-endian file":[
@@ -9976,7 +10086,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-325
+333
 ]
 ],
 "Save as raw 24-bit little-endian file":[
@@ -9984,7 +10094,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-326
+334
 ]
 ],
 "Save as raw 32-bit big-endian file":[
@@ -9992,7 +10102,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-327
+335
 ]
 ],
 "Save as raw 32-bit little-endian file":[
@@ -10000,7 +10110,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-328
+336
 ]
 ],
 "Save as raw 8-bit signed file":[
@@ -10008,7 +10118,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-321
+329
 ]
 ],
 "Save as raw 8-bit unsigned file":[
@@ -10016,7 +10126,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-322
+330
 ]
 ],
 "Save as raw text file":[
@@ -10286,7 +10396,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-334
+342
 ]
 ],
 "Scale peak":[
@@ -10294,7 +10404,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-333
+341
 ]
 ],
 "Scale times":[
@@ -10630,7 +10740,7 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-329
+337
 ]
 ],
 "Show all":[
@@ -10964,7 +11074,7 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-331
+339
 ]
 ],
 "Subtract trend":[
@@ -10994,7 +11104,7 @@ EMBEDDED_INDEX = {
 "Ltas",
 2,
 "COMMANDS_Ltas.txt",
-60
+67
 ]
 ],
 "Tabulate":[
@@ -11002,7 +11112,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 6,
 "COMMANDS_Spectrum.txt",
-66
+75
 ]
 ],
 "Tabulate (verbose)":[
@@ -11010,7 +11120,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 0,
 "COMMANDS_Spectrum.txt",
-68
+77
 ]
 ],
 "Tabulate candidates":[
@@ -11250,7 +11360,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 0,
 "COMMANDS_Spectrum.txt",
-54
+63
 ]
 ],
 "To Configuration (lda)":[
@@ -11358,7 +11468,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 1,
 "COMMANDS_Spectrum.txt",
-42
+51
 ]
 ],
 "To Formant (burg)":[
@@ -11372,7 +11482,7 @@ EMBEDDED_INDEX = {
 "Sound",
 5,
 "COMMANDS_Sound.txt",
-235
+242
 ]
 ],
 "To Formant (keep all)":[
@@ -11380,7 +11490,7 @@ EMBEDDED_INDEX = {
 "Sound",
 5,
 "COMMANDS_Sound.txt",
-237
+244
 ]
 ],
 "To Formant (peaks)":[
@@ -11388,7 +11498,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 1,
 "COMMANDS_Spectrum.txt",
-46
+55
 ]
 ],
 "To Formant (robust)":[
@@ -11396,7 +11506,7 @@ EMBEDDED_INDEX = {
 "Sound",
 8,
 "COMMANDS_Sound.txt",
-241
+248
 ]
 ],
 "To Formant (sl)":[
@@ -11404,7 +11514,7 @@ EMBEDDED_INDEX = {
 "Sound",
 5,
 "COMMANDS_Sound.txt",
-239
+246
 ]
 ],
 "To FormantModeler":[
@@ -11434,7 +11544,7 @@ EMBEDDED_INDEX = {
 "Sound",
 14,
 "COMMANDS_Sound.txt",
-243
+250
 ]
 ],
 "To FormantPath (burg)":[
@@ -11448,7 +11558,7 @@ EMBEDDED_INDEX = {
 "Sound",
 7,
 "COMMANDS_Sound.txt",
-257
+264
 ]
 ],
 "To GaussianMixture":[
@@ -11512,7 +11622,7 @@ EMBEDDED_INDEX = {
 "Sound",
 4,
 "COMMANDS_Sound.txt",
-217
+224
 ]
 ],
 "To Harmonicity (cc)":[
@@ -11520,7 +11630,7 @@ EMBEDDED_INDEX = {
 "Sound",
 4,
 "COMMANDS_Sound.txt",
-215
+222
 ]
 ],
 "To Harmonicity (gne)":[
@@ -11528,7 +11638,7 @@ EMBEDDED_INDEX = {
 "Sound",
 4,
 "COMMANDS_Sound.txt",
-219
+226
 ]
 ],
 "To Intensity":[
@@ -11536,7 +11646,7 @@ EMBEDDED_INDEX = {
 "Sound",
 3,
 "COMMANDS_Sound.txt",
-259
+266
 ]
 ],
 "To IntensityTier":[
@@ -11588,7 +11698,7 @@ EMBEDDED_INDEX = {
 "Sound",
 4,
 "COMMANDS_Sound.txt",
-245
+252
 ]
 ],
 "To LPC (burg)":[
@@ -11596,7 +11706,7 @@ EMBEDDED_INDEX = {
 "Sound",
 4,
 "COMMANDS_Sound.txt",
-249
+256
 ]
 ],
 "To LPC (covariance)":[
@@ -11604,7 +11714,7 @@ EMBEDDED_INDEX = {
 "Sound",
 4,
 "COMMANDS_Sound.txt",
-247
+254
 ]
 ],
 "To LPC (marple)":[
@@ -11612,7 +11722,7 @@ EMBEDDED_INDEX = {
 "Sound",
 6,
 "COMMANDS_Sound.txt",
-251
+258
 ]
 ],
 "To LPC (robust)":[
@@ -11620,7 +11730,7 @@ EMBEDDED_INDEX = {
 "Sound",
 7,
 "COMMANDS_Sound.txt",
-253
+260
 ]
 ],
 "To Ltas":[
@@ -11640,13 +11750,13 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-227
+234
 ],
 [
 "Spectrum",
 1,
 "COMMANDS_Spectrum.txt",
-48
+57
 ]
 ],
 "To Ltas (1-to-1)":[
@@ -11654,7 +11764,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 0,
 "COMMANDS_Spectrum.txt",
-50
+59
 ]
 ],
 "To Ltas (only harmonics)":[
@@ -11676,7 +11786,7 @@ EMBEDDED_INDEX = {
 "Sound",
 7,
 "COMMANDS_Sound.txt",
-229
+236
 ]
 ],
 "To MFCC":[
@@ -11684,7 +11794,7 @@ EMBEDDED_INDEX = {
 "Sound",
 6,
 "COMMANDS_Sound.txt",
-255
+262
 ]
 ],
 "To Manipulation":[
@@ -11698,13 +11808,13 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-151
+158
 ],
 [
 "Sound",
 3,
 "COMMANDS_Sound.txt",
-261
+268
 ]
 ],
 "To Matrix":[
@@ -11724,7 +11834,7 @@ EMBEDDED_INDEX = {
 "Ltas",
 0,
 "COMMANDS_Ltas.txt",
-52
+59
 ],
 [
 "SVD",
@@ -11772,7 +11882,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 0,
 "COMMANDS_Spectrum.txt",
-58
+67
 ]
 ],
 "To PCA":[
@@ -11816,7 +11926,7 @@ EMBEDDED_INDEX = {
 "Sound",
 7,
 "COMMANDS_Sound.txt",
-201
+208
 ]
 ],
 "To Pitch (filtered autocorrelation)":[
@@ -11824,7 +11934,7 @@ EMBEDDED_INDEX = {
 "Sound",
 11,
 "COMMANDS_Sound.txt",
-179
+186
 ]
 ],
 "To Pitch (filtered cross-correlation)":[
@@ -11832,7 +11942,7 @@ EMBEDDED_INDEX = {
 "Sound",
 11,
 "COMMANDS_Sound.txt",
-197
+204
 ]
 ],
 "To Pitch (raw autocorrelation)":[
@@ -11840,7 +11950,7 @@ EMBEDDED_INDEX = {
 "Sound",
 10,
 "COMMANDS_Sound.txt",
-195
+202
 ]
 ],
 "To Pitch (raw cross-correlation)":[
@@ -11848,7 +11958,7 @@ EMBEDDED_INDEX = {
 "Sound",
 10,
 "COMMANDS_Sound.txt",
-193
+200
 ]
 ],
 "To Pitch (shs)":[
@@ -11856,7 +11966,7 @@ EMBEDDED_INDEX = {
 "Sound",
 8,
 "COMMANDS_Sound.txt",
-199
+206
 ]
 ],
 "To PitchTier":[
@@ -11904,7 +12014,7 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-147
+154
 ]
 ],
 "To PointProcess (extrema)":[
@@ -11912,7 +12022,7 @@ EMBEDDED_INDEX = {
 "Sound",
 4,
 "COMMANDS_Sound.txt",
-211
+218
 ]
 ],
 "To PointProcess (peaks)":[
@@ -11920,7 +12030,7 @@ EMBEDDED_INDEX = {
 "Sound",
 2,
 "COMMANDS_Sound.txt",
-149
+156
 ]
 ],
 "To PointProcess (periodic, cc)":[
@@ -11928,7 +12038,7 @@ EMBEDDED_INDEX = {
 "Sound",
 2,
 "COMMANDS_Sound.txt",
-203
+210
 ]
 ],
 "To PointProcess (periodic, peaks)":[
@@ -11936,7 +12046,7 @@ EMBEDDED_INDEX = {
 "Sound",
 4,
 "COMMANDS_Sound.txt",
-205
+212
 ]
 ],
 "To PointProcess (zeroes)":[
@@ -11944,7 +12054,7 @@ EMBEDDED_INDEX = {
 "Sound",
 3,
 "COMMANDS_Sound.txt",
-213
+220
 ]
 ],
 "To PowerCepstrogram":[
@@ -11952,7 +12062,7 @@ EMBEDDED_INDEX = {
 "Sound",
 4,
 "COMMANDS_Sound.txt",
-221
+228
 ]
 ],
 "To PowerCepstrum":[
@@ -11960,7 +12070,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 0,
 "COMMANDS_Spectrum.txt",
-56
+65
 ]
 ],
 "To PowerCepstrum (slice)":[
@@ -12038,7 +12148,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 0,
 "COMMANDS_Spectrum.txt",
-38
+47
 ],
 [
 "SpeechSynthesizer",
@@ -12082,13 +12192,13 @@ EMBEDDED_INDEX = {
 "Sound",
 3,
 "COMMANDS_Sound.txt",
-124
+131
 ],
 [
 "Sound",
 3,
 "COMMANDS_Sound.txt",
-146
+153
 ]
 ],
 "To Sound (hum)":[
@@ -12152,7 +12262,7 @@ EMBEDDED_INDEX = {
 "Spectrum",
 1,
 "COMMANDS_Spectrum.txt",
-40
+49
 ]
 ],
 "To Sound (sine)":[
@@ -12174,7 +12284,7 @@ EMBEDDED_INDEX = {
 "Sound",
 2,
 "COMMANDS_Sound.txt",
-153
+160
 ]
 ],
 "To Spectrogram":[
@@ -12182,13 +12292,13 @@ EMBEDDED_INDEX = {
 "Sound",
 5,
 "COMMANDS_Sound.txt",
-231
+238
 ],
 [
 "Spectrum",
 0,
 "COMMANDS_Spectrum.txt",
-52
+61
 ]
 ],
 "To Spectrogram (pitch-dependent)":[
@@ -12196,7 +12306,7 @@ EMBEDDED_INDEX = {
 "Sound",
 8,
 "COMMANDS_Sound.txt",
-233
+240
 ]
 ],
 "To Spectrum":[
@@ -12204,7 +12314,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-223
+230
 ]
 ],
 "To Spectrum (resampled)":[
@@ -12212,7 +12322,7 @@ EMBEDDED_INDEX = {
 "Sound",
 1,
 "COMMANDS_Sound.txt",
-225
+232
 ]
 ],
 "To Spectrum (slice)":[
@@ -12228,13 +12338,13 @@ EMBEDDED_INDEX = {
 "Ltas",
 0,
 "COMMANDS_Ltas.txt",
-50
+57
 ],
 [
 "Spectrum",
 0,
 "COMMANDS_Spectrum.txt",
-44
+53
 ]
 ],
 "To Table":[
@@ -12356,7 +12466,7 @@ EMBEDDED_INDEX = {
 "Sound",
 2,
 "COMMANDS_Sound.txt",
-155
+162
 ]
 ],
 "To TextGrid (align)":[
@@ -12418,13 +12528,13 @@ EMBEDDED_INDEX = {
 "Sound",
 7,
 "COMMANDS_Sound.txt",
-159
+166
 ],
 [
 "Sound",
 7,
 "COMMANDS_Sound.txt",
-161
+168
 ]
 ],
 "To TextGrid (speech activity)":[
@@ -12432,7 +12542,7 @@ EMBEDDED_INDEX = {
 "Sound",
 11,
 "COMMANDS_Sound.txt",
-157
+164
 ]
 ],
 "To TextGrid (speech activity, Silero)":[
@@ -12440,7 +12550,7 @@ EMBEDDED_INDEX = {
 "Sound",
 6,
 "COMMANDS_Sound.txt",
-373
+381
 ]
 ],
 "To TextGrid (vuv)":[
@@ -12610,7 +12720,7 @@ EMBEDDED_INDEX = {
 "Sound",
 0,
 "COMMANDS_Sound.txt",
-317
+325
 ],
 [
 "SpeechSynthesizer",
@@ -12680,13 +12790,13 @@ EMBEDDED_INDEX = {
 "Sound",
 8,
 "COMMANDS_Sound.txt",
-319
+327
 ],
 [
 "Sound",
 8,
 "COMMANDS_Sound.txt",
-413
+421
 ]
 ],
 "Widen or shrink selection":[
@@ -41857,6 +41967,12 @@ EMBEDDED_INDEX = {
 ]
 ],
 [
+"canonicalIntensityFloor",
+[
+"canonicalIntensityFloor = 100"
+]
+],
+[
 "vibratoHeadroom",
 [
 "vibratoHeadroom = 1.1"
@@ -41915,6 +42031,12 @@ EMBEDDED_INDEX = {
 "f0PlausibleFloor",
 [
 "f0PlausibleFloor = min (facPitchFloor, canonicalF0PlausibleFloor)"
+]
+],
+[
+"intensityFloor",
+[
+"intensityFloor = min (lowest_expected_F0, canonicalIntensityFloor)"
 ]
 ],
 [
