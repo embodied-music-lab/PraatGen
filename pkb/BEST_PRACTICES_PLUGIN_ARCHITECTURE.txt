@@ -49,7 +49,7 @@
 #
 # In scripts: preferencesDirectory$ — correct on both major versions.
 #
-# Naming, including the reserved emlPG prefix, is §8. Packaging and the
+# Naming, including the emlPG prefix on procedures PraatGen writes, is §8. Packaging and the
 # install folder name are §9.
 #
 # NOTE: preferencesDirectory$ cannot be used inside include directives.
@@ -252,22 +252,15 @@
 # A file that both calls and defines the helper is correct, since copying a
 # procedure brings its helpers with it.
 #
-# RESERVED PREFIX: emlPG
-# A plugin must never define a procedure whose name begins with emlPG.
-# PraatGen renames every library procedure it copies into a generated script
-# to that prefix, so the two name sets stay disjoint. The collision this
-# prevents: a script that includes plugin files and also carries a copied
-# body puts both definitions in one parse unit, and Praat warns
-#   Duplicate procedure "..." ... The script will run, but it is
-#   unpredictable which of the two procedure definitions will be chosen.
-# Measured on 6.6.30: the included copy won and the script's own definition
-# was ignored. A text check over the plugin sources rejecting emlPG makes
-# the reservation hold; a convention alone does not.
-#
-# RESERVED PREFIX: emlAltPG
-# A plugin must never define a procedure whose name begins with emlAltPG.
-# PraatGen gives that prefix to a library procedure that a generated script
-# has changed.
+# PRAATGEN PROCEDURE NAMES: emlPG
+# Every procedure PraatGen writes in a plugin starts with emlPG: public
+# procedures are emlPGCamelCase and internal helpers emlPG_lowerCamel. A
+# library procedure PraatGen copies keeps its library name after the prefix
+# (emlDrawViolinPlot becomes emlPGDrawViolinPlot). A changed one takes an
+# emlPG name the library doesn't use, with "# Changed from @<library
+# name>: what changed and why" directly above it. A procedure already in the plugin
+# keeps its name. The EML library never defines a procedure whose name
+# begins with emlPG.
 
 # ============================================================================
 # §9  PACKAGING AND THE INSTALL FOLDER NAME
