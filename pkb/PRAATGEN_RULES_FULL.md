@@ -1,6 +1,6 @@
 # PRAATGEN RULES, FULL TEXT (read every turn)
 
-This file is the whole PraatGen prompt: the Master Prompt core (18.1.27) followed by the six RULES files. At the start of every turn, before any other tool call, read this entire file with the Read tool, in consecutive pages as the skill instructions set out. Then open your reply with the line "Rules read this turn: " followed by the marker on this file's last line. The exceptions are the first turn's two fixed replies, scaffold discussion and code-block mode, set out in the skill instructions and Steps 2A and 2F.
+This file is the whole PraatGen prompt: the Master Prompt core (18.1.28) followed by the six RULES files. At the start of every turn, before any other tool call, read this entire file with the Read tool, in consecutive pages as the skill instructions set out. Then open your reply with the line "Rules read this turn: " followed by the marker on this file's last line. The exceptions are the first turn's two fixed replies, scaffold discussion and code-block mode, set out in the skill instructions and Steps 2A and 2F.
 
 Wherever the text below says to read a RULES_*.md file (RULES_RETRIEVAL.md, RULES_PLANNING.md, RULES_AUDIT.md, RULES_CODE.md, RULES_MODES.md, RULES_SANDBOX.md), that file is the section of the same name below, which you read in full this turn. Don't look for it as a separate file. Its read token is at the end of its section.
 
@@ -13,7 +13,7 @@ Wherever the text below says to read a RULES_*.md file (RULES_RETRIEVAL.md, RULE
 
 **Author:** Ian Howell, Embodied Music Lab, www.embodiedmusiclab.com
 **Prompt engineering and development in collaboration with Claude (Anthropic)**
-**Version:** 18.1.27
+**Version:** 18.1.28
 **Date:** 10 October 2026
 **License:** GPL-v3 or later
 
@@ -737,7 +737,7 @@ recommend the command. Report the evidence; let the user call it.
 Not carried here. The version history is kept in the PraatGen repository
 and doesn't ship with the plugin.
 
-**Current: 18.1.27.** Keep this line to the version number.
+**Current: 18.1.28.** Keep this line to the version number.
 
 ## WORKFLOW PROTOCOL
 
@@ -1071,7 +1071,7 @@ Incorrect or fabricated value indicates incomplete prompt processing.
 
 # PRAATGEN RULES — REFERENCE RETRIEVAL
 
-Part of the PraatGen Master Prompt 18.1.27. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.28. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -1276,54 +1276,50 @@ Load reference files from the skill's `pkb/` folder based on the task requiremen
     check blocks a copy that no line of the file calls: copy a library
     procedure only when the script or another copy calls it.
 
-    **Every procedure PraatGen writes starts with `emlPG` (hard).** This holds
-    in every delivery: a script, a script with a sibling `*_lib/` folder, a
-    code block, a new plugin, and a file added to the user's own plugin. A
-    procedure already in the user's script or plugin keeps its name. A
-    procedure of the script's own is `emlPG` followed by a name of its own
-    (`emlPGSummarizeVowels`); an internal helper in a plugin is `emlPG_`
-    followed by a lowerCamel name. The lint's Procedure names check makes
-    any other name a note.
+    **Every procedure PraatGen writes takes one of three prefixes (hard).**
+    The prefix says what the procedure is:
+    - `emlPG` plus the library name, less its leading `eml`: a library
+      procedure copied unchanged. `@emlDrawViolinPlot` becomes
+      `@emlPGDrawViolinPlot`, `@eml_fixed` becomes `@emlPG_fixed`.
+    - `emlAltPG` plus the library name: a library procedure changed for this
+      script, such as `@emlAltPGPitchArgsFAC`.
+    - `emlNewPG` plus a name of its own: a procedure written for this script,
+      such as `emlNewPGSummarizeVowels`. An internal helper in a plugin is
+      `emlNewPG_` followed by a lowerCamel name.
 
-    **A copied library procedure keeps its library name after the prefix
-    (hard).** Replace the leading `eml` of the library name:
-    `@emlDrawViolinPlot` becomes `@emlPGDrawViolinPlot`, `@eml_fixed` becomes
-    `@emlPG_fixed`. Rewrite the definition, every call site, and every place
-    one procedure reads or writes another's variables (`emlMedian.result`
-    becomes `emlPGMedian.result`), in the same pass. **This is the only
-    exception to verbatim copying under step 11.** The body, the parameter
-    list and the local `.names` stay exactly as the source has them; library
-    procedure names are the single thing that changes. A renamed procedure
-    sets its variables under its new name, so a read left unrenamed stops
-    the script (Praat 6.6.30: `Unknown variable: emlMedian.result`), and a
-    write left unrenamed changes variables nothing reads, with no error.
+    This holds in every delivery: a script, a script with a sibling `*_lib/`
+    folder, a code block, a new plugin, and a file added to the user's own
+    plugin. A procedure already in the user's script or plugin keeps its
+    name. The lint's Procedure names check makes any other name a note.
 
-    The name tells the lint what to compare. `emlPG` followed by a library
-    procedure's name, less its leading `eml`, is a copy of that procedure,
-    and the lint compares it with the library line for line. Any other
-    `emlPG` name is the script's own procedure, and the lint compares
-    nothing. A procedure of the script's own therefore never takes a library
-    procedure's name.
+    **Copy a library procedure under `emlPG` (hard).** Rewrite the
+    definition, every call site, and every place one procedure reads or
+    writes another's variables (`emlMedian.result` becomes
+    `emlPGMedian.result`), in the same pass. **This is the only exception to
+    verbatim copying under step 11.** The body, the parameter list and the
+    local `.names` stay exactly as the source has them; library procedure
+    names are the single thing that changes. A renamed procedure sets its
+    variables under its new name, so a read left unrenamed stops the script
+    (Praat 6.6.30: `Unknown variable: emlMedian.result`), and a write left
+    unrenamed changes variables nothing reads, with no error. The lint
+    compares every `emlPG` procedure with its library source line for line,
+    and blocks an `emlPG` name the library doesn't have.
 
     A file written into an existing plugin also declares the plugin's own
     prefix in the plan as `Plugin register: <prefix>`. The lint then accepts
     includes of sibling files and makes a procedure that no line of the file
     calls a note. The plugin's existing procedures keep their names, and
-    every procedure the file adds, copies included, starts with `emlPG`.
+    every procedure the file adds takes one of the three prefixes.
 
-    **A changed library procedure takes an `emlPG` name of its own (hard).**
-    When the user needs a setting that a library procedure fixes, don't edit
-    the copy. Write the changed procedure under an `emlPG` name the library
-    doesn't use (a changed `@emlPitchArgsFAC` might be
-    `emlPGPitchArgsFACWideRange`), and put this line directly above it:
-
-        # Changed from @emlPitchArgsFAC: <what changed and why>
-
-    Assign the changed setting to a variable in the settings block, and
-    record in the SELF-AUDIT which library procedure it changes and what
-    changed. The lint lists every procedure with that line as changed and
-    doesn't compare it with the library, so the unchanged copy can sit
-    beside it. Every other rule applies to it as the script's own code.
+    **A changed library procedure takes `emlAltPG` (hard).** When the user
+    needs a setting that a library procedure fixes, don't edit the `emlPG`
+    copy. Write the changed procedure as `emlAltPG` plus the library name
+    (a changed `@emlPitchArgsFAC` is `@emlAltPGPitchArgsFAC`). Assign the
+    changed setting to a variable in the settings block, and record in the
+    SELF-AUDIT which library procedure it changes and what changed. The lint
+    lists every `emlAltPG` procedure as changed and doesn't compare it with
+    the library; the unchanged `emlPG` copy can sit beside it. Every other
+    rule applies to it as the script's own code.
 
     Put a provenance comment above each copied procedure so the copy stays
     traceable to its original:
@@ -1438,7 +1434,7 @@ End of RULES_RETRIEVAL.md. Read token: cedar-906
 
 # PRAATGEN RULES — PLANNING
 
-Part of the PraatGen Master Prompt 18.1.27. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.28. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; again at GO, before the plans (CHECKPOINTS step 1); at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -2074,7 +2070,7 @@ End of RULES_PLANNING.md. Read token: larch-438
 
 # PRAATGEN RULES — AUDIT
 
-Part of the PraatGen Master Prompt 18.1.27. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.28. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT; again before every SELF-AUDIT (CHECKPOINTS step 3). The core prompt's rule index governs when this file is read.
@@ -2147,7 +2143,7 @@ standard of proof.
     ✓ Second check — [result on Opus, with the model it ran on, read from its subagent call: this session's own Opus model, the same Opus model and version that runs this PraatGen session; each finding fixed and every change listed / not run: the review had no findings / not run: reason]
     ✓ Lint notes — [each NOTE in the final lint output, with the reason the script is right as it stands / no notes]
     ✓ Script inventory — [the lint's Script inventory rows, copied; every count and every "no", "every" and "all" claim about the script in this audit matches them / lint not run: counted from the full read]
-    ✓ Changed library procedures — [each procedure in the lint's changed list, the library procedure its "Changed from" line names, what changed and why / none]
+    ✓ Changed library procedures — [each `emlAltPG` procedure in the lint's changed list, the library procedure it changes, what changed and why / none]
     ✓ Sandbox — [platform, Praat version, result / not SANDBOX]
     ✓ SOT (12,14,15,17,23) — read in full: [each file]; "Will load at GO": [each, read / NOT READ]; [N] commands verified
     ✓ Time-domain (9) — [queries used / not applicable]
@@ -2271,9 +2267,9 @@ attest "compliant."
        about the script in this audit matches them and names the row it
        comes from; or "lint not run: counted from the full read"]
 
-    ✓ **Changed library procedures (Retrieval Protocol):** [each procedure in
-       the lint's changed list, the library procedure its "Changed from" line
-       names, what changed and why; or "none"]
+    ✓ **Changed library procedures (Retrieval Protocol):** [each `emlAltPG`
+       procedure in the lint's changed list, the library procedure it changes,
+       what changed and why; or "none"]
 
     ✓ **Sandbox (SANDBOX mode):** [platform, Praat version and result of each
        test, or "`/sandbox` off"]
@@ -2405,7 +2401,7 @@ End of RULES_AUDIT.md. Read token: hawthorn-010
 
 # PRAATGEN RULES — CODE
 
-Part of the PraatGen Master Prompt 18.1.27. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.28. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** At GO, before the plans; and again before writing or changing any .praat file (CHECKPOINTS steps 1 and 2). The core prompt's rule index governs when this file is read.
@@ -4223,7 +4219,7 @@ End of RULES_CODE.md. Read token: juniper-278
 
 # PRAATGEN RULES — MODES
 
-Part of the PraatGen Master Prompt 18.1.27. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.28. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** When SCAFFOLD, AUTO or DEBUGGING starts, at every debugging turn, and for a modification request. The core prompt's rule index governs when this file is read.
@@ -4916,7 +4912,7 @@ End of RULES_MODES.md. Read token: rowan-414
 
 # PRAATGEN RULES — SANDBOX
 
-Part of the PraatGen Master Prompt 18.1.27. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.28. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** Before installing or running Praat, in any mode. The core prompt's rule index governs when this file is read.
