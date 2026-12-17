@@ -705,6 +705,23 @@ where the line prints and why. Comment lines only; no code changes.
 
 **For the plugin:** take the edit, or tell PraatGen to drop it.
 
+## 22. `eml-batch-process.txt`: intensity floor and averaging method
+
+16 December 2026. Applied to the PKB copy. The intensity analysis used a fixed
+100 Hz pitch floor, and the mean intensity used "dB" averaging. Now
+`intensityFloor = min (lowest_expected_F0, canonicalIntensityFloor)`, with
+`canonicalIntensityFloor = 100`; `To Intensity` takes it, the minimum-duration
+guard uses `6.4 / intensityFloor`, and `Get mean` uses "energy". The comment
+that listed the intensity floor among settings that never move no longer
+lists it. Evidence: Praat manual, "Sound: To Intensity...", in Praat 6.6.30 (a
+floor above the voice's F0 gives pitch-synchronous intensity modulation);
+APPENDIX_D S6 names "energy" for any reported level. A 90 Hz pulsed signal,
+Praat 6.6.30 and 7.0.02: the energy mean is 73.29 dB with a 100 Hz floor and
+73.25 dB with a 50 Hz floor, and the lowest contour value in the voiced
+stretch is 67.46 and 69.12 dB.
+
+**For the plugin:** take the edit, or tell PraatGen to drop it.
+
 ---
 
 ## Praat-level behavior, not a library defect

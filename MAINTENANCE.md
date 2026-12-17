@@ -87,8 +87,10 @@ check that it is current before a release:
     python3 tools/build_rules_full.py
     python3 tools/build_rules_full.py --check
 
-The build fails if the file reaches 262,144 bytes, the most the Claude app
-returns from one read of a text project file.
+The build fails if the file reaches 393,216 bytes (`APP_READ_LIMIT` in
+`tools/build_rules_full.py`). It also fails if a sentence about a subagent
+or the review says "Opus or higher": every subagent and review runs on the
+session's own Opus model.
 
 The same script writes `pkb/PRAATGEN_RULES_CODEBLOCK.md`, which code-block
 mode reads in place of the full file (`RULES_MODES.md` STEP 2F): every part

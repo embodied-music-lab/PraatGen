@@ -7,6 +7,83 @@
 # Kept at the repository root. It doesn't ship with the plugin.
 # ============================================================================
 
+### 18.1.24 — 17 December 2026
+
+**Subagent model.** The independent review and every subagent that writes,
+changes, or judges script content run on the same Opus model and version as
+the PraatGen session, never on Fable, Mythos, or any model above Opus. The
+SELF-AUDIT names the model each review ran on. The rules build fails if a
+sentence about a subagent or the review says "Opus or higher."
+
+### 18.1.23 — 16 December 2026
+
+**Note names in code blocks.** A code block converts a note name to a pitch
+limit from its distance in semitones re 440 Hz, Praat's own unit, and names
+the note in a comment.
+
+### 18.1.22 — 16 December 2026
+
+**Intensity pitch floor.** The floor that follows a voice below 100 Hz is a
+named trigger in the clinical defaults, and the floor is no longer on the list
+of settings that never move.
+
+**What a sound level describes.** PraatGen asks whether a level describes the
+voice or the whole recording. For the voice, it leaves out silences and
+pauses and says how it found them.
+
+**Manipulation.** The pitch floor and ceiling of `To Manipulation` follow the
+raw autocorrelation pitch rules, since its pitch analysis gives the same frames
+as `To Pitch (raw autocorrelation)`.
+
+**`+=` and `elif`.** PraatGen may write both. Praat documents them, and the
+EML library uses them.
+
+**Code blocks.** Intensity settings come from the clinical defaults, as the
+other voice measures' do. A pitch limit from a note name is a computed value
+unless the code converts the note itself.
+
+### 18.1.21 — 16 December 2026
+
+**Existing scripts.** Any change to an existing script counts as a
+modification request, whoever wrote the script and whether or not
+`/debugging` is on. For a script with no plan, the linter's new `--plan-table`
+option writes the command plan, with each command's source filled in from
+the command files, so PraatGen doesn't write every row by hand.
+
+**Measuring parts of a Sound.** PraatGen extracts the part of a Sound that a
+measure needs, in scripts and code blocks. For pitch, intensity, and
+harmonicity it cuts the part without a fade and asks whether to add a margin
+so the frames reach the interval's edges. For a spectrum or an Ltas it offers
+a 5 ms fade in and fade out, because these analyses don't window the Sound.
+It warns about, and skips, an interval too short for the analysis, and warns
+when a query returns undefined inside an interval. `Fade in` and `Fade out`
+are in the Sound command file.
+
+**Spectrum band energy.** `Get band energy` and `Get band energy difference`
+are in the Spectrum command file, so code blocks can use them. The
+difference is the high band minus the low band, in dB.
+
+**Ltas slope methods.** The Ltas command file says what the `Get slope`
+averaging methods "energy", "dB", and "sones" do.
+
+**Intensity for low voices.** When a voice can go below 100 Hz, PraatGen sets
+the pitch floor of `To Intensity` at or below the voice's lowest F0.
+
+### 18.1.20 — 15 December 2026
+
+**Debugging rebuilds.** In `/debugging`, PraatGen rebuilds a script, or moves
+to the standard workflow, only when you explicitly ask for it. When the faults
+point to a rebuild, it says so in its observations.
+
+**Commands.** `/standard` leaves `/auto` or `/debugging`. `/fix`, `/handoff`,
+`/continue`, and `/testdata` answer PraatGen's offers, and PraatGen names each
+one when it applies. Typing STANDARD, GATES ON, FIX, HANDOFF, CONTINUE, or
+TESTDATA still works.
+
+**Saved files.** PraatGen says files are in your folder only when a folder is
+connected and it wrote them there. Otherwise, it says they're attached in the
+conversation.
+
 ### 18.1.19 — 15 December 2026
 
 **Sandbox testing.** In `/sandbox`, PraatGen runs each script in Praat through
