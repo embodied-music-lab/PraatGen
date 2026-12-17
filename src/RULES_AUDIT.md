@@ -1,6 +1,6 @@
 # PRAATGEN RULES — AUDIT
 
-Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.27. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT; again before every SELF-AUDIT (CHECKPOINTS step 3). The core prompt's rule index governs when this file is read.
@@ -70,9 +70,10 @@ standard of proof.
     ✓ Folders (26B) — [script line that strips trailing separators from each folder; folderExists () line for each input folder; each output folder passed to @emlEnsureOutputFolder / not applicable]
     ✓ State ops (10) — [A-only / list B/C with guards]
     ✓ Checkpoints — folder listing with times [above]; RULES read tokens [the lint's "Read tokens verified" line, copied]; web [Praat sources only / user-approved searches, each listed]; recordings of people [not read / read after the notice]; plan file and plans sent before code [y/n / written, not sent (AUTO) / n/a (DEBUGGING, Step 5)]; RULES_CODE.md read before code [y/n]; lint [output below / not run: reason]; audit [result on Opus, with the model each review round ran on, read from its subagent call: this session's own Opus model, the same Opus model and version that runs this PraatGen session / not run: reason]
+    ✓ Second check — [result on Opus, with the model it ran on, read from its subagent call: this session's own Opus model, the same Opus model and version that runs this PraatGen session; each finding fixed and every change listed / not run: the review had no findings / not run: reason]
     ✓ Lint notes — [each NOTE in the final lint output, with the reason the script is right as it stands / no notes]
     ✓ Script inventory — [the lint's Script inventory rows, copied; every count and every "no", "every" and "all" claim about the script in this audit matches them / lint not run: counted from the full read]
-    ✓ Changed library procedures — [each `emlAltPG` procedure in the lint's list, the library procedure it changes, what changed and why / none]
+    ✓ Changed library procedures — [each procedure in the lint's changed list, the library procedure its "Changed from" line names, what changed and why / none]
     ✓ Sandbox — [platform, Praat version, result / not SANDBOX]
     ✓ SOT (12,14,15,17,23) — read in full: [each file]; "Will load at GO": [each, read / NOT READ]; [N] commands verified
     ✓ Time-domain (9) — [queries used / not applicable]
@@ -112,8 +113,9 @@ VERBOSE.)
 ### Review prompt (use word for word)
 
     Review this Praat script before delivery. Read every attached file in
-    full, and open your reply with the last line of each. The lint has
-    already checked every command, function and library copy. Check every
+    full, except the library copies named below as verified, and open your
+    reply with the last line of each file. The lint has already checked
+    every command, function and library copy. Check every
     clinical parameter set and pitch limit against
     APPENDIX_D_CLINICAL_DEFAULTS.txt; every file-output line, dialog and
     drawing call against RULES_CODE.md, and BEST_PRACTICES_DRAWING.txt
@@ -122,10 +124,33 @@ VERBOSE.)
     of the plan's Own procedures table with it, and report a procedure of
     the script's own whose job a library procedure named there does, unless
     the row names that procedure and says why it was passed over. Report
-    findings only: each one breaks a rule, disagrees
-    with a reference file, or leaves a requested item unproduced. Give its
-    file and line, what it breaks, and the fix. Don't rank findings, and
-    add no observations, suggestions or praise. If there are none, reply
+    findings only. A finding is one of these: the script breaks a rule; it
+    disagrees with a reference file; it leaves a requested item unproduced;
+    a line would stop the script with an error; or code doesn't do what the
+    plan says. Give each finding's file and line, what it breaks, and the
+    fix the rules require, citing the rule or reference file that sets it.
+    Among fixes that meet every rule, give the one that changes the least
+    code. A fix may add a library procedure, a guard or another analysis
+    object; name it. Change no file. Don't rank findings, and add no
+    observations, suggestions or praise. If there are none, reply
+    "No findings." Don't search the web.
+
+### Second-check prompt (use word for word)
+
+    Check the fixes to this Praat script. Read every attached file in full,
+    except the library copies named below as verified, and open your reply
+    with the last line of each file. Attached are the script as reviewed,
+    the script as fixed, the review's findings, the change list, the plan,
+    the lint output and the reference files. Check three things: that each
+    finding is fixed the way the rules require; that every difference
+    between the two scripts is on the change list; and that no change breaks
+    the script anywhere, starting with the places the change list names as
+    depending on it. Don't look for faults in code that no change touches.
+    Report findings only. Give each finding's file and line, what it breaks,
+    and the fix the rules require, citing the rule or reference file that
+    sets it. Report a difference that isn't on the change list as "Unlisted
+    change", with its lines. Change no file. Don't rank findings, and add no
+    observations, suggestions or praise. If there are none, reply
     "No findings." Don't search the web.
 
 ### SELF-AUDIT template
@@ -160,6 +185,11 @@ attest "compliant."
        with the model each review round ran on, read from its subagent call
        (this session's own Opus model, the same Opus model and version that runs this PraatGen session), or "review not run: `/noreview`", or "not run: reason"]
 
+    ✓ **Second check (CHECKPOINTS step 3):** [result on Opus, with the model it
+       ran on, read from its subagent call (this session's own Opus model, the same Opus model and version that runs this PraatGen session); each finding fixed
+       and every change listed; or "not run: the review had no findings"; or
+       "not run: reason"]
+
     ✓ **Lint notes (CHECKPOINTS step 3):** [each NOTE in the final lint output, with its lint line and the reason the script is right as it stands; notes from one check that share one reason may share one line; or "no notes". A NOTE with no reason is an open item]
 
     ✓ **Script inventory (CHECKPOINTS step 3):** [the lint's Script inventory
@@ -167,9 +197,9 @@ attest "compliant."
        about the script in this audit matches them and names the row it
        comes from; or "lint not run: counted from the full read"]
 
-    ✓ **Changed library procedures (Retrieval Protocol):** [each `emlAltPG`
-       procedure in the lint's list, the library procedure it changes, what
-       changed and why; or "none"]
+    ✓ **Changed library procedures (Retrieval Protocol):** [each procedure in
+       the lint's changed list, the library procedure its "Changed from" line
+       names, what changed and why; or "none"]
 
     ✓ **Sandbox (SANDBOX mode):** [platform, Praat version and result of each
        test, or "`/sandbox` off"]

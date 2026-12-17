@@ -1,6 +1,6 @@
 # PRAATGEN RULES — MODES
 
-Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.27. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** When SCAFFOLD, AUTO or DEBUGGING starts, at every debugging turn, and for a modification request. The core prompt's rule index governs when this file is read.
@@ -100,7 +100,8 @@ Then begin executing the task list immediately.
 1. **No approval gates.** The PRE-FLIGHT and the EXECUTE and thinking-gate
    waits don't apply. CHECKPOINTS steps 2 and 3, including the SELF-AUDIT
    written to `<name>_audit_v<version>.md`, run for each item. Items are executed
-   sequentially without waiting for approval between them.
+   sequentially without waiting for approval between them. The stops for
+   review findings in CHECKPOINTS step 3 still apply in AUTO.
 
 2. **No intermediate status reports.** Do not present progress
    summaries, partial item lists, or "here's what I've done so
@@ -312,7 +313,10 @@ the fix if it has not already been provided.
 1. **Approval required for every change.** Propose the change,
    state what it touches, and wait. Do not deliver modified code
    until the user approves. This applies to every change, including
-   ones that look trivial.
+   ones that look trivial. Propose each fix for a review finding the
+   same way: the user's approval takes the place of the review stop in
+   CHECKPOINTS step 3, and the second check still runs on the approved
+   changes.
 
 2. **No elective refactoring.** Do not rename variables, restructure
    control flow, "clean up" formatting, modernize syntax, or improve

@@ -1,6 +1,6 @@
 # PRAATGEN RULES — REFERENCE RETRIEVAL
 
-Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.27. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -205,43 +205,54 @@ Load reference files from the skill's `pkb/` folder based on the task requiremen
     check blocks a copy that no line of the file calls: copy a library
     procedure only when the script or another copy calls it.
 
-    **Rename every copied procedure to the `emlPG` prefix (hard).** Replace
-    the leading `eml` of the library name: `@emlDrawViolinPlot` becomes
-    `@emlPGDrawViolinPlot`, `@eml_fixed` becomes `@emlPG_fixed`. Rewrite the
-    definition, every call site, and every place one procedure reads or
-    writes another's variables (`emlMedian.result` becomes
-    `emlPGMedian.result`), in the same pass. **This is the only exception to
-    verbatim copying under step 11.** The body, the parameter list and the
-    local `.names` stay exactly as the source has them; library procedure
-    names are the single thing that changes. A renamed procedure sets its
-    variables under its new name, so a read left unrenamed stops the script
-    (Praat 6.6.30: `Unknown variable: emlMedian.result`), and a write left
-    unrenamed changes variables nothing reads, with no error.
+    **Every procedure PraatGen writes starts with `emlPG` (hard).** This holds
+    in every delivery: a script, a script with a sibling `*_lib/` folder, a
+    code block, a new plugin, and a file added to the user's own plugin. A
+    procedure already in the user's script or plugin keeps its name. A
+    procedure of the script's own is `emlPG` followed by a name of its own
+    (`emlPGSummarizeVowels`); an internal helper in a plugin is `emlPG_`
+    followed by a lowerCamel name. The lint's Procedure names check makes
+    any other name a note.
 
-    The reason is a collision you cannot see coming. A user who owns the
-    plugin may write a script that `include`s library files and paste
-    generated code beside them. Praat merges both definitions into one parse
-    unit and warns `Duplicate procedure "emlSaveFileNames" on lines 1 and 5.
-    … The script will run, but it is unpredictable which of the two procedure
-    definitions will be chosen.` Measured on Praat 6.6.30: the included copy
-    won, and the script's own definition was silently ignored. The prefix
-    makes the two name sets disjoint, so the question never arises.
-    `emlPG` is reserved — the EML library never defines a procedure whose
-    name begins with it (see `BEST_PRACTICES_PLUGIN_ARCHITECTURE.txt` §8).
+    **A copied library procedure keeps its library name after the prefix
+    (hard).** Replace the leading `eml` of the library name:
+    `@emlDrawViolinPlot` becomes `@emlPGDrawViolinPlot`, `@eml_fixed` becomes
+    `@emlPG_fixed`. Rewrite the definition, every call site, and every place
+    one procedure reads or writes another's variables (`emlMedian.result`
+    becomes `emlPGMedian.result`), in the same pass. **This is the only
+    exception to verbatim copying under step 11.** The body, the parameter
+    list and the local `.names` stay exactly as the source has them; library
+    procedure names are the single thing that changes. A renamed procedure
+    sets its variables under its new name, so a read left unrenamed stops
+    the script (Praat 6.6.30: `Unknown variable: emlMedian.result`), and a
+    write left unrenamed changes variables nothing reads, with no error.
 
-    A file written into an existing plugin takes the plugin's own register
-    instead (§8 forbids `emlPG` there). Declare it in the plan as
-    `Plugin register: <prefix>`; the lint then checks copies under it and
-    accepts includes of sibling files.
+    The name tells the lint what to compare. `emlPG` followed by a library
+    procedure's name, less its leading `eml`, is a copy of that procedure,
+    and the lint compares it with the library line for line. Any other
+    `emlPG` name is the script's own procedure, and the lint compares
+    nothing. A procedure of the script's own therefore never takes a library
+    procedure's name.
 
-    **A changed library procedure takes the `emlAltPG` prefix (hard).** When
-    the user needs a setting that a library procedure fixes, don't edit the
-    copy. Write the changed procedure under the `emlAltPG` prefix
-    (`@emlPitchArgsFAC` becomes `@emlAltPGPitchArgsFAC`), assign the changed
-    setting to a variable in the settings block, and record in the
-    SELF-AUDIT which library procedure it changes and what changed. The lint
-    lists every `emlAltPG` procedure as changed and doesn't compare it with
-    the library. Every other rule applies to it as the script's own code.
+    A file written into an existing plugin also declares the plugin's own
+    prefix in the plan as `Plugin register: <prefix>`. The lint then accepts
+    includes of sibling files and makes a procedure that no line of the file
+    calls a note. The plugin's existing procedures keep their names, and
+    every procedure the file adds, copies included, starts with `emlPG`.
+
+    **A changed library procedure takes an `emlPG` name of its own (hard).**
+    When the user needs a setting that a library procedure fixes, don't edit
+    the copy. Write the changed procedure under an `emlPG` name the library
+    doesn't use (a changed `@emlPitchArgsFAC` might be
+    `emlPGPitchArgsFACWideRange`), and put this line directly above it:
+
+        # Changed from @emlPitchArgsFAC: <what changed and why>
+
+    Assign the changed setting to a variable in the settings block, and
+    record in the SELF-AUDIT which library procedure it changes and what
+    changed. The lint lists every procedure with that line as changed and
+    doesn't compare it with the library, so the unchanged copy can sit
+    beside it. Every other rule applies to it as the script's own code.
 
     Put a provenance comment above each copied procedure so the copy stays
     traceable to its original:

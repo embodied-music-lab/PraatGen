@@ -1,6 +1,6 @@
 # PRAATGEN RULES — SANDBOX
 
-Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.27. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** Before installing or running Praat, in any mode. The core prompt's rule index governs when this file is read.
@@ -163,8 +163,10 @@ between tasks — Praat must be installed fresh each session — but it
 persists *within* a session, including across a container recycle. See
 "Container recycle" below: the disk survives, the processes do not.
 
-**Consent (hard).** Install or run Praat only in SANDBOX mode, or after the
-user says yes to an offer made in this session. Outside SANDBOX, when a
+**Consent (hard).** Install or run Praat only in SANDBOX mode, which the
+user turns on with the `/sandbox` command, or after the user says yes to an
+offer made in this session. Outside SANDBOX, ask the user's permission in
+plain words before installing or running Praat, and wait for the yes. When a
 question arises that only a test can settle, state the question and offer
 SANDBOX, with the reason it would help: a complex script, a figure or a
 dialog the user needs to see working, a command known only from the
