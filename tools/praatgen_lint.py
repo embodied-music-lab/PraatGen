@@ -6,6 +6,7 @@ Usage:  python3 praatgen_lint.py SCRIPT.praat [PLAN.md] [PKB_FOLDER]
         python3 praatgen_lint.py --procedures-for SCRIPT.praat
         python3 praatgen_lint.py --audit AUDIT.md [--review-start]
         python3 praatgen_lint.py --codeblock CODE.praat
+        python3 praatgen_lint.py --plan-table SCRIPT.praat [PKB_FOLDER]
 
 --audit checks a SELF-AUDIT file: every item of the SELF-AUDIT template is
 there, a folder listing with file times and the script's name comes before
@@ -30,6 +31,13 @@ library doesn't have.
 --procedures-for prints the same text for exactly the library procedures
 SCRIPT.praat calls, and the procedures those call or read, so the pasted
 copies hold no procedure the script never calls.
+
+--plan-table prints the plan for an existing script: the line "Mode:
+modification" and a COMMAND PLAN table with one row for each command the
+script calls, its object type, the arguments of its first call, and its
+source in the command files. A command the command files don't verify gets
+an empty Source and a line under the table saying why. Class is A except for
+Rule 10's B and C commands.
 
 With PKB_FOLDER, the command reference files are read from that folder.
 Without it, the index embedded at the end of this file is used (the PKB copy,
@@ -3185,9 +3193,81 @@ def main_procedures_for(args):
     main_procedure(names)
 
 
+def load_references(pkb):
+    """The command, function and library references, from PKB_FOLDER, the
+    embedded index, or the pkb folder beside this file."""
+    global LIBRARY_SOURCE
+    beside = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, 'pkb')
+    if pkb is None and EMBEDDED_INDEX is None and os.path.isdir(beside):
+        pkb = os.path.normpath(beside)
+    if pkb is not None:
+        LIBRARY_SOURCE = f'the EML library files in {os.path.abspath(pkb)}'
+        return (load_curated(pkb), load_catalogue(pkb), load_functions(pkb), load_ghosts(pkb),
+                load_token_hashes(pkb), load_procedures(pkb), load_pointers(pkb))
+    if EMBEDDED_INDEX is not None:
+        return ({k: [tuple(e) for e in v] for k, v in EMBEDDED_INDEX['curated'].items()},
+                {k: [tuple(e) for e in v] for k, v in EMBEDDED_INDEX['catalogue'].items()},
+                dict(EMBEDDED_INDEX['functions']), dict(EMBEDDED_INDEX.get('ghosts', [])),
+                dict(EMBEDDED_INDEX['tokens']), library_procedures(), library_pointers())
+    print('No reference folder given, no embedded index and no pkb folder '
+          'beside this file.')
+    sys.exit(2)
+
+
+RULE10_CLASS = {'Insert boundary': 'B', 'Insert point': 'B', 'Add point': 'B', 'Insert interval': 'B',
+                'Remove boundary': 'C', 'Remove point': 'C', 'Remove interval': 'C'}
+
+
+def main_plan_table(args):
+    """The COMMAND PLAN of an existing script, with each source filled in."""
+    if not 1 <= len(args) <= 2 or not os.path.isfile(args[0]) or (len(args) == 2 and not os.path.isdir(args[1])):
+        usage()
+    curated, catalogue, *_rest = load_references(args[1] if len(args) == 2 else None)
+    types = {t for v in curated.values() for (t, *_r) in v}
+    types |= {t for v in catalogue.values() for (t, *_r) in v}
+    lines = read_lines(args[0])
+    rows = command_rows(lines, types, sole_owners(curated, catalogue))
+    table, unverified = {}, []
+    for row in rows:
+        n, name, _arity, _sel, body = row
+        findings, verified = check_commands([row], curated, catalogue)
+        entry = table.setdefault(name, {'types': [], 'args': '', 'source': '', 'lines': []})
+        entry['lines'].append(n)
+        if not entry['args'] and ':' in body:
+            entry['args'] = body.split(':', 1)[1].strip()
+        if verified:
+            m = re.search(r' -- (.+) \((.+)\)$', verified[0])
+            if m:
+                scope = 'any' if m.group(2) == 'any type' else re.sub(r'^creates ', '', m.group(2))
+                if scope not in entry['types']:
+                    entry['types'].append(scope)
+                if not entry['source']:
+                    entry['source'] = m.group(1)
+        else:
+            unverified.extend(f'line {n}: {f[2]}' for f in findings)
+    name = os.path.basename(args[0])
+    print('Mode: modification')
+    print()
+    print(f'COMMAND PLAN of {name}, written by TOOL_PRAATGEN_LINT.py --plan-table from the command files.')
+    print()
+    print('| Command | Class | Object type | Arguments | Source |')
+    print('|---|---|---|---|---|')
+    for cmd, e in table.items():
+        args_ = e['args'].replace('|', '\\|')
+        print(f"| {cmd} | {RULE10_CLASS.get(cmd, 'A')} | {', '.join(e['types'])} | {args_} | {e['source']} |")
+    if unverified:
+        print()
+        print('No source filled in for these; give each one a source (Rule 12) before the lint passes:')
+        for u in unverified:
+            print(f'- {u}')
+    sys.exit(0)
+
+
 def main():
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     args = sys.argv[1:]
+    if args[:1] == ['--plan-table']:
+        main_plan_table(args[1:])
     if args[:1] == ['--procedure']:
         main_procedure(args[1:])
     if args[:1] == ['--procedures-for']:
@@ -3210,33 +3290,7 @@ def main():
         else:
             print(f'Not a file or folder: {a}')
             sys.exit(2)
-    beside = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, 'pkb')
-    if pkb is None and EMBEDDED_INDEX is None and os.path.isdir(beside):
-        pkb = os.path.normpath(beside)
-    if pkb is not None:
-        curated = load_curated(pkb)
-        catalogue = load_catalogue(pkb)
-        functions = load_functions(pkb)
-        ghosts = load_ghosts(pkb)
-        token_hashes = load_token_hashes(pkb)
-        procs = load_procedures(pkb)
-        pointers = load_pointers(pkb)
-        global LIBRARY_SOURCE
-        LIBRARY_SOURCE = f'the EML library files in {os.path.abspath(pkb)}'
-    elif EMBEDDED_INDEX is not None:
-        curated = {k: [tuple(e) for e in v]
-                   for k, v in EMBEDDED_INDEX['curated'].items()}
-        catalogue = {k: [tuple(e) for e in v]
-                     for k, v in EMBEDDED_INDEX['catalogue'].items()}
-        functions = dict(EMBEDDED_INDEX['functions'])
-        ghosts = dict(EMBEDDED_INDEX.get('ghosts', []))
-        token_hashes = dict(EMBEDDED_INDEX['tokens'])
-        procs = library_procedures()
-        pointers = library_pointers()
-    else:
-        print('No reference folder given, no embedded index and no pkb folder '
-              'beside this file.')
-        sys.exit(2)
+    curated, catalogue, functions, ghosts, token_hashes, procs, pointers = load_references(pkb)
     types = {t for v in curated.values() for (t, *_r) in v}
     types |= {t for v in catalogue.values() for (t, *_r) in v}
 

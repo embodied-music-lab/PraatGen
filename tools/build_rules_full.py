@@ -15,8 +15,7 @@ place of the full file: every part of the sources between a line
 "<!-- CODEBLOCK -->" and a line "<!-- /CODEBLOCK -->", word for word, STEP 2F
 first. The marker lines appear in neither file.
 
-The app returns at most 262,144 bytes of a text project file, so the build
-fails if the file reaches that size.
+The build fails if the file reaches 393,216 bytes (APP_READ_LIMIT).
 """
 import glob
 import os
@@ -40,6 +39,17 @@ def sources():
     if len(cores) != 1:
         sys.exit(f'expected one core in src/, found {len(cores)}')
     return cores + [os.path.join(ROOT, 'src', f'RULES_{n}.md') for n in RULES_ORDER]
+
+
+def check_model_wording(text, name):
+    """Exit if a sentence that mentions a subagent or the review says "Opus or higher".
+    Every subagent and review runs on the session's own Opus model, never above it."""
+    for para in re.split(r'\n\s*\n', text):
+        flat = re.sub(r'\s+', ' ', para)
+        for sentence in re.split(r'(?<=[.!?])\s+', flat):
+            if 'opus or higher' in sentence.lower() and re.search(r'subagent|review', sentence, re.I):
+                sys.exit(f'{name}: "Opus or higher" in a sentence about a subagent or the '
+                         f'review: {sentence[:200]}')
 
 
 def build():
@@ -70,6 +80,7 @@ def build():
                  f'again at the start of the next turn, except on a scaffold '
                  f'discussion turn (Step 2A) or in code-block mode (Step 2F).\nMarker: {MARKER}\n')
     text = ''.join(parts)
+    check_model_wording(text, 'PRAATGEN_RULES_FULL.md')
     size = len(text.encode('utf-8'))
     if size >= APP_READ_LIMIT:
         sys.exit(f'PRAATGEN_RULES_FULL.md would be {size} bytes, over the '
@@ -124,7 +135,9 @@ def build_codeblock():
     if len(parts) == 1:
         sys.exit('no code-block parts are marked in src/')
     parts.append(f'\n\n{RULE}\nEnd of PRAATGEN_RULES_CODEBLOCK.md.\nMarker: {MARKER_CODEBLOCK}\n')
-    return ''.join(parts)
+    text = ''.join(parts)
+    check_model_wording(text, 'PRAATGEN_RULES_CODEBLOCK.md')
+    return text
 
 
 def main():

@@ -28,7 +28,7 @@ CASES = [
 sound = selected ("Sound")
 pitch = To Pitch (filtered autocorrelation): 0.0, 50, 800, 15, "no", 0.03, 0.09, 0.5, 0.055, 0.35, 0.14
 '''),
-    ('a wrong argument count blocks, with the command file line', 1, ['ARITY MISMATCH', 'COMMANDS_Sound.txt:179'], '''
+    ('a wrong argument count blocks, with the command file line', 1, ['ARITY MISMATCH', 'COMMANDS_Sound.txt:186'], '''
 sound = selected ("Sound")
 pitch = To Pitch (filtered autocorrelation): 0.0, 50, 800
 '''),
@@ -114,6 +114,21 @@ form: "Pitch range"
     positive: "Pitch ceiling (Hz)", "600"
 endform
 writeInfoLine: pitch_floor, " ", pitch_ceiling
+'''),
+    ('Spectrum band energy queries are verified', 0, ['VERIFIED line 3: Get band energy: 0, 500',
+                                                      'VERIFIED line 4: Get band energy difference'], '''
+sound = selected ("Sound")
+spectrum = To Spectrum: "yes"
+low = Get band energy: 0, 500
+difference = Get band energy difference: 0, 500, 500, 4000
+'''),
+    ('fading a part in and out is verified', 0, ['VERIFIED line 5: Fade in', 'VERIFIED line 6: Fade out'], '''
+sound = selected ("Sound")
+part = Extract part: 1.0, 1.2, "rectangular", 1, "yes"
+startTime = Get start time
+endTime = Get end time
+Fade in: 0, startTime, 0.005, "no"
+Fade out: 0, endTime, -0.005, "no"
 '''),
     ('a label that gives no readable variable blocks', 1, ['Field labels: 1 BLOCKING'], '''
 form: "Range"
