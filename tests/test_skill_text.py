@@ -158,8 +158,8 @@ check('Rule 9B measures parts of a Sound, and codeblock points to it',
       and 'the start and end of the part go unmeasured' in RULES
       and 'Measure parts of a Sound under Rule 9B.' in RULES
       and 'analyze the whole Sound once' not in RULES and 'how many\nobjects the code leaves' not in RULES)
-check('files are in the user\'s folder only when one is connected and written to',
-      "Say files are in the user's folder only when a folder is connected and you\n  wrote them there." in RULES)
+check('every file goes in the chat; files are in the user\'s folder only when one is connected and written to',
+      "- Send every file in the chat, also when it is saved in the connected\n  folder. Say a file is in the user's folder only when a folder is connected\n  and you wrote it there." in RULES)
 TEMPLATE = None
 for name, text in COMMANDS.items():
     fields, body = front(text)
@@ -302,8 +302,8 @@ check('HARD GATE: the short opening and the question line are not turn 1, like t
       "the introduction doesn't\n  count, and neither do the short opening and the question line in STEP 1's\n"
       '  second and third exceptions' in gate, gate)
 cf = RULES[RULES.index('## CONNECTED FOLDERS AND RECORDINGS'):RULES.index('**Recordings of people.**')]
-check('CONNECTED FOLDERS: a folder is asked for only when the task gains, and then through the folder tool',
-      'The introduction suggests one for saving files.\nBeyond that, ask for one only when the task gains from it.' in cf
+check('CONNECTED FOLDERS: a script task with no folder asks for one, through the folder tool',
+      'The introduction suggests one for saving files.\nWhen a script task starts with no folder connected, ask for one whenever\nthe session can reach the user\'s folders.' in cf
       and 'When you ask\nfor one and the session has a tool that asks the user for access' in cf, cf)
 check('CONNECTED FOLDERS: without that reach, the local route first; the linking line only when the user '
       'wants the session itself on their files',
@@ -449,7 +449,8 @@ check('checks before delivery: the reviewer starts only after the SELF-AUDIT is 
       and 'While the reviewer works, change nothing in the script, the plan or the audit, and run no checks.' in FLAT)
 check('checks before delivery: the SELF-AUDIT is complete before the review starts',
       'The SELF-AUDIT is complete before the review starts. The review entry is the one part added afterward: '
-      'the result, or "review not run: `/noreview`".' in FLAT
+      'the result, or "review not run: `/noreview`", with the second-check entry after it when the review had '
+      'findings.' in FLAT
       and 'Its review entry is filled in after the independent review' not in FLAT)
 def _pkb_src(name):
     with open(os.path.join(COWORK, 'pkb', name), encoding='utf-8') as f:
@@ -789,9 +790,68 @@ check('no rule about a subagent or the review says "Opus or higher"',
            and re.search(r'subagent|review', s, re.I)])
 _same = "this session's own Opus model, the same Opus model and version that runs this PraatGen session"
 check('the review and script subagents are limited to the session\'s own Opus model in every instance',
-      re.sub(r'\s+', ' ', RULES).count(_same) == 6
+      re.sub(r'\s+', ' ', RULES).count(_same) == 8
       and 'The session never starts a subagent on a model above Opus.' in re.sub(r'\s+', ' ', RULES)
       and 'review not run: session not on Opus' in re.sub(r'\s+', ' ', RULES))
+
+_guide = read('skills', 'praatgen', 'pkb', 'BEST_PRACTICES_PLUGIN_ARCHITECTURE.txt')
+check('every procedure PraatGen writes starts with emlPG, and a changed one carries a Changed from line',
+      'Every procedure PraatGen writes starts with `emlPG` (hard).' in RULES
+      and '# Changed from @emlPitchArgsFAC: <what changed and why>' in RULES
+      and 'emlAltPG' not in RULES
+      and 'PRAATGEN PROCEDURE NAMES: emlPG' in _guide and 'RESERVED PREFIX' not in _guide
+      and 'emlAltPG' not in _guide)
+
+_flat = re.sub(r'\s+', ' ', RULES)
+for _what, _phrases in [
+    ('the reviewer skips verified library copies and changes no file',
+     ['except the library copies named below as verified', 'Tell it which library copies to skip',
+      'Change no file.', 'The main session makes every fix; the reviewer changes no file.']),
+    ('a finding is one of five kinds and gives the fix the rules require',
+     ['a line would stop the script with an error; or code doesn\'t do what the plan says',
+      'the fix the rules require, citing the rule or reference file that sets it',
+      'and tell it which library copies to skip, as for the review',
+      'with the second-check entry after it when the review had findings',
+      'Among fixes that meet every rule, give the one that changes the least code.']),
+    ('a fix touches only its lines and the session writes a change list',
+     ['`<name>_reviewed_v<version>.praat`', 'Never rewrite, reorganize, rename or move code that no finding names.',
+      'This limit applies to fixes for review findings only.', 'under "Change list"']),
+    ('the session stops instead of skipping a finding, in AUTO too',
+     ['never ask the user whether one is worth fixing, and never deliver with a finding unfixed unless the user',
+      'This stop holds in AUTO.', 'still apply in AUTO']),
+    ('the second check runs on the fixes and ends at a stop',
+     ['### Second-check prompt (use word for word)', '--second-check-start',
+      'Report a difference that isn\'t on the change list as "Unlisted change"',
+      'Start no third check without the user\'s go.', 'rerun the tests already run before the fixes, and add none']),
+    ('in /debugging, approval of each fix replaces the stop and the second check still runs',
+     ['the user\'s approval takes the place of the review stop', 'in DEBUGGING too']),
+    ('subagent task names start with the model',
+     ['Name each subagent\'s task with its model first']),
+    ('testing outside /sandbox asks permission first',
+     ['user turns on with the `/sandbox` command', 'ask the user\'s permission in plain words before installing or running Praat']),
+    ('PraatGen asks for a folder and sends every file in the chat',
+     ['When a script task starts with no folder connected, ask for one',
+      'Send every file in the chat, also when it is saved in the connected folder.',
+      'Either way, I send each file in the chat.']),
+    ('the rules govern how the work is run, memory is no source, and the browser is off limits',
+     ['or how the work is run (subagents and their models, review rounds, testing',
+      'A memory about PraatGen, its rules or its benchmark is never a source',
+      'Never use the user\'s web browser, or control their computer']),
+]:
+    check(_what, all(p in _flat for p in _phrases), [p for p in _phrases if p not in _flat])
+check('the retired review wording is gone',
+      'Fix only faults against the approved plan' not in _flat
+      and 'ask for one only when the task gains from it' not in _flat
+      and 'Without one, I send each file in the chat.' not in _flat)
+
+check('memory: a saved preference is checked against the rules and named when followed; '
+      'every entry PraatGen saves is scoped to PraatGen',
+      all(p in _flat for p in [
+          'A saved memory or preference is the user\'s general context; it is not a PraatGen rule.',
+          'Where they conflict, the rules win. Where the rules say nothing, follow it and tell the user in one line '
+          'which saved preference you\'re following.',
+          'Begin every entry with "In PraatGen sessions only:" so it doesn\'t apply to other work.',
+          'for example "Noted for PraatGen sessions only."']))
 
 failed = [n for n, ok in RESULTS if not ok]
 print(f'\n{len(RESULTS) - len(failed)} of {len(RESULTS)} checks passed')
