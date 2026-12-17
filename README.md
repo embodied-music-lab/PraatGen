@@ -9,13 +9,13 @@
 
 ## [Download the latest release](https://github.com/embodied-music-lab/PraatGen/releases/latest)
 
-**Which version you need.** This page is PraatGen 3.1.25, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
+**Which version you need.** This page is PraatGen 3.1.28, a plugin for the Claude app. For PraatGen in a Claude project in the older format, use [release 2.2.7](https://github.com/embodied-music-lab/PraatGen/releases/tag/v2.2.7).
 
 Please send feedback to [office@embodiedmusiclab.com](mailto:office@embodiedmusiclab.com).
 
 **Author:** Ian Howell, Embodied Music Lab — [www.embodiedmusiclab.com](http://www.embodiedmusiclab.com)  
 **Development:** Prompt engineering and code generation in collaboration with Claude (Anthropic)  
-**Version:** 3.1.25  
+**Version:** 3.1.28  
 **Release:** 17 December 2026  
 **License:** Part of EML PraatGen GPL-3.0-or-later — Ian Howell, Embodied Music Lab
 
@@ -138,7 +138,7 @@ https://github.com/user-attachments/assets/be40f76c-4e30-4946-a103-0204f1fcb8d4
 
 3. **Reply EXECUTE (or GO).** PraatGen sends you its command plan, with the reference file that verifies each command, and a one-line complexity note. On 4.6/4.7 the note says whether to keep Thinking on; on 4.8+ it says whether a lower effort setting may serve. Then it stops. Review the plan, correct it if you need to, and reply GO again for the code. (With `/auto` there's no stop.)
 
-4. **Checks before delivery.** PraatGen runs its linter on the script and fixes what it finds. A fresh Opus reviewer also checks the script against the code rules and clinical defaults. The SELF-AUDIT, sent as a file with the script, shows you the linter output and the reviewer's result, or says which check didn't run and why.
+4. **Checks before delivery.** PraatGen runs its linter on the script and fixes what it finds. A fresh Opus reviewer also checks the script against the code rules and clinical defaults, PraatGen fixes each finding, and a second Opus check confirms the fixes. The SELF-AUDIT, sent as a file with the script, shows you the linter output and the reviewer's result, or says which check didn't run and why.
 
 5. **Test in Praat.** PraatGen delivers the script as a downloadable `.praat` file rather than a code block — open it in Praat's script editor and run it. (The file matters: copying source out of a rendered code block can substitute curly quotes and en-dashes for the plain characters Praat needs.) If it works, you're done. To have PraatGen test the script first in its own copy of Praat, reply `/sandbox`.
 
@@ -332,14 +332,15 @@ PraatGen tracks three version numbers:
 
 | Component | Current | What it tracks |
 |-----------|---------|----------------|
-| **Release** | 3.1.25 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
-| **Master Prompt** | 18.1.24 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.1.25. |
+| **Release** | 3.1.28 | The combined package (prompt + PKB). This is the version that matters to users. Tracked separately from the Master Prompt version. |
+| **Master Prompt** | 18.1.27 | The system instructions. Bumped when rules, workflow, or protocols change. Shipped in release 3.1.28. |
 | **PKB Snapshot** | 2026-12-17 | The reference file set. Date-stamped when files are added or revised. |
 
 **Release versioning** follows semver conventions:
 - **x.y.z** — Major.Minor.Patch. Major = breaking workflow changes. Minor = new capabilities or reference files. Patch = corrections.
 - The **Release** number and the **Master Prompt** number are independent tracks. The release covers the whole package; the Master Prompt number covers the instruction set inside it. Both are stated on every release so a bug report is unambiguous.
-- **3.1.25 (17 December 2026)** is the current stable release. It ships Master Prompt 18.1.24. The independent review and every subagent that touches script content run on the same Opus model and version as your session, never a model above Opus, and the SELF-AUDIT names the model each review ran on. In `/debugging`, PraatGen rebuilds a script only when you explicitly ask for it. `/standard`, `/fix`, `/handoff`, `/continue`, and `/testdata` join the / menu, and PraatGen names each one when it applies. Any change to an existing script, whoever wrote it, follows the modification workflow, and the linter's `--plan-table` option writes its command plan. A new rule covers measuring part of a Sound: no fade for frame-by-frame analyses, an offered 5 ms fade for a spectrum or an Ltas, and a warning for an interval too short to analyze. The intensity pitch floor follows a voice below 100 Hz, and PraatGen asks whether a sound level describes the voice or the whole recording. The batch-processing library does the same with its intensity floor and reports an energy-averaged mean intensity. `PRAATGEN_CHANGELOG.md` lists every change.
+- **3.1.28 (17 December 2026)** is the current stable release. It ships Master Prompt 18.1.27. PraatGen checks your saved memories and preferences against its rules before acting on them, tells you when it follows one, and labels anything it saves to memory as PraatGen-only. The independent reviewer reads the script and changes nothing; PraatGen fixes every finding without rewriting code no finding names, stops to ask when it thinks a finding is wrong or a fix would change the plan, and has a second Opus check confirm the fixes. Outside `/sandbox` it asks before running Praat, it sends every file in the chat even when a folder is connected, and it doesn't use your browser or computer unless you ask. Every procedure PraatGen writes starts with `emlPG`, in scripts, code blocks, and plugins, and a changed library procedure takes an `emlPG` name of its own with a "Changed from" comment line naming the original. `PRAATGEN_CHANGELOG.md` lists every change.
+- **3.1.25 (17 December 2026)** shipped Master Prompt 18.1.24. The independent review and every subagent that touches script content run on the same Opus model and version as your session, never a model above Opus, and the SELF-AUDIT names the model each review ran on. In `/debugging`, PraatGen rebuilds a script only when you explicitly ask for it. `/standard`, `/fix`, `/handoff`, `/continue`, and `/testdata` join the / menu, and PraatGen names each one when it applies. Any change to an existing script, whoever wrote it, follows the modification workflow, and the linter's `--plan-table` option writes its command plan. A new rule covers measuring part of a Sound: no fade for frame-by-frame analyses, an offered 5 ms fade for a spectrum or an Ltas, and a warning for an interval too short to analyze. The intensity pitch floor follows a voice below 100 Hz, and PraatGen asks whether a sound level describes the voice or the whole recording. The batch-processing library does the same with its intensity floor and reports an energy-averaged mean intensity. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.1.20 (15 December 2026)** shipped Master Prompt 18.1.19. In `/sandbox`, PraatGen runs each script in Praat through its real dialogs before delivery, without writing a test list that covers every menu option, checkbox, button, warning, and threshold path. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.1.19 (9 December 2026)** shipped Master Prompt 18.1.18. PraatGen writes its other commands in slash form too: `/off` turns it off, `/verify` checks its state against its saved files, and `/praatgen` starts it. Typing `PRAATGEN OFF` or `VERIFY YOUR STATE` still works. `PRAATGEN_CHANGELOG.md` lists every change.
 - **3.1.18 (9 December 2026)** shipped Master Prompt 18.1.17. The introduction opens with what PraatGen is, then how to turn it off. The modes list puts `/codeblock` after `/scaffold`, and `/verbose` and `/sparse` last. PraatGen names each mode by its command in code font, such as `/sandbox`, and accepts a mode typed that way anywhere in a message. `PRAATGEN_CHANGELOG.md` lists every change.

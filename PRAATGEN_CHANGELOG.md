@@ -7,6 +7,38 @@
 # Kept at the repository root. It doesn't ship with the plugin.
 # ============================================================================
 
+### 18.1.27 — 17 December 2026
+
+**Saved memory.** PraatGen treats your saved memories and preferences as
+general context. It checks one against its rules before acting on it, and
+tells you in one line when it follows one the rules don't cover. Anything it
+saves to memory begins "In PraatGen sessions only:", and it says in its reply
+when something you said applies only to PraatGen.
+
+### 18.1.26 — 17 December 2026
+
+**Independent review.** The reviewer reads the script and changes nothing,
+and each finding gives the fix PraatGen's rules require. PraatGen fixes
+every finding without rewriting code no finding names, stops to ask when it
+thinks a finding is wrong or a fix would change the plan, and has a second
+Opus check confirm the fixes before delivery.
+
+**Testing, files, and your computer.** Outside `/sandbox`, PraatGen asks
+before it installs or runs Praat. It asks for a folder when it can reach
+one, and sends every file in the chat either way. It doesn't use your
+browser or control your computer unless you ask, and its rules take
+precedence over account preferences and memory on how the work is run.
+
+### 18.1.25 — 17 December 2026
+
+**Procedure names.** Every procedure PraatGen writes starts with `emlPG`, in
+scripts, code blocks, and plugins. A copied library procedure keeps its
+library name after the prefix. A changed library procedure takes an `emlPG`
+name of its own, with a "Changed from" comment line naming the original, in
+place of the `emlAltPG` prefix. The linter compares a procedure with the
+library only when its name is a library procedure's name, and notes any
+procedure whose name doesn't start with `emlPG`.
+
 ### 18.1.24 — 17 December 2026
 
 **Subagent model.** The independent review and every subagent that writes,
