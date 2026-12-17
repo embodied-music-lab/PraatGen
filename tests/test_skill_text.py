@@ -795,12 +795,12 @@ check('the review and script subagents are limited to the session\'s own Opus mo
       and 'review not run: session not on Opus' in re.sub(r'\s+', ' ', RULES))
 
 _guide = read('skills', 'praatgen', 'pkb', 'BEST_PRACTICES_PLUGIN_ARCHITECTURE.txt')
-check('every procedure PraatGen writes starts with emlPG, and a changed one carries a Changed from line',
-      'Every procedure PraatGen writes starts with `emlPG` (hard).' in RULES
-      and '# Changed from @emlPitchArgsFAC: <what changed and why>' in RULES
-      and 'emlAltPG' not in RULES
-      and 'PRAATGEN PROCEDURE NAMES: emlPG' in _guide and 'RESERVED PREFIX' not in _guide
-      and 'emlAltPG' not in _guide)
+check('every procedure PraatGen writes takes emlPG, emlAltPG or emlNewPG',
+      'Every procedure PraatGen writes takes one of three prefixes (hard).' in RULES
+      and '`@emlAltPGPitchArgsFAC`' in RULES and '`emlNewPGSummarizeVowels`' in RULES
+      and 'Changed from @' not in RULES
+      and 'PRAATGEN PROCEDURE NAMES: emlPG, emlAltPG, emlNewPG' in _guide
+      and 'RESERVED PREFIX' not in _guide and 'Changed from' not in _guide)
 
 _flat = re.sub(r'\s+', ' ', RULES)
 for _what, _phrases in [
