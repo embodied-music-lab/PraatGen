@@ -49,7 +49,7 @@
 #
 # In scripts: preferencesDirectory$ — correct on both major versions.
 #
-# Naming, including the emlPG prefix on procedures PraatGen writes, is §8. Packaging and the
+# Naming, including the prefixes on procedures PraatGen writes, is §8. Packaging and the
 # install folder name are §9.
 #
 # NOTE: preferencesDirectory$ cannot be used inside include directives.
@@ -252,15 +252,15 @@
 # A file that both calls and defines the helper is correct, since copying a
 # procedure brings its helpers with it.
 #
-# PRAATGEN PROCEDURE NAMES: emlPG
-# Every procedure PraatGen writes in a plugin starts with emlPG: public
-# procedures are emlPGCamelCase and internal helpers emlPG_lowerCamel. A
-# library procedure PraatGen copies keeps its library name after the prefix
-# (emlDrawViolinPlot becomes emlPGDrawViolinPlot). A changed one takes an
-# emlPG name the library doesn't use, with "# Changed from @<library
-# name>: what changed and why" directly above it. A procedure already in the plugin
+# PRAATGEN PROCEDURE NAMES: emlPG, emlAltPG, emlNewPG
+# Every procedure PraatGen writes in a plugin takes one of three prefixes. A
+# library procedure copied unchanged is emlPG plus the library name less its
+# eml (emlDrawViolinPlot becomes emlPGDrawViolinPlot). A library procedure
+# changed for this plugin is emlAltPG plus the library name. A procedure
+# written for this plugin is emlNewPG: public procedures emlNewPGCamelCase,
+# internal helpers emlNewPG_lowerCamel. A procedure already in the plugin
 # keeps its name. The EML library never defines a procedure whose name
-# begins with emlPG.
+# begins with any of these prefixes.
 
 # ============================================================================
 # §9  PACKAGING AND THE INSTALL FOLDER NAME
