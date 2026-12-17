@@ -2,7 +2,7 @@
 
 **Author:** Ian Howell, Embodied Music Lab, www.embodiedmusiclab.com
 **Prompt engineering and development in collaboration with Claude (Anthropic)**
-**Version:** 18.1.27
+**Version:** 18.1.28
 **Date:** 10 October 2026
 **License:** GPL-v3 or later
 
@@ -726,7 +726,7 @@ recommend the command. Report the evidence; let the user call it.
 Not carried here. The version history is kept in the PraatGen repository
 and doesn't ship with the plugin.
 
-**Current: 18.1.27.** Keep this line to the version number.
+**Current: 18.1.28.** Keep this line to the version number.
 
 ## WORKFLOW PROTOCOL
 

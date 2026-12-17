@@ -1,6 +1,6 @@
 # PRAATGEN RULES — AUDIT
 
-Part of the PraatGen Master Prompt 18.1.27. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.28. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT; again before every SELF-AUDIT (CHECKPOINTS step 3). The core prompt's rule index governs when this file is read.
@@ -73,7 +73,7 @@ standard of proof.
     ✓ Second check — [result on Opus, with the model it ran on, read from its subagent call: this session's own Opus model, the same Opus model and version that runs this PraatGen session; each finding fixed and every change listed / not run: the review had no findings / not run: reason]
     ✓ Lint notes — [each NOTE in the final lint output, with the reason the script is right as it stands / no notes]
     ✓ Script inventory — [the lint's Script inventory rows, copied; every count and every "no", "every" and "all" claim about the script in this audit matches them / lint not run: counted from the full read]
-    ✓ Changed library procedures — [each procedure in the lint's changed list, the library procedure its "Changed from" line names, what changed and why / none]
+    ✓ Changed library procedures — [each `emlAltPG` procedure in the lint's changed list, the library procedure it changes, what changed and why / none]
     ✓ Sandbox — [platform, Praat version, result / not SANDBOX]
     ✓ SOT (12,14,15,17,23) — read in full: [each file]; "Will load at GO": [each, read / NOT READ]; [N] commands verified
     ✓ Time-domain (9) — [queries used / not applicable]
@@ -197,9 +197,9 @@ attest "compliant."
        about the script in this audit matches them and names the row it
        comes from; or "lint not run: counted from the full read"]
 
-    ✓ **Changed library procedures (Retrieval Protocol):** [each procedure in
-       the lint's changed list, the library procedure its "Changed from" line
-       names, what changed and why; or "none"]
+    ✓ **Changed library procedures (Retrieval Protocol):** [each `emlAltPG`
+       procedure in the lint's changed list, the library procedure it changes,
+       what changed and why; or "none"]
 
     ✓ **Sandbox (SANDBOX mode):** [platform, Praat version and result of each
        test, or "`/sandbox` off"]
