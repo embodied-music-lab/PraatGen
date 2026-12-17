@@ -51,7 +51,6 @@ QUESTION_LINE = ('Would you like to build a script now? Or enter `/codeblock` fo
 # The plugin's description (plugin.json) and its README's "What PraatGen is" section are the
 # repository README's section of that name, taken by build_plugin.py (what_it_is).
 
-# ---- DRAFT, awaiting Ian ----
 # The opening's mark for an item of the restatement the user didn't give.
 MISSING = 'missing'
 # CONNECTED FOLDERS, when the session can't reach the user's computer. The control names
@@ -65,4 +64,12 @@ OFF_REPLY = f'PraatGen is off. {BACK_ON}'
 # The nointro command's / menu text: the introduction's NOINTRO row with "this" changed to "the".
 NOINTRO_MENU = 'In your first message, skips the introduction.'
 
-DRAFTS = (MISSING, LINK_LINE, OFF_REPLY, NOINTRO_MENU)
+# The / menu text of the commands PraatGen names when they apply.
+STANDARD_MENU = 'Turns off /auto or /debugging and returns to the standard workflow, which waits for your GO at each step.'
+FIX_MENU = 'In /debugging, applies the simple fix PraatGen just proposed.'
+HANDOFF_MENU = 'Exports a handoff document so you can continue the work in a new conversation.'
+CONTINUE_MENU = 'Keeps working in this conversation after PraatGen offers a handoff.'
+TESTDATA_MENU = 'Asks PraatGen for synthetic input files to test a delivered script.'
+
+# ---- DRAFT, awaiting Ian ----
+DRAFTS = ()

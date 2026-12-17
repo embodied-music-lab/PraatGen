@@ -34,7 +34,7 @@ USAGE_LOG_SUFFIX = 'usagelog'                    # names the test build's folder
 
 NAME = 'praatgen'
 PLUGIN_FOLDER = 'plugin'                        # the built plugin, the folder the marketplace points at
-VERSION = '3.1.20'
+VERSION = '3.1.25'
 MODES_DIR = 'skills'                             # one skill folder per mode command, beside the praatgen skill
 LEGACY_COMMANDS_DIR = 'commands'                 # the older format, removed if an earlier build left it
 # Only the user runs a mode command; Claude never loads one on its own.
@@ -174,6 +174,11 @@ COMMANDS = {
     'sparse': ('SPARSE', shared_and_own(SHARED_ROW, '/sparse')),
     'off': (P.OFF_COMMAND, phrase(P.OFF_EFFECT)),
     'verify': ('VERIFY YOUR STATE', lambda rules: found(r'On that command (I .+)$', rules)),
+    'standard': ('STANDARD', phrase(P.STANDARD_MENU)),
+    'fix': ('FIX', phrase(P.FIX_MENU)),
+    'handoff': ('HANDOFF', phrase(P.HANDOFF_MENU)),
+    'continue': ('CONTINUE', phrase(P.CONTINUE_MENU)),
+    'testdata': ('TESTDATA', phrase(P.TESTDATA_MENU)),
 }
 OFF_NAME = 'off'                                 # the command that turns PraatGen off
 ARGUMENTS = '$ARGUMENTS'                         # where a command's text goes
