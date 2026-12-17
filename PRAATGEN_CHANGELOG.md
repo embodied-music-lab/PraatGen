@@ -7,6 +7,14 @@
 # Kept at the repository root. It doesn't ship with the plugin.
 # ============================================================================
 
+### 18.1.28 — 17 December 2026
+
+**Procedure names.** A procedure's prefix says what it is: `emlPG` for a
+library procedure copied unchanged, `emlAltPG` for a library procedure changed
+for the script, and `emlNewPG` for a procedure written for the script. The
+"Changed from" comment line is gone, and the linter blocks an `emlPG` name the
+library doesn't have.
+
 ### 18.1.27 — 17 December 2026
 
 **Saved memory.** PraatGen treats your saved memories and preferences as
