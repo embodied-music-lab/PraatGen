@@ -31,6 +31,15 @@
   Get kurtosis: power
   # Verified: Get kurtosis: 2
 
+  # Query (verified in Praat 6.6.30 and 7.0.02, 16 Dec 2026 — band energy)
+  Get band energy: band floor, band ceiling
+  # Verified: Get band energy: 200, 1000
+  # Returns the band's energy in Pa²·s.
+  Get band energy difference: low band floor, low band ceiling, high band floor, high band ceiling
+  # Verified: Get band energy difference: 0, 500, 500, 4000
+  # Returns the high band's energy relative to the low band's, in dB, so the
+  # value is negative when the low band holds more energy.
+
   # Modify
   Formula: formula$
 

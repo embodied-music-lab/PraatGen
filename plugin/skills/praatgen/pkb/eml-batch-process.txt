@@ -827,6 +827,8 @@ canonicalRccPitchFloor = 75
 canonicalLongestPeriod = 0.02
 canonicalHarmonicityFloor = 75
 canonicalF0PlausibleFloor = 50
+# Provenance: PraatGen-only edit, 16 December 2026; not yet in the plugin source.
+canonicalIntensityFloor = 100
 vibratoHeadroom = 1.1
 floorGuardBand = 0.07
 ceilingGuardBand = 0.10
@@ -843,11 +845,16 @@ rccPitchFloor = min (clearedFloor, canonicalRccPitchFloor)
 # drops the periods of a voice below 50 Hz; it follows the cross-correlation
 # floor. A mean F0 below 50 Hz is the expected result when the user has said
 # the voice goes that low, so the lower end of its plausibility range follows
-# the F0 track's own floor. THE HARMONICITY PITCH FLOOR, THE CPPS SETTINGS AND THE
-# INTENSITY FLOOR NEVER MOVE: they are the settings results are compared
-# against. The guards say when a file's F0 is at or past them.
+# the F0 track's own floor. THE HARMONICITY PITCH FLOOR AND THE CPPS SETTINGS
+# NEVER MOVE: they are the settings results are compared against. The guards
+# say when a file's F0 is at or past them.
 longestPeriod = max (1 / rccPitchFloor, canonicalLongestPeriod)
 f0PlausibleFloor = min (facPitchFloor, canonicalF0PlausibleFloor)
+# Provenance: PraatGen-only edit, 16 December 2026; not yet in the plugin source.
+# The intensity pitch floor comes down to Lowest expected F0 when that is below
+# 100 Hz (APPENDIX_D S6): a floor above the voice's F0 puts pitch-synchronous
+# ripple in the contour.
+intensityFloor = min (lowest_expected_F0, canonicalIntensityFloor)
 
 # ────────────────────────────────────────────────────────────────────────────
 # THE CEPSTRAL PEAK SEARCH WINDOW, MIRRORED — NOT PASSED
@@ -920,7 +927,8 @@ if mean_F0
     minAnalysisDuration = max (minAnalysisDuration, 0.06, 3 / facPitchFloor)
 endif
 if mean_intensity
-    minAnalysisDuration = max (minAnalysisDuration, 0.064)
+    # Provenance: PraatGen-only edit, 16 December 2026; not yet in the plugin source.
+    minAnalysisDuration = max (minAnalysisDuration, 0.064, 6.4 / intensityFloor)
 endif
 if needsRccPitch
     minAnalysisDuration = max (minAnalysisDuration, 0.03, 2 / rccPitchFloor)
@@ -1682,9 +1690,12 @@ for iFile from start_from_file to end_at_file
             selectObject: segId
             # Provenance: PraatGen-only edit, 1 December 2026; not yet in the plugin source.
             #   Was intId = noprogress To Intensity. The command opens no progress window.
-            intId = To Intensity: 100, 0.0, "yes"
+            # Provenance: PraatGen-only edit, 16 December 2026; not yet in the plugin source.
+            #   The floor follows Lowest expected F0 below 100 Hz, and the mean is
+            #   energy-averaged, the method APPENDIX_D S6 names for a reported level.
+            intId = To Intensity: intensityFloor, 0.0, "yes"
             selectObject: intId
-            intVal = Get mean: 0, 0, "dB"
+            intVal = Get mean: 0, 0, "energy"
         endif
 
         # --- HNR (APPENDIX_D S2A) ---

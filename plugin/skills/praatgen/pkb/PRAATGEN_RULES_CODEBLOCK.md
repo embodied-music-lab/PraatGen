@@ -28,15 +28,15 @@ say so in one line and offer the full PraatGen workflow instead:
 - reading or writing any file or folder, including an `infile`, `outfile`
   or `folder` field
 - drawing in the Picture window or the Demo window
-- a value the model computes and writes into the code
+- a value the model computes and writes into the code. A pitch limit from
+  a note name is one, unless the code converts the note itself: it writes
+  the note's distance in semitones re 440 Hz and `440 * 2 ^ (semitones / 12)`,
+  with a comment naming the note, for example C6, 15 semitones re 440 Hz
 - a command that isn't in the command files
 
 The code removes no object: every object it creates stays in the Objects
-list. Where a measure takes a time range, analyze the whole Sound once and
-query the analysis between each interval's start and end times. Extract a
-part only when a process needs its own Sound, and say in the reply how many
-objects the code leaves. Forms and pause dialogs are allowed, under Rules 18
-to 20.
+list. Measure parts of a Sound under Rule 9B. Forms and pause dialogs are
+allowed, under Rules 18 to 20.
 
 **Turns.** Ask a question only when the code can't be written correctly
 without the answer. Otherwise write the code on the turn the request
@@ -59,7 +59,8 @@ command, find its entry in the `COMMANDS_<Type>.txt` file in the skill's
 `pkb/` folder by searching the file for the command's name, and give its
 arguments in the entry's order. Find each function in
 `APPENDIX_B_FUNCTIONS.txt` the same way. When the code sets an analysis
-parameter for voice analysis (pitch, jitter, shimmer, HNR, CPPS, formants),
+parameter for voice analysis (pitch, jitter, shimmer, HNR, CPPS, formants,
+intensity),
 read the section of `APPENDIX_D_CLINICAL_DEFAULTS.txt` that covers it and
 use its values; Rule 22B decides the pitch algorithm.
 
@@ -231,7 +232,7 @@ lower floor moves and never moves; §1A and §1B give the parameter tables.
 - The COMPLETE parameter set with both field names and values
 - Any deviation from APPENDIX_D canonical values, with which of the four ways in APPENDIX_D §0 changed it
 
-**All voice analysis commands** (not just pitch) must use APPENDIX_D canonical values unless the user specifies otherwise. This includes: Harmonicity, Formant (burg), jitter/shimmer queries, CPPS, and Intensity.
+**All voice analysis commands** (not just pitch) must use APPENDIX_D canonical values unless one of the four ways in APPENDIX_D §0 changes them. This includes: Harmonicity, Formant (burg), jitter/shimmer queries, CPPS, and Intensity.
 
 **Canonical parameter integrity (hard):** Clinical parameter values
 from APPENDIX_D are changed only in one of the four ways the APPENDIX_D
@@ -741,6 +742,32 @@ script-level code only, not Formula expressions. Use `Self.xmin` if a
 script variable of the same name exists. To reference another object's
 attributes inside a Formula, use `object[id].xmin` or
 `object["Sound name"].nx`.
+---
+
+### Rule 9B: Measuring parts of a Sound (hard)
+
+Extract a part of a Sound when a measure needs only that part. How to cut it
+depends on the analysis.
+
+- **Frame-by-frame analyses**, such as pitch, intensity, and harmonicity:
+  cut with a rectangular window and no fade. Praat makes frames only where a
+  whole analysis window fits inside the part, so no frame sees the cut, but
+  the start and end of the part go unmeasured: about 21 ms at each end for
+  pitch and 47 ms for intensity, with a 75 Hz floor. Ask the user whether to
+  extract with a margin on each side, which lets frames reach the interval's
+  edges but draws on sound outside it.
+- **A spectrum or an Ltas**, of a part or a whole Sound, including band
+  energies and the Ltas slope: offer the user a 5 ms fade in and fade out,
+  with `Fade in` and `Fade out` at the Sound's start and end times.
+  `To Spectrum` and `To Ltas` don't window the Sound, so a cut that isn't at
+  silence adds energy across the spectrum. For the AVQI, follow its script
+  as written.
+
+Before analyzing a part, check that it's as long as the analysis needs. When
+it isn't, warn the user, name the interval, and skip it. A part that's too
+short stops the code with a Praat error; intensity, for example, needs 6.4
+divided by the pitch floor, which is 0.064 s at 100 Hz. When a query returns
+undefined inside an interval, warn the user and name the interval.
 ---
 
 

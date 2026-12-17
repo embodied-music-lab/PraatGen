@@ -112,6 +112,13 @@
   Add: number
   Set value at sample number: channel, sample number, new value
   Set part to zero: from time, to time, cut$
+  Fade in: channel, time, fade time, silent from start
+  # Verified: Fade in: 0, startTime, 0.005, "no"
+  Fade out: channel, time, fade time, silent to end
+  # Verified: Fade out: 0, endTime, -0.005, "no"
+  # Channel 0 is all channels. Fade in rises over fade time after time; Fade
+  # out, with a negative fade time, falls over that time before time (Praat
+  # 6.6.30 and 7.0.02, 16 Dec 2026, on a part that keeps its original times).
 
   # Convert / Analyze
   # To Sound: longest period
@@ -260,6 +267,7 @@
   # Returns: Intensity
   To Manipulation: time step, pitch floor, pitch ceiling
   # Returns: Manipulation
+  # Pitch floor and ceiling: APPENDIX_D_CLINICAL_DEFAULTS.txt §1C, MANIPULATION.
   Down to Matrix
   # Returns: Matrix
 

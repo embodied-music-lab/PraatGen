@@ -57,8 +57,9 @@ values are the standard for all PraatGen-generated scripts.
 **Deviation policy (hard):** A canonical value changes only in one of
 these four ways, and for no other reason:
 
-1. A trigger this appendix names. The three pitch-limit triggers below
-   are the only ones.
+1. A trigger this appendix names: the three pitch-limit triggers below,
+   and the Intensity pitch floor for a voice that can go below 100 Hz
+   (§6).
 2. A PRE-FLIGHT question this appendix names, when the user says yes:
    the 7% clearance of a pitch floor (below), and the CPPS peak-search
    ceiling, which costs comparability with published norms (§5B).
@@ -132,12 +133,12 @@ limit becomes:
   which is 1 / the raw cross-correlation pitch floor when that floor is
   below 50 Hz; and the lower end of the F0 plausibility range (§7),
   which is the filtered autocorrelation pitch floor when that floor is
-  below 50 Hz.
+  below 50 Hz; and the Intensity pitch floor (§6).
 - Never moves: the Harmonicity pitch floor (§2A), the PowerCepstrogram
-  and CPPS settings (§5), every AVQI setting (§9, §10) and the Intensity
-  pitch floor (§6). Results from these are compared with published or
-  default values, so the settings stay, and the script says when a
-  file's F0 is at or past one of them (§7).
+  and CPPS settings (§5), and every AVQI setting (§9, §10). Results from
+  these are compared with published or default values, so the settings
+  stay, and the script says when a file's F0 is at or past one of them
+  (§7).
 
 A limit may be set in the plan from the PRE-FLIGHT answer, or computed
 in the script from what the user enters in the dialog. Either way it
@@ -317,6 +318,14 @@ To Pitch (raw autocorrelation): 0.0, 75, 600, 15, "no", 0.03, 0.45, 0.01, 0.35, 
 #
 # Pitch ceiling is a HARD CUTOFF — same guidance as §1B.
 # Always solicit the expected pitch range from the user.
+#
+# MANIPULATION
+# To Manipulation: 0.01, 75, 600
+# Its pitch analysis is Sound: To Pitch... (Praat manual, "Manipulation"),
+# which gives the same frames as To Pitch (raw autocorrelation) with the
+# settings above (Praat 6.6.30 and 7.0.02, 16 Dec 2026). Its pitch floor and
+# ceiling follow the raw autocorrelation triggers in §0. 0.01 s, 75 Hz and
+# 600 Hz are the manual's common values.
 
 ---
 
@@ -1026,6 +1035,19 @@ To Intensity: 100, 0.0, "yes"
 #   time step = 0.0 (auto)
 #   subtract mean = "yes"
 #
+# PITCH FLOOR
+# When the voice can go below 100 Hz, set the pitch floor of To Intensity at
+# or below its lowest F0, the same floor the pitch analysis uses. Too high a
+# floor puts pitch-synchronous ripple in the contour; too low a floor smears
+# it (Praat manual, "Sound: To Intensity...", Praat 6.6.30).
+#
+# WHAT THE LEVEL DESCRIBES
+# The PRE-FLIGHT asks whether a level describes the voice or the whole
+# recording. For the voice, leave out the silences and pauses, so a mean,
+# minimum or maximum comes from the stretches where the voice sounds, and
+# say in the output how the silences were found. For the whole recording,
+# include them.
+#
 # WHAT THE OBJECT HOLDS
 # Praat names the object Intensity. Each frame holds a sound pressure
 # level: 10 log10 of the mean squared pressure over (0.00002 Pa)^2, in dB
@@ -1368,6 +1390,7 @@ To Intensity: 100, 0.0, "yes"
 #   averaging method = "energy"
 #
 # Measures the slope between the 0–1000 Hz and 1000–10000 Hz bands.
+# What each averaging method does: COMMANDS_Ltas.txt, Get slope.
 
 # ----------------------------------------------------------------------------
 # 10E. LTAS TILT (trendline)

@@ -30,6 +30,13 @@
   Get slope: low band floor, low band ceiling, high band floor, high band ceiling, averaging method$
   # Verified: Get slope: 0, 1000, 1000, 10000, "energy"
   # Provenance: Phonanium AVQI v02.06 script; Paste Commands 24 Feb 2026
+  # averaging method$ is "energy", "dB" or "sones". The slope is the high
+  # band's average level minus the low band's, in dB, over the bins whose
+  # centers fall in each band. "energy" averages the bins as power, "dB"
+  # averages their dB values, and "sones" averages their loudness and converts
+  # the result back to dB. Use "energy" to compare band energies; the AVQI
+  # slope uses it. (Each method matched a hand computation in Praat 6.6.30
+  # and 7.0.02, 16 Dec 2026.)
   #   Get number of bins
   # Verified: Get number of bins
   #   Takes no arguments.
