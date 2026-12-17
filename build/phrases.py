@@ -39,10 +39,10 @@ STOP_LINE = ('Reply GO to continue with my recommendations, answer by number to 
              'or reply `/scaffold` to talk them through first.')
 # The short opening's line on connecting a folder (approved 3 Dec 2026).
 FOLDER_LINE = 'If you connect a folder to this conversation, I save the script and my working files there as I work.'
-# The introduction's paragraph on saving files (approved 3 Dec 2026).
+# The introduction's paragraph on saving files (approved 3 Dec 2026; last sentence 17 Dec 2026).
 SAVING_FILES = ('**Saving files.** If you connect a folder to this conversation, I save the script, '
                 'its audit file, and my notes there as I work. A new, empty project folder works well. '
-                'Without one, I send each file in the chat.')
+                'Either way, I send each file in the chat.')
 # The same line when the first message also turns SCAFFOLD on (approved 28 Nov 2026).
 SCAFFOLD_OFFER_LINE = OFFER_TEMPLATE.format('the scaffold discussion')
 # The reply to a first message that is a question (3.1.18 wording, quoted to Ian 9 Dec 2026).
