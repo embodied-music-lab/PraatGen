@@ -131,9 +131,35 @@ check('codeblock: the skill reads the short rules file in place of the full one 
       and CODEBLOCK_RULES.index('### STEP 2F: CODEBLOCK MODE') < CODEBLOCK_RULES.index('### Rule 1: Modern syntax')
       and CODEBLOCK_RULES.rstrip().endswith('Marker: reed-4820') and '<!-- CODEBLOCK -->' not in CODEBLOCK_RULES
       and '<!-- CODEBLOCK -->' not in RULES and '### STEP 2F: CODEBLOCK MODE' in RULES)
-check('one command per mode: scaffold, sandbox, auto, debugging, codeblock, noreview, verbose, sparse, nointro, off, verify',
+check('one command per mode, plus off, verify, standard, fix, handoff, continue and testdata',
       sorted(COMMANDS) == sorted(['scaffold', 'sandbox', 'auto', 'debugging', 'codeblock', 'noreview', 'verbose',
-                                  'sparse', 'nointro', 'off', 'verify']), sorted(COMMANDS))
+                                  'sparse', 'nointro', 'off', 'verify', 'standard', 'fix', 'handoff', 'continue',
+                                  'testdata']), sorted(COMMANDS))
+for name in ('standard', 'fix', 'handoff', 'continue', 'testdata'):
+    check(f'{name}: its / menu text is approved, and the introduction does not list it',
+          front(COMMANDS[name])[0]['description'] not in P.DRAFTS and f'/{name}`' not in B.introduction(),
+          front(COMMANDS[name])[0]['description'])
+check('the rules prompt the reply commands where they apply',
+      all(s in RULES for s in ('reply `/fix` to apply', 'Reply `/continue` to keep going here, or `/handoff`',
+                               'Reply `/handoff`\nto export, or `/continue`', 'Reply `/standard` (or STANDARD or GATES ON)',
+                               '`/testdata` for synthetic input files')) and 'AUTONOMOUS' not in RULES)
+check('debugging mode rebuilds only when the user explicitly asks',
+      '7. **Rebuilds (hard).** A rebuild, or any move from the scoped fix to the\n   standard workflow, happens only when the user explicitly asks for one.' in RULES
+      and '18. **Rebuilds only on request.**' in RULES)
+check('the intensity pitch floor is a named trigger, off the never-moves list, and += is allowed',
+      'and the Intensity pitch floor for a voice that can go below 100 Hz' in read('skills', 'praatgen', 'pkb', 'APPENDIX_D_CLINICAL_DEFAULTS.txt')
+      and 'and the Intensity\n  pitch floor (§6). Results' not in read('skills', 'praatgen', 'pkb', 'APPENDIX_D_CLINICAL_DEFAULTS.txt')
+      and '`==`, `+=`' not in RULES and 'NOT emit `+=`' not in RULES)
+check('a note name converts through semitones re 440 Hz, with no MIDI numbers',
+      '`440 * 2 ^ (semitones / 12)`' in RULES and 'MIDI' not in RULES)
+check('Rule 9B measures parts of a Sound, and codeblock points to it',
+      '### Rule 9B: Measuring parts of a Sound (hard)' in RULES
+      and 'offer the user a 5 ms fade in and fade out' in RULES
+      and 'the start and end of the part go unmeasured' in RULES
+      and 'Measure parts of a Sound under Rule 9B.' in RULES
+      and 'analyze the whole Sound once' not in RULES and 'how many\nobjects the code leaves' not in RULES)
+check('files are in the user\'s folder only when one is connected and written to',
+      "Say files are in the user's folder only when a folder is connected and you\n  wrote them there." in RULES)
 TEMPLATE = None
 for name, text in COMMANDS.items():
     fields, body = front(text)
@@ -169,9 +195,9 @@ for name, text in {'sparse': '`/sparse` is the default and uses fewer tokens.',
           front(COMMANDS[name])[0]['description'] == f'{SHARED} {text}'.replace('`', '')
           and table['`/verbose` and `/sparse`'].startswith(SHARED) and text in table['`/verbose` and `/sparse`'],
           front(COMMANDS[name])[0]['description'])
-check('nointro: its description is the nointro row with "this introduction" made "the introduction", a draft',
+check('nointro: its description is the nointro row with "this introduction" made "the introduction"',
       front(COMMANDS['nointro'])[0]['description'] == P.NOINTRO_MENU
-      == table['`/nointro`'].replace('this introduction', 'the introduction') and P.NOINTRO_MENU in P.DRAFTS,
+      == table['`/nointro`'].replace('this introduction', 'the introduction'),
       front(COMMANDS['nointro'])[0]['description'])
 check('verify: its description is the introduction\'s sentence on what /verify does',
       'On that command ' + front(COMMANDS['verify'])[0]['description'] in RULES)
@@ -583,7 +609,7 @@ check('the reference list holds the two sound level sources',
       and '8. Sound Level' in _REFS)
 check('the delivery message offers a test run beside the test data offer',
       "\"If you'd like me to test it in my own copy of Praat, reply `/sandbox`.\"" in _RULES_FLAT
-      and 'Reply TESTDATA for synthetic input files.' in _RULES_FLAT)
+      and 'Reply `/testdata` for synthetic input files.' in _RULES_FLAT)
 check('self-containment is stated without the plugin',
       'EML plugin installed' not in _RULES_FLAT and 'no plugin installation required' not in _RULES_FLAT
       and 'plugin path' not in _RULES_FLAT and 'with nothing beside it that the delivery' in _RULES_FLAT
@@ -755,6 +781,17 @@ _capitals = [_m.group(1) for _m in _re.finditer(r'^\| `@(eml\w+)` \| ([^|]*?) \|
              and len(_m.group(2).strip()) > 8]
 check('registry: no purpose is a section title in capitals for a procedure the rules or the guide name',
       not _capitals, _capitals)
+
+_sentences = [s for p in re.split(r'\n\s*\n', RULES)
+              for s in re.split(r'(?<=[.!?])\s+', re.sub(r'\s+', ' ', p))]
+check('no rule about a subagent or the review says "Opus or higher"',
+      not [s for s in _sentences if 'opus or higher' in s.lower()
+           and re.search(r'subagent|review', s, re.I)])
+_same = "this session's own Opus model, the same Opus model and version that runs this PraatGen session"
+check('the review and script subagents are limited to the session\'s own Opus model in every instance',
+      re.sub(r'\s+', ' ', RULES).count(_same) == 6
+      and 'The session never starts a subagent on a model above Opus.' in re.sub(r'\s+', ' ', RULES)
+      and 'review not run: session not on Opus' in re.sub(r'\s+', ' ', RULES))
 
 failed = [n for n, ok in RESULTS if not ok]
 print(f'\n{len(RESULTS) - len(failed)} of {len(RESULTS)} checks passed')
