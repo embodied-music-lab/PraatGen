@@ -52,15 +52,14 @@ endproc
 ALT = '''
 x = 1
 
-# Changed from @emlInfoBar: draws no bar
-procedure emlPGInfoLine: .done
+procedure emlAltPGInfoBar: .done
     .result$ = ""
 endproc
 '''
 OWN_PG = '''
 x = 1
 
-procedure emlPGNoSuchLibraryName: .done
+procedure emlNewPGTidyRow: .done
     .result$ = ""
 endproc
 '''
@@ -69,8 +68,8 @@ CASES = [
     ('a copy the script calls, and a copy only another copy calls, raise nothing', USED, '', (), []),
     ('a library copy no line calls blocks at its procedure line', DEAD, '', (), [('BLOCKING', 13)]),
     ("the script's own procedure that nothing calls is a note", OWN, '', (), [('NOTE', 7)]),
-    ('a changed library procedure no line calls blocks', ALT, '', (), [('BLOCKING', 4)]),
-    ("an emlPG procedure of the script's own that nothing calls is a note", OWN_PG, '', (),
+    ('a changed library procedure no line calls blocks', ALT, '', (), [('BLOCKING', 3)]),
+    ("an emlNewPG procedure of the script's own that nothing calls is a note", OWN_PG, '', (),
      [('NOTE', 3)]),
     ('a file inside a *_lib folder is left out', DEAD, 'shared_lib', (), []),
     ('in a plugin, an unused copy is a note', DEAD, '', ('vox',), [('NOTE', 13)]),

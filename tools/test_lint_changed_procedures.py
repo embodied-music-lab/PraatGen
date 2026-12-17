@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Tests for the linter's handling of a changed library procedure.
+"""Tests for the linter's handling of PraatGen's three procedure prefixes.
 
     python3 tools/test_lint_changed_procedures.py
 
-A library procedure copied into a script keeps the library's text and its name after
-the emlPG prefix. A library procedure the script has changed takes an emlPG name the
-library doesn't use, with "# Changed from @emlName: what changed and why" directly
-above it: the linter lists it as changed, doesn't compare it with the library, and
-applies the script's own checks to it. Each case is a short script and what the
-linter must say about it. Exit 0 when every case passes.
+emlPG plus a library name is an unchanged copy and is compared with the library;
+emlAltPG plus a library name is a changed copy, listed and not compared; emlNewPG
+starts a procedure written for the script, never compared. Each case is a short
+script and what the linter must say about it. Exit 0 when every case passes.
 """
 import importlib.util
 import os
@@ -24,24 +22,19 @@ spec.loader.exec_module(lint)
 PROCS = lint.load_procedures(os.path.join(os.path.dirname(HERE), 'pkb'))
 
 CHANGED = '''data# = {1, 2, 3}
-medianDecimals = 2
-@emlPGMedianRounded: data#, medianDecimals
-writeInfoLine: emlPGMedianRounded.result
+@emlAltPGMedian: data#
+writeInfoLine: emlAltPGMedian.result
 
-# Changed from @emlMedian: rounds the median to a set number of decimals
-procedure emlPGMedianRounded: .data#, .decimals
+procedure emlAltPGMedian: .data#
     .sorted# = sort# (.data#)
-    .result = round (.sorted# [2] * 10 ^ .decimals) / 10 ^ .decimals
+    .result = round (.sorted# [2])
 endproc
 '''
-NO_ORIGINAL = CHANGED.replace('@emlMedian:', '@emlNoSuchProcedure:')
-NO_REASON = CHANGED.replace(': rounds the median to a set number of decimals', '')
-COPY_NAME = CHANGED.replace('emlPGMedianRounded', 'emlPGMedian')
-NOT_PG = CHANGED.replace('emlPGMedianRounded', 'medianRounded')
-OWN = CHANGED.replace('# Changed from @emlMedian: rounds the median to a set number of decimals\n', '')
-OLD_ALT = CHANGED.replace('emlPGMedianRounded', 'emlAltPGMedian').replace(
-    '# Changed from @emlMedian: rounds the median to a set number of decimals\n', '')
-WRONG_PREFIX = OLD_ALT.replace('emlAltPGMedian', 'emlAltMedian')
+NO_ORIGINAL = CHANGED.replace('emlAltPGMedian', 'emlAltPGNoSuchProcedure')
+NEW = CHANGED.replace('emlAltPGMedian', 'emlNewPGRoundedMiddle')
+PG_UNKNOWN = CHANGED.replace('emlAltPGMedian', 'emlPGNoSuchProcedure')
+WRONG_PREFIX = CHANGED.replace('emlAltPGMedian', 'emlAltMedian')
+BARE = CHANGED.replace('emlAltPGMedian', 'emlMedian')
 TRAILING = CHANGED.replace('    .sorted# = sort# (.data#)',
                            '    .sorted# = sort# (.data#) ; sorted copy')
 
@@ -80,13 +73,12 @@ def copies_of(text):
 
 def run():
     results = []
-    lines = lines_of(CHANGED)
-    got = lint.check_prefix(lines, (), PROCS)
-    results.append(report(got == [], 'a changed procedure, its call and its variable read '
+    got = lint.check_prefix(lines_of(CHANGED), (), PROCS)
+    results.append(report(got == [], 'an emlAltPG procedure, its call and its variable read '
                           'pass the prefix check', str(got)))
     findings, changed = changed_of(CHANGED)
     results.append(report(findings == [] and len(changed) == 1
-                          and changed[0].startswith('emlPGMedianRounded (from emlMedian in '),
+                          and changed[0].startswith('emlAltPGMedian (from emlMedian in '),
                           'it is listed as changed, with its library original',
                           f'{findings} {changed}'))
     findings, verified = copies_of(CHANGED)
@@ -95,32 +87,28 @@ def run():
     findings, changed = changed_of(NO_ORIGINAL)
     results.append(report(len(findings) == 1 and findings[0][0] == 'BLOCKING' and changed == []
                           and 'the EML library has no emlNoSuchProcedure' in findings[0][2],
-                          'a Changed from line naming no library procedure is blocked',
+                          'an emlAltPG name with no library original is blocked',
                           f'{findings} {changed}'))
-    findings, changed = changed_of(NO_REASON)
-    results.append(report(len(findings) == 1 and 'say what changed and why' in findings[0][2],
-                          'a Changed from line that says nothing about the change is blocked',
-                          f'{findings} {changed}'))
-    findings, changed = changed_of(COPY_NAME)
-    results.append(report(len(findings) == 1 and 'under a library copy' in findings[0][2],
-                          "a changed procedure under the library copy's name is blocked",
-                          f'{findings} {changed}'))
-    findings, changed = changed_of(NOT_PG)
-    results.append(report(len(findings) == 1 and 'starts with emlPG' in findings[0][2],
-                          'a changed procedure whose name lacks emlPG is blocked',
-                          f'{findings} {changed}'))
-    findings, verified = copies_of(OWN)
-    results.append(report(findings == [] and verified == [] and changed_of(OWN) == ([], []),
-                          "an emlPG name the library doesn't have is the script's own: "
-                          'no comparison and nothing blocks', f'{findings} {verified}'))
-    got = lint.check_prefix(lines_of(OLD_ALT), (), PROCS)
-    results.append(report(len(got) == 3 and all(f[0] == 'BLOCKING' for f in got)
-                          and all('emlAltPG prefix is retired' in f[2] for f in got),
-                          'an emlAltPG name is blocked at its call, definition and read, '
-                          'with the name it needs', str(got)))
+    findings, verified = copies_of(NEW)
+    results.append(report(findings == [] and verified == [] and changed_of(NEW) == ([], [])
+                          and lint.check_prefix(lines_of(NEW), (), PROCS) == [],
+                          'an emlNewPG procedure is the script\'s own: nothing compared, '
+                          'nothing blocks', f'{findings} {verified}'))
+    findings, verified = copies_of(PG_UNKNOWN)
+    results.append(report(len(findings) == 1 and findings[0][0] == 'BLOCKING'
+                          and 'emlNewPG' in findings[0][2],
+                          'an emlPG name the library lacks is blocked, naming emlNewPG',
+                          str(findings)))
     got = lint.check_prefix(lines_of(WRONG_PREFIX), (), PROCS)
     results.append(report(len(got) == 3 and all(f[0] == 'BLOCKING' for f in got),
-                          'an eml name without emlPG is still blocked', str(got)))
+                          'an eml name under none of the prefixes is blocked at its call, '
+                          'definition and read', str(got)))
+    got = lint.check_prefix(lines_of(BARE), (), PROCS)
+    results.append(report(len(got) == 3 and all(f[0] == 'BLOCKING' for f in got),
+                          'a library name used bare is blocked', str(got)))
+    got = lint.check_procedure_names(lines_of(NEW), PROCS) + lint.check_procedure_names(
+        lines_of(CHANGED), PROCS)
+    results.append(report(got == [], 'the three prefixes raise no Procedure names note', str(got)))
     got = lint.check_comments(lines_of(TRAILING), [])
     results.append(report(len(got) == 1 and got[0][0] == 'BLOCKING',
                           "the script's own checks apply inside a changed procedure "
@@ -130,11 +118,10 @@ def run():
         out = subprocess.run([sys.executable, LINT, path], capture_output=True,
                              text=True).stdout.split('\n')
     line = [l for l in out if l.startswith('Library procedures changed by this script')]
-    results.append(report(len(line) == 1 and 'emlPGMedianRounded (from emlMedian in ' in line[0]
+    results.append(report(len(line) == 1 and 'emlAltPGMedian (from emlMedian in ' in line[0]
                           and 'Changed library procedures: no findings' in out
                           and 'Procedure names: no findings' in out,
-                          'the report names the changed procedure once',
-                          str(line)))
+                          'the report names the changed procedure once', str(line)))
     return results
 
 

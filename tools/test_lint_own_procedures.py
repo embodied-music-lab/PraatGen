@@ -132,10 +132,9 @@ PAD_IN_COPY = '''
 
 ''' + PAD_COPY
 CHANGED_COPY = '''
-@emlPGPadRightSpaces: "a", 12
+@emlAltPGPadRight: "a", 12
 
-# Changed from @emlPadRight: pads with spaces only
-procedure emlPGPadRightSpaces: .text$, .targetLength
+procedure emlAltPGPadRight: .text$, .targetLength
     .result$ = .text$
     while length (.result$) < .targetLength
         .result$ = .result$ + " "
