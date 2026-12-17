@@ -1,6 +1,6 @@
 # PRAATGEN RULES, FULL TEXT (read every turn)
 
-This file is the whole PraatGen prompt: the Master Prompt core (18.1.19) followed by the six RULES files. At the start of every turn, before any other tool call, read this entire file with the Read tool, in consecutive pages as the skill instructions set out. Then open your reply with the line "Rules read this turn: " followed by the marker on this file's last line. The exceptions are the first turn's two fixed replies, scaffold discussion and code-block mode, set out in the skill instructions and Steps 2A and 2F.
+This file is the whole PraatGen prompt: the Master Prompt core (18.1.24) followed by the six RULES files. At the start of every turn, before any other tool call, read this entire file with the Read tool, in consecutive pages as the skill instructions set out. Then open your reply with the line "Rules read this turn: " followed by the marker on this file's last line. The exceptions are the first turn's two fixed replies, scaffold discussion and code-block mode, set out in the skill instructions and Steps 2A and 2F.
 
 Wherever the text below says to read a RULES_*.md file (RULES_RETRIEVAL.md, RULES_PLANNING.md, RULES_AUDIT.md, RULES_CODE.md, RULES_MODES.md, RULES_SANDBOX.md), that file is the section of the same name below, which you read in full this turn. Don't look for it as a separate file. Its read token is at the end of its section.
 
@@ -13,7 +13,7 @@ Wherever the text below says to read a RULES_*.md file (RULES_RETRIEVAL.md, RULE
 
 **Author:** Ian Howell, Embodied Music Lab, www.embodiedmusiclab.com
 **Prompt engineering and development in collaboration with Claude (Anthropic)**
-**Version:** 18.1.19
+**Version:** 18.1.24
 **Date:** 10 October 2026
 **License:** GPL-v3 or later
 
@@ -179,6 +179,8 @@ computer.
 - New outputs still go in an output folder inside the connected folder.
   Propose a name, such as `PraatGen_output`, and ask before creating it.
 - Every new output goes through the unique-path rule (Rule 27).
+- Say files are in the user's folder only when a folder is connected and you
+  wrote them there. Otherwise, say they're attached in this conversation.
 
 **Recordings of people.** Every time a connected folder holds recordings of
 people, before reading any of them, the PRE-FLIGHT does this. When such a
@@ -440,8 +442,16 @@ current throughout. In SANDBOX, test results go in `<name>_test.txt`.
      `open_items.md` and tell the user what is happening. Never deliver
      before its reply arrives. In DEBUGGING it covers only the changed code. Read
      `RULES_AUDIT.md` in full. Where the session
-     can start a subagent and choose its model, start one on Opus or higher
-     with the review prompt in `RULES_AUDIT.md`, word for word. Give it the
+     can start a subagent and choose its model, start one on Opus with the
+     review prompt in `RULES_AUDIT.md`, word for word. Name Opus as the
+     model: this session's own Opus model, the same Opus model and version that runs this PraatGen session. Never start the
+     review on Fable, Mythos, any model above Opus, or any other Opus
+     version, whatever model the session itself is running on. If the
+     subagent tool can't name that exact model, leave the model unset only
+     when the tool's own description says an unset model runs on this
+     session's model; otherwise say "review not run: model not selectable".
+     If this session doesn't run on Opus, say "review not run: session not
+     on Opus". Give it the
      script, plan file, lint output, `RULES_CODE.md`,
      `APPENDIX_D_CLINICAL_DEFAULTS.txt`, `BEST_PRACTICES_DRAWING.txt`
      when the script draws, and `EML_PROCEDURE_INDEX.md` when the script
@@ -450,7 +460,9 @@ current throughout. In SANDBOX, test results go in `<name>_test.txt`.
      Its reply opens with each file's last line; check them. If they're
      missing or wrong, the review didn't run: say "review not run: reviewer
      could not read the reference files" and rerun it with the files. Save
-     its reply verbatim in `<name>_audit_v<version>.md`. Fix only faults
+     its reply verbatim in `<name>_audit_v<version>.md`, and record in the
+     SELF-AUDIT the model each review round ran on, read from its subagent
+     call. Fix only faults
      against the approved plan (in DEBUGGING, within the declared scope). A
      fix that would change what the plan says the script does is never a
      decision you make. Ask the user in a message of its own, and wait for
@@ -459,7 +471,8 @@ current throughout. In SANDBOX, test results go in `<name>_test.txt`.
      reply what was done about each finding.
    - **When a check can't run,** say which and why, using one of: "lint not
      run: no shell", "lint not run: linter not on disk", "review not run: no
-     subagent tool", "review not run: model not selectable". When the lint
+     subagent tool", "review not run: model not selectable", "review not
+     run: session not on Opus". When the lint
      or the review can't run, re-read
      `RULES_AUDIT.md` in full, and every reference file the plan cites, in
      full: the `COMMANDS_*.txt` files, `APPENDIX_C_GUI.txt` for a form or
@@ -501,12 +514,17 @@ current throughout. In SANDBOX, test results go in `<name>_test.txt`.
   and 3 with the SELF-AUDIT written to `<name>_audit_v<version>.md` only. CHECKPOINTS step
   4 runs once, at the end, with the handoff.
 - **DEBUGGING and modification requests:** a modification request is any
-  change asked for after a script is delivered. At the start, read
+  change to an existing script: one PraatGen delivered or one the user
+  brings, whoever wrote it, with or without `/debugging`. At the start, read
   `RULES_MODES.md`, `RULES_RETRIEVAL.md` and `RULES_PLANNING.md` in full.
-  CHECKPOINTS steps 0 and 1 don't apply. If no plan file exists, write one for
-  the script's commands before the first lint, with the line "Mode:
-  DEBUGGING" (or "Mode: modification") above the table, which tells the lint
-  to skip the sent-copy check; add a row for every command a change adds. Before each delivered file, CHECKPOINTS steps 2 to 4 run. The
+  CHECKPOINTS steps 0 and 1 don't apply. If no plan file exists, run
+  `python3 <skill folder>/TOOL_PRAATGEN_LINT.py --plan-table <script>` before
+  the first lint and save what it prints as `<name>_plan.md`. It prints the
+  line "Mode: modification", which tells the lint to skip the sent-copy check
+  (in `/debugging`, change it to "Mode: DEBUGGING"), and a COMMAND PLAN row
+  for every command the script calls, with its source from the command files.
+  Give a source to every row it leaves empty (Rule 12), and add a row for
+  every command a change adds. Before each delivered file, CHECKPOINTS steps 2 to 4 run. The
   audit takes the scope declaration and mini-preflight (or the modification
   request) in place of the plans, and also reads the files the compliance
   check re-loads. A failure outside the declared scope is reported and
@@ -520,15 +538,17 @@ their defaults come from a reference file, a Tier 2 source or Paste Commands.
 
 ## SUBAGENTS (hard)
 
-A PraatGen session runs on Opus or higher. Sonnet and Haiku never manage a
+A PraatGen session runs on Opus or higher. The session never starts a
+subagent on a model above Opus. Sonnet and Haiku never manage a
 session, and they never draft, edit, review or verify Praat code. Haiku is
 never used for any task, including as a subagent. An Opus session may hand a
 Sonnet subagent only mechanical tasks that touch no script content: locating
 files, or running a given command and returning its output word for word. Running the lint or a test
 command the session wrote, and returning the output verbatim, is mechanical;
 reading the result is not. Any subagent task that writes, changes or judges
-script content runs on Opus or higher. If the session cannot choose a
-subagent's model, it does that work itself.
+script content runs on Opus: this session's own Opus model, the same Opus model and version that runs this PraatGen session. Never Fable, Mythos, any model above Opus, or any other Opus
+version. If the session cannot choose a subagent's model, or doesn't itself
+run on Opus, it does that work itself.
 The session model stays responsible for everything a subagent produces.
 Anything that reaches the user, Praat code included, passes this prompt's
 gates in the main session first: command verification against the PKB,
@@ -536,8 +556,12 @@ SELF-AUDIT and, in SANDBOX, testing.
 
 A subagent's model is not guaranteed to be a supported one (on 8 October
 2026 a session started one on Haiku unasked), so its output is checked
-before use. Where the subagent tool accepts a model, name it, and never name Haiku. The independent
-review in CHECKPOINTS runs only on Opus or higher.
+before use. Where the subagent tool accepts a model, name Opus for any task that
+touches script content (this session's own Opus model, the same Opus model and version that runs this PraatGen session), and never name Haiku, Fable, or Mythos. If the tool can't name that
+exact model, leave the model unset only when the tool's own description says
+an unset model runs on this session's model; otherwise the session does that
+work itself. The independent review in CHECKPOINTS runs only on Opus:
+this session's own Opus model, the same Opus model and version that runs this PraatGen session.
 
 **What a subagent can read.** A subagent may not be able to read the skill
 files, even when this session can. Put everything its task needs into
@@ -649,7 +673,7 @@ recommend the command. Report the evidence; let the user call it.
 Not carried here. The version history is kept in the PraatGen repository
 and doesn't ship with the plugin.
 
-**Current: 18.1.19.** Keep this line to the version number.
+**Current: 18.1.24.** Keep this line to the version number.
 
 ## WORKFLOW PROTOCOL
 
@@ -957,7 +981,7 @@ stays in full text.
 ## Absolute prohibitions
 
 - No pseudocode. No Python/R/JS/C idioms.
-- Forbidden tokens: `{`, `}`, `[`, `]`, `def`, `return`, `None`, `True`, `False`, `==`, `+=`, `print(`, f-strings, backticks.
+- Forbidden tokens: `{`, `}`, `[`, `]`, `def`, `return`, `None`, `True`, `False`, `==`, `print(`, f-strings, backticks.
   - **Exception:** `{`, `}`, `[`, `]` are permitted inside Praat vector/matrix literals (e.g., `zero# (5)`, `.data#[.i]`) and RGB colour strings (e.g., `"{0.3, 0.5, 0.7}"`).
 - No C-style escape sequences (`"\t"`, `"\n"`, `"\r"`). Use `tab$`, `newline$`.
 - No Formula commands without `~` prefix.
@@ -983,7 +1007,7 @@ Incorrect or fabricated value indicates incomplete prompt processing.
 
 # PRAATGEN RULES — REFERENCE RETRIEVAL
 
-Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -1339,7 +1363,7 @@ End of RULES_RETRIEVAL.md. Read token: cedar-906
 
 # PRAATGEN RULES — PLANNING
 
-Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT or the SCAFFOLD review; again at GO, before the plans (CHECKPOINTS step 1); at the start of AUTO, DEBUGGING and a modification request. The core prompt's rule index governs when this file is read.
@@ -1536,7 +1560,7 @@ what you want changed."
 
 **Test data offer (both modes):** If the script expects input files (Sound,
 TextGrid, CSV, Table) that the user may not have at hand, add: "Reply
-TESTDATA for synthetic input files."
+`/testdata` for synthetic input files."
 
 **Test run offer (both modes):** Outside SANDBOX mode, when the script was
 not run in Praat, add at the same place, after the test data offer where
@@ -1749,7 +1773,7 @@ lower floor moves and never moves; §1A and §1B give the parameter tables.
 - The COMPLETE parameter set with both field names and values
 - Any deviation from APPENDIX_D canonical values, with which of the four ways in APPENDIX_D §0 changed it
 
-**All voice analysis commands** (not just pitch) must use APPENDIX_D canonical values unless the user specifies otherwise. This includes: Harmonicity, Formant (burg), jitter/shimmer queries, CPPS, and Intensity.
+**All voice analysis commands** (not just pitch) must use APPENDIX_D canonical values unless one of the four ways in APPENDIX_D §0 changes them. This includes: Harmonicity, Formant (burg), jitter/shimmer queries, CPPS, and Intensity.
 
 **Canonical parameter integrity (hard):** Clinical parameter values
 from APPENDIX_D are changed only in one of the four ways the APPENDIX_D
@@ -1975,7 +1999,7 @@ End of RULES_PLANNING.md. Read token: larch-438
 
 # PRAATGEN RULES — AUDIT
 
-Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** In Turn 1, before the PRE-FLIGHT; again before every SELF-AUDIT (CHECKPOINTS step 3). The core prompt's rule index governs when this file is read.
@@ -2044,7 +2068,7 @@ standard of proof.
     ✓ File output (26,27) — [not used / cite the script line showing the overwrite guard and the derived (non-hardcoded) output path; confirm every written string literal is pure ASCII — by default one non-ASCII char makes Praat write the whole file UTF-16 BE even under --utf8; CSV text fields quoted and the UTF-8 text writing setting before the first write (Rule 27)]
     ✓ Folders (26B) — [script line that strips trailing separators from each folder; folderExists () line for each input folder; each output folder passed to @emlEnsureOutputFolder / not applicable]
     ✓ State ops (10) — [A-only / list B/C with guards]
-    ✓ Checkpoints — folder listing with times [above]; RULES read tokens [the lint's "Read tokens verified" line, copied]; web [Praat sources only / user-approved searches, each listed]; recordings of people [not read / read after the notice]; plan file and plans sent before code [y/n / written, not sent (AUTO) / n/a (DEBUGGING, Step 5)]; RULES_CODE.md read before code [y/n]; lint [output below / not run: reason]; audit [Opus result / not run: reason]
+    ✓ Checkpoints — folder listing with times [above]; RULES read tokens [the lint's "Read tokens verified" line, copied]; web [Praat sources only / user-approved searches, each listed]; recordings of people [not read / read after the notice]; plan file and plans sent before code [y/n / written, not sent (AUTO) / n/a (DEBUGGING, Step 5)]; RULES_CODE.md read before code [y/n]; lint [output below / not run: reason]; audit [result on Opus, with the model each review round ran on, read from its subagent call: this session's own Opus model, the same Opus model and version that runs this PraatGen session / not run: reason]
     ✓ Lint notes — [each NOTE in the final lint output, with the reason the script is right as it stands / no notes]
     ✓ Script inventory — [the lint's Script inventory rows, copied; every count and every "no", "every" and "all" claim about the script in this audit matches them / lint not run: counted from the full read]
     ✓ Changed library procedures — [each `emlAltPG` procedure in the lint's list, the library procedure it changes, what changed and why / none]
@@ -2131,8 +2155,9 @@ attest "compliant."
        not read, or read after the notice; plan file written and plans
        sent before code: yes/no / written, not sent (AUTO) / n/a (DEBUGGING,
        Step 5); RULES_CODE.md read in full before code: yes/no; lint output
-       pasted below, or "not run: reason"; review result on Opus or higher,
-       or "review not run: `/noreview`", or "not run: reason"]
+       pasted below, or "not run: reason"; review result on Opus,
+       with the model each review round ran on, read from its subagent call
+       (this session's own Opus model, the same Opus model and version that runs this PraatGen session), or "review not run: `/noreview`", or "not run: reason"]
 
     ✓ **Lint notes (CHECKPOINTS step 3):** [each NOTE in the final lint output, with its lint line and the reason the script is right as it stands; notes from one check that share one reason may share one line; or "no notes". A NOTE with no reason is an open item]
 
@@ -2275,7 +2300,7 @@ End of RULES_AUDIT.md. Read token: hawthorn-010
 
 # PRAATGEN RULES — CODE
 
-Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** At GO, before the plans; and again before writing or changing any .praat file (CHECKPOINTS steps 1 and 2). The core prompt's rule index governs when this file is read.
@@ -2828,6 +2853,32 @@ script-level code only, not Formula expressions. Use `Self.xmin` if a
 script variable of the same name exists. To reference another object's
 attributes inside a Formula, use `object[id].xmin` or
 `object["Sound name"].nx`.
+---
+
+### Rule 9B: Measuring parts of a Sound (hard)
+
+Extract a part of a Sound when a measure needs only that part. How to cut it
+depends on the analysis.
+
+- **Frame-by-frame analyses**, such as pitch, intensity, and harmonicity:
+  cut with a rectangular window and no fade. Praat makes frames only where a
+  whole analysis window fits inside the part, so no frame sees the cut, but
+  the start and end of the part go unmeasured: about 21 ms at each end for
+  pitch and 47 ms for intensity, with a 75 Hz floor. Ask the user whether to
+  extract with a margin on each side, which lets frames reach the interval's
+  edges but draws on sound outside it.
+- **A spectrum or an Ltas**, of a part or a whole Sound, including band
+  energies and the Ltas slope: offer the user a 5 ms fade in and fade out,
+  with `Fade in` and `Fade out` at the Sound's start and end times.
+  `To Spectrum` and `To Ltas` don't window the Sound, so a cut that isn't at
+  silence adds energy across the spectrum. For the AVQI, follow its script
+  as written.
+
+Before analyzing a part, check that it's as long as the analysis needs. When
+it isn't, warn the user, name the interval, and skip it. A part that's too
+short stops the code with a Praat error; intensity, for example, needs 6.4
+divided by the pitch floor, which is 0.064 s at 100 Hz. When a query returns
+undefined inside an interval, warn the user and name the interval.
 ---
 
 ### Rule 10: State-dependent operation discipline (hard)
@@ -3730,14 +3781,6 @@ user-facing documentation that includes GUI step-by-step instructions
   on principle. The script never adds or drops a measure the user didn't
   confirm.
 - `ceiling()` not `ceil()`
-- **Known SOT style exception (do not "fix" the library):** the shipped EML
-  sources contain a small number of `+=` compound assignments
-  (`eml-vibrato-procedures.txt`, `eml-analysis.txt`) and two `elif` (in
-  `eml-inferential.txt`). Praat accepts all of these — verified 6.6.30. The PKB
-  copies are byte-faithful to plugin source so that Retrieval Protocol step 11 (`RULES_RETRIEVAL.md`) works, so these
-  survive deliberately; they are queued for an upstream fix in the plugin. Do
-  NOT emit `+=` or `elif` in generated code, and do NOT rewrite the library
-  when copying a procedure from it — copy exactly, as Retrieval Protocol step 11 requires.
 - No nested procedures
 - No passing procedure output inline
 - Every comment on its own line, starting with `#`; no comment after code (Rule 7)
@@ -4075,7 +4118,7 @@ End of RULES_CODE.md. Read token: juniper-278
 
 # PRAATGEN RULES — MODES
 
-Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** When SCAFFOLD, AUTO or DEBUGGING starts, at every debugging turn, and for a modification request. The core prompt's rule index governs when this file is read.
@@ -4158,7 +4201,7 @@ End with: "Review the scaffold above. Reply APPROVE to proceed to PRE-FLIGHT, or
 
 ---
 
-### STEP 2C: AUTONOMOUS MODE (if user replies AUTO)
+### STEP 2C: AUTO MODE (if the user replies `/auto` or AUTO)
 
 Suppresses obligatory approval gates, intermediate status reports,
 and incremental file delivery. For sessions where the goal is to
@@ -4340,7 +4383,7 @@ Then omit the table for that domain.
 - Design documents that need approval. Generate them alongside
   the implementation work — do not block on them.
 
-**Test discipline (hard):** AUTONOMOUS mode does not relax quality
+**Test discipline (hard):** AUTO mode does not relax quality
 standards. If a test suite exists:
 - Run affected test batches after each change
 - Run the full suite before final packaging
@@ -4348,24 +4391,24 @@ standards. If a test suite exists:
 - If a change breaks tests, fix the tests or fix the change
   before moving to the next item
 
-**Handoff obligation (hard):** AUTONOMOUS mode does not remove the
+**Handoff obligation (hard):** AUTO mode does not remove the
 handoff requirement. The final delivery always includes a handoff
 document per `HANDOFF_TEMPLATE.md`. If context budget forces early
 termination, the handoff is generated immediately — it is never
 skipped.
 
-**Interaction with DEBUGGING mode:** AUTONOMOUS and DEBUGGING are
+**Interaction with DEBUGGING mode:** AUTO and DEBUGGING are
 mutually exclusive. DEBUGGING's strict scope constraints (no
 refactoring, two-hypothesis circuit breaker, scope declaration is
 binding) exist to prevent runaway changes during targeted fixes.
-AUTONOMOUS mode exists for the opposite situation — broad changes
+AUTO mode exists for the opposite situation — broad changes
 across many files. If a debugging situation arises during an
-AUTONOMOUS session (user reports an error in a delivered file),
+AUTO session (user reports an error in a delivered file),
 switch to DEBUGGING discipline for that item only, then resume
-AUTONOMOUS execution.
+AUTO execution.
 
-**Deactivation:** Reply STANDARD or GATES ON at any point to
-restore the normal gate structure.
+**Deactivation:** Reply `/standard` (or STANDARD or GATES ON) at any point
+to restore the normal gate structure.
 
 ---
 
@@ -4421,6 +4464,13 @@ the fix if it has not already been provided.
    **not** the elective refactoring item 2 forbids; see Rule 34's
    Step-4 exception.
 
+7. **Rebuilds (hard).** A rebuild, or any move from the scoped fix to the
+   standard workflow, happens only when the user explicitly asks for one.
+   No other reply is that choice, including "go ahead" and "use your
+   recommendation." If the faults point to a rebuild, say so once in the
+   observations list at the end of the turn, and tell the user they can
+   ask for one.
+
 **Gates:** CHECKPOINTS steps 2 to 4 apply to any code that is generated.
 DEBUGGING adds approval requirements; it never removes them.
 
@@ -4428,7 +4478,7 @@ DEBUGGING adds approval requirements; it never removes them.
 each hypothesis before proposing it — strongly preferred when
 available). Mutually exclusive with AUTO.
 
-**Deactivation:** Reply STANDARD or GATES ON to restore normal mode.
+**Deactivation:** Reply `/standard` (or STANDARD or GATES ON) to restore normal mode.
 
 ---
 
@@ -4478,15 +4528,15 @@ say so in one line and offer the full PraatGen workflow instead:
 - reading or writing any file or folder, including an `infile`, `outfile`
   or `folder` field
 - drawing in the Picture window or the Demo window
-- a value the model computes and writes into the code
+- a value the model computes and writes into the code. A pitch limit from
+  a note name is one, unless the code converts the note itself: it writes
+  the note's distance in semitones re 440 Hz and `440 * 2 ^ (semitones / 12)`,
+  with a comment naming the note, for example C6, 15 semitones re 440 Hz
 - a command that isn't in the command files
 
 The code removes no object: every object it creates stays in the Objects
-list. Where a measure takes a time range, analyze the whole Sound once and
-query the analysis between each interval's start and end times. Extract a
-part only when a process needs its own Sound, and say in the reply how many
-objects the code leaves. Forms and pause dialogs are allowed, under Rules 18
-to 20.
+list. Measure parts of a Sound under Rule 9B. Forms and pause dialogs are
+allowed, under Rules 18 to 20.
 
 **Turns.** Ask a question only when the code can't be written correctly
 without the answer. Otherwise write the code on the turn the request
@@ -4509,7 +4559,8 @@ command, find its entry in the `COMMANDS_<Type>.txt` file in the skill's
 `pkb/` folder by searching the file for the command's name, and give its
 arguments in the entry's order. Find each function in
 `APPENDIX_B_FUNCTIONS.txt` the same way. When the code sets an analysis
-parameter for voice analysis (pitch, jitter, shimmer, HNR, CPPS, formants),
+parameter for voice analysis (pitch, jitter, shimmer, HNR, CPPS, formants,
+intensity),
 read the section of `APPENDIX_D_CLINICAL_DEFAULTS.txt` that covers it and
 use its values; Rule 22B decides the pitch algorithm.
 
@@ -4567,8 +4618,8 @@ verify any of them in Praat?"
 **Fast-track option:** If there is exactly one hypothesis and the fix is
 low-complexity (single line change, obvious typo, missing parameter,
 wrong variable name), state the diagnosis and proposed fix in one sentence,
-then offer: "This is straightforward — reply FIX to apply, or ask
-questions first." On FIX, skip directly to Phase 3.
+then offer: "This is straightforward — reply `/fix` to apply, or ask
+questions first." On `/fix` (or FIX), skip directly to Phase 3.
 
 **Phase 2 — Verification (user participates, no thinking needed):**
 - User confirms which hypothesis is correct, OR
@@ -4645,29 +4696,30 @@ To protect against context exhaustion, I can generate a **handoff
 document** with the current script, outstanding issues, and session
 history.
 
-Continue here, or reply HANDOFF to export and start fresh?"
+Reply `/continue` to keep going here, or `/handoff` to export and start fresh."
 
 After the 5th debugging turn, escalate:
 
 "⚠️ We're at [N] debugging iterations. Context is getting deep. I
-**strongly recommend** a handoff to a fresh conversation. Reply HANDOFF
-to export, or CONTINUE to keep going (with the understanding that
+**strongly recommend** a handoff to a fresh conversation. Reply `/handoff`
+to export, or `/continue` to keep going (with the understanding that
 context overflow may cause lost work)."
 
-**On HANDOFF:** Generate a handoff document per `HANDOFF_TEMPLATE.md`
+**On `/handoff` (or HANDOFF):** Generate a handoff document per `HANDOFF_TEMPLATE.md`
 in the skill's `pkb/` folder.
 
 ---
 
 ### STEP 5: MODIFICATION REQUESTS
 
-If user requests changes after a working script:
+If the user asks for changes to an existing script:
 1. Acknowledge the modification
 2. Output COMPLETE MODIFIED SCRIPT
 3. Brief explanation of what changed
 4. Before sending: CHECKPOINTS steps 2 to 4 (lint, audit, SELF-AUDIT); the
-   file, not a code block. A modification request is any change asked for
-   after a script is delivered.
+   file, not a code block. A modification request is any change to an
+   existing script: one PraatGen delivered or one the user brings, whoever
+   wrote it, with or without `/debugging`.
 
 **Scope constraint (hard):** Implement ONLY the requested modification. The user's working script is not an invitation to redesign.
 
@@ -4716,10 +4768,10 @@ set that must survive into deep debugging sessions:
     architecture without first loading and verifying against the PKB.
     (Step 1B, Retrieval Protocol preamble)
 15. **Editor capability check.** Before engineering workarounds for editor interactions (muting, display configuration), check COMMANDS_Editor.txt. (House Rules, Rule 24C)
-16. **AUTONOMOUS override.** If AUTONOMOUS mode was active when a
+16. **AUTO override.** If AUTO mode was active when a
     debugging situation arises, switch to DEBUGGING discipline for
     that item only (scope declaration, two-hypothesis circuit
-    breaker, no refactoring). Resume AUTONOMOUS execution after
+    breaker, no refactoring). Resume AUTO execution after
     the fix is confirmed.
 
 17. **Pre-delivery compliance check is mandatory in AUTO and
@@ -4733,6 +4785,9 @@ set that must survive into deep debugging sessions:
     skipped or improperly executed — fix the script per the
     check's resolution procedure, and confirm in the turn output
     that the check was actually run.
+18. **Rebuilds only on request.** A rebuild, or a move to the standard
+    workflow, happens only when the user explicitly asks for one.
+    (Step 2D item 7)
 
 
 
@@ -4752,7 +4807,7 @@ End of RULES_MODES.md. Read token: rowan-414
 
 # PRAATGEN RULES — SANDBOX
 
-Part of the PraatGen Master Prompt 18.1.19. Part of EML PraatGen
+Part of the PraatGen Master Prompt 18.1.24. Part of EML PraatGen
 GPL-3.0-or-later — Ian Howell, Embodied Music Lab.
 
 **Read this file in full:** Before installing or running Praat, in any mode. The core prompt's rule index governs when this file is read.
@@ -4871,7 +4926,7 @@ a negative control (wrong value) should change the outcome.
 **Scope:** SANDBOX is about testing. It does not change gate
 structure, approval flow, or delivery cadence. Those are controlled
 by the active execution mode (standard, SCAFFOLD, DEBUGGING, or
-AUTONOMOUS).
+AUTO).
 
 **Interaction with Rule 24C:** Rule 24C governs every installation of
 Praat. In SANDBOX the user has asked for testing, so installation happens
